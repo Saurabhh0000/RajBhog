@@ -1,64 +1,346 @@
 // src/pages/Home.jsx
-import { useEffect, useState, useRef, useCallback } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import {
   ArrowRight,
-  Droplet,
-  Package,
-  ShoppingBag,
-  ShieldCheck,
-  IndianRupee,
-  Store,
-  Wheat,
-  Candy,
-  ShoppingBasket,
-  ChevronLeft,
-  ChevronRight,
-  Leaf,
+  ArrowUp,
+  Award,
   BadgeCheck,
-  Truck,
+  Clock,
+  CreditCard,
+  FileText,
+  Flame,
+  Heart,
+  HelpCircle,
+  IndianRupee,
   Instagram,
   Facebook,
   Twitter,
-  MapPin,
+  KeyRound,
+  Leaf,
   Mail,
-  Flame,
-  Heart,
-  Award,
-  Clock,
-  HelpCircle,
+  MapPin,
   MessageCircle,
-  Plus,
   Minus,
+  Package,
+  PackageCheck,
+  Phone,
+  Plus,
+  ShieldCheck,
+  ShoppingBag,
   Sparkles,
-  Star,
+  Store,
+  Truck,
+  Wallet,
   Zap,
-  Shield,
-  CheckCircle2,
-  AlertCircle,
 } from "lucide-react";
-import { useNavigate } from "react-router-dom";
 import { getCategories } from "../api/public/categoryApi";
-import "../styles/Home.css";
+import { getProductsByCategorySlug } from "../api/public/productApi";
 import Navbar from "../components/Navbar";
+import "../styles/Home.css";
 
-import spicesImg from "../image/Spieces.png";
-import chanaImg from "../image/chana.jpg";
-import oilImg from "../image/refiend-oil.jpg";
-import sugarImg from "../image/sugar.jpg";
-import staplesImg from "../image/grains.png";
-import pujaImg from "../image/puja-essentials.jpg";
-import noodlesImg from "../image/instant-food.png";
-import dairyImg from "../image/dairy-products.jpg";
-import dryFruitsImg from "../image/dry-fruits.png";
-import snacksImg from "../image/snacks.png";
-import beveragesImg from "../image/beverages.png";
-import babyCareImg from "../image/baby-care.png";
-import personalCareImg from "../image/personal-care.png";
-import chocolatesImg from "../image/chocolates.png";
-import householdImg from "../image/household.jpg";
-import saucesImg from "../image/sauces.jpeg";
+/* ── Editorial feature images ── */
+import heroEssentialsImg from "../assets/home/hero-essentials.jpg";
+import kitchenOilsImg from "../assets/home/kitchen-oils.jpg";
+import kitchenGrainsImg from "../assets/home/kitchen-grains.jpg";
+import kitchenSpicesImg from "../assets/home/kitchen-spices.jpg";
+import kitchenPantryImg from "../assets/home/kitchen-pantry.jpg";
+import ctaKitchenBannerImg from "../assets/home/cta-kitchen-banner.jpg";
 
-/* ── FAQ DATA ── */
+/* ── Optimized category thumbnails ── */
+import spicesThumb from "../assets/home/categories/spices.jpg";
+import pulsesThumb from "../assets/home/categories/pulses.jpg";
+import oilsThumb from "../assets/home/categories/oils.jpg";
+import sugarThumb from "../assets/home/categories/sugar.jpg";
+import grainsThumb from "../assets/home/categories/grains.jpg";
+import pujaThumb from "../assets/home/categories/puja.jpg";
+import instantFoodThumb from "../assets/home/categories/instant-food.jpg";
+import dairyThumb from "../assets/home/categories/dairy.jpg";
+import dryFruitsThumb from "../assets/home/categories/dry-fruits.jpg";
+import snacksThumb from "../assets/home/categories/snacks.jpg";
+import beveragesThumb from "../assets/home/categories/beverages.jpg";
+import babyCareThumb from "../assets/home/categories/baby-care.jpg";
+import personalCareThumb from "../assets/home/categories/personal-care.jpg";
+import chocolatesThumb from "../assets/home/categories/chocolates.jpg";
+import householdThumb from "../assets/home/categories/household.jpg";
+import saucesThumb from "../assets/home/categories/sauces.jpg";
+
+/* ── Category catalog & filter groups ── */
+const CATEGORY_GROUPS = [
+  { id: "all", label: "All Essentials" },
+  { id: "staples", label: "Kitchen Staples" },
+  { id: "snacks", label: "Snacks & Drinks" },
+  { id: "care", label: "Home & Care" },
+];
+
+const DEFAULT_CATEGORIES = [
+  {
+    title: "Edible Oils & Ghee",
+    subtitle: "Pure & cold-pressed",
+    image: oilsThumb,
+    slug: "edible-oils-ghee",
+    group: "staples",
+    badge: "Popular",
+  },
+  {
+    title: "Spices & Masalas",
+    subtitle: "Authentic aromatic flavors",
+    image: spicesThumb,
+    slug: "spices-masalas",
+    group: "staples",
+    badge: "Fresh",
+  },
+  {
+    title: "Staples & Grains",
+    subtitle: "Rice, atta & daily essentials",
+    image: grainsThumb,
+    slug: "staples-grains",
+    group: "staples",
+  },
+  {
+    title: "Pulses & Dals",
+    subtitle: "Protein-rich daily nutrition",
+    image: pulsesThumb,
+    slug: "pulses-dals",
+    group: "staples",
+  },
+  {
+    title: "Sugar, Salt & Sweeteners",
+    subtitle: "Everyday pantry basics",
+    image: sugarThumb,
+    slug: "sugar-salt-sweeteners",
+    group: "staples",
+  },
+  {
+    title: "Dry Fruits & Nuts",
+    subtitle: "Wholesome daily snacking",
+    image: dryFruitsThumb,
+    slug: "dry-fruits-nuts",
+    group: "snacks",
+    badge: "Premium",
+  },
+  {
+    title: "Snacks & Namkeen",
+    subtitle: "Crispy chai-time treats",
+    image: snacksThumb,
+    slug: "snacks-biscuits",
+    group: "snacks",
+  },
+  {
+    title: "Beverages",
+    subtitle: "Tea, coffee & cold drinks",
+    image: beveragesThumb,
+    slug: "beverages",
+    group: "snacks",
+  },
+  {
+    title: "Dairy & Bakery",
+    subtitle: "Fresh morning picks",
+    image: dairyThumb,
+    slug: "dairy-bakery",
+    group: "staples",
+  },
+  {
+    title: "Instant Food",
+    subtitle: "Quick & comforting meals",
+    image: instantFoodThumb,
+    slug: "instant-food",
+    group: "snacks",
+  },
+  {
+    title: "Chocolates & Sweets",
+    subtitle: "Rich treats & candies",
+    image: chocolatesThumb,
+    slug: "chocolates-confectionery",
+    group: "snacks",
+  },
+  {
+    title: "Sauces & Spreads",
+    subtitle: "Chutneys, jams & dips",
+    image: saucesThumb,
+    slug: "sauces-spreads",
+    group: "staples",
+  },
+  {
+    title: "Household Essentials",
+    subtitle: "Cleaning & home care",
+    image: householdThumb,
+    slug: "household-essentials",
+    group: "care",
+  },
+  {
+    title: "Puja Essentials",
+    subtitle: "Diya, incense & rituals",
+    image: pujaThumb,
+    slug: "puja-essentials",
+    group: "care",
+  },
+  {
+    title: "Personal Care",
+    subtitle: "Gentle daily hygiene",
+    image: personalCareThumb,
+    slug: "personal-care",
+    group: "care",
+    contain: true,
+  },
+  {
+    title: "Baby Care",
+    subtitle: "Safe & soft essentials",
+    image: babyCareThumb,
+    slug: "baby-care",
+    group: "care",
+    contain: true,
+  },
+];
+
+const SLUG_MEDIA_MAP = DEFAULT_CATEGORIES.reduce((acc, cat) => {
+  acc[cat.slug] = cat;
+  return acc;
+}, {});
+
+/* ── Top promo highlights ── */
+const PROMO_HIGHLIGHTS = [
+  {
+    title: "Pure Edible Oils & Ghee",
+    subtitle: "Cold-pressed mustard, refined oils & rich desi ghee",
+    offer: "Upto 20% Off",
+    slug: "edible-oils-ghee",
+    image: kitchenOilsImg,
+    featured: true,
+  },
+  {
+    title: "Daily Grains & Pulses",
+    subtitle: "Aged basmati, wheat atta & protein-rich dals",
+    offer: "Best Kirana Prices",
+    slug: "staples-grains",
+    image: kitchenGrainsImg,
+  },
+  {
+    title: "Aromatic Spices & Masalas",
+    subtitle: "Handpicked whole spices & vibrant everyday blends",
+    offer: "Freshly Packed",
+    slug: "spices-masalas",
+    image: kitchenSpicesImg,
+  },
+];
+
+/* ── Editorial kitchen bento showcase ── */
+const KITCHEN_STORIES = [
+  {
+    tag: "Cold-Pressed & Pure",
+    title: "Cooking Oils & Desi Ghee",
+    desc: "Unadulterated mustard oil, refined oils and granular ghee trusted by local kitchens.",
+    image: kitchenOilsImg,
+    slug: "edible-oils-ghee",
+    large: true,
+  },
+  {
+    tag: "Daily Harvest",
+    title: "Rice, Atta & Whole Grains",
+    desc: "Clean, long-grain basmati, chakki atta and everyday staples for every meal.",
+    image: kitchenGrainsImg,
+    slug: "staples-grains",
+  },
+  {
+    tag: "Bold Aroma",
+    title: "Whole Spices & Masalas",
+    desc: "Turmeric, Kashmiri chili, cardamom and cumin packed to lock in aroma.",
+    image: kitchenSpicesImg,
+    slug: "spices-masalas",
+  },
+  {
+    tag: "Family Pantry",
+    title: "Dry Fruits, Honey & Tea",
+    desc: "Crunchy almonds, cashews, jaggery and Assam tea for wholesome mornings.",
+    image: kitchenPantryImg,
+    slug: "dry-fruits-nuts",
+  },
+];
+
+/* ── Value marquee strip ── */
+const SERVICE_HIGHLIGHTS = [
+  { Icon: Leaf, label: "100% Pure & Authentic" },
+  { Icon: IndianRupee, label: "Honest Kirana Pricing" },
+  { Icon: Truck, label: "Same-Day Local Delivery" },
+  { Icon: CreditCard, label: "UPI, Cards & COD" },
+  { Icon: PackageCheck, label: "Live Order Tracking" },
+];
+
+/* ── Why Rajbhog pillars ── */
+const WHY_PILLARS = [
+  {
+    Icon: ShieldCheck,
+    title: "Pure & Authentic",
+    desc: "Edible oils, ghee and grains sourced with strict purity checks before reaching your shelf.",
+    tone: "amber",
+  },
+  {
+    Icon: BadgeCheck,
+    title: "Quality Assured",
+    desc: "Fresh stock checked carefully so every pack you open meets family standards.",
+    tone: "green",
+  },
+  {
+    Icon: Store,
+    title: "Neighbourhood Trust",
+    desc: "The warmth and accountability of your local kirana with modern online ease.",
+    tone: "blue",
+  },
+  {
+    Icon: IndianRupee,
+    title: "Fair Honest Pricing",
+    desc: "Transparent everyday rates with seasonal coupons and zero hidden charges.",
+    tone: "rose",
+  },
+];
+
+/* ── How ordering works ── */
+const ORDER_STEPS = [
+  {
+    step: "01",
+    Icon: ShoppingBag,
+    title: "Browse Essentials",
+    desc: "Explore 16+ categories and add daily kitchen needs to your cart.",
+  },
+  {
+    step: "02",
+    Icon: CreditCard,
+    title: "Simple Checkout",
+    desc: "Apply coupons and pay securely via UPI, card, net banking or COD.",
+  },
+  {
+    step: "03",
+    Icon: Truck,
+    title: "Doorstep Delivery",
+    desc: "Track your order live from packing straight to your kitchen door.",
+  },
+];
+
+/* ── Genuine payment & order assurance features ── */
+const ORDER_ASSURANCES = [
+  {
+    Icon: CreditCard,
+    title: "Razorpay Secure Pay",
+    desc: "UPI, Google Pay, PhonePe, Cards & Net Banking.",
+  },
+  {
+    Icon: Wallet,
+    title: "Cash on Delivery",
+    desc: "Pay comfortably at your doorstep when it arrives.",
+  },
+  {
+    Icon: FileText,
+    title: "Instant PDF Invoice",
+    desc: "Detailed GST-ready invoice emailed on every order.",
+  },
+  {
+    Icon: KeyRound,
+    title: "Passwordless OTP",
+    desc: "Quick, safe sign-in with your email — no passwords.",
+  },
+];
+
+/* ── FAQ data ── */
 const FAQS = [
   {
     q: "What is RAJBHOG and what products do you offer?",
@@ -90,794 +372,1026 @@ const FAQS = [
   },
   {
     q: "How do I contact RAJBHOG support?",
-    a: "You can reach us at rajbhogstore@gmail.com or use the Contact Us option available after logging in. Our team is happy to assist you with any questions or concerns.",
+    a: "You can reach us at rajbhogstore@gmail.com or use the Contact Us page anytime. Our team is happy to assist you with any questions or concerns.",
   },
 ];
 
-/* ── SLIDER CARD DATA (original) ── */
-const CARDS = [
-  {
-    title: "Spices & Masala",
-    subtitle: "Authentic flavors",
-    image: spicesImg,
-    slug: "spices-masalas",
-  },
-  {
-    title: "Pulses & Dals",
-    subtitle: "Daily nutrition",
-    image: chanaImg,
-    slug: "pulses-dals",
-  },
-  {
-    title: "Staples & Grains",
-    subtitle: "Daily kitchen essentials",
-    image: staplesImg,
-    slug: "staples-grains",
-  },
-  {
-    title: "Edible Oils & Ghee",
-    subtitle: "Pure & healthy cooking",
-    image: oilImg,
-    slug: "edible-oils-ghee",
-  },
-  {
-    title: "Sugar & Salt",
-    subtitle: "Everyday essentials",
-    image: sugarImg,
-    slug: "sugar-salt-sweeteners",
-  },
-  {
-    title: "Instant Food",
-    subtitle: "Quick & easy meals",
-    image: noodlesImg,
-    slug: "instant-food",
-  },
-  {
-    title: "Dairy & Bakery",
-    subtitle: "Fresh & delicious",
-    image: dairyImg,
-    slug: "dairy-bakery",
-  },
-  {
-    title: "Dry Fruits & Nuts",
-    subtitle: "Healthy snacking",
-    image: dryFruitsImg,
-    slug: "dry-fruits-nuts",
-  },
-  {
-    title: "Snacks & Namkeen",
-    subtitle: "Tasty treats",
-    image: snacksImg,
-    slug: "snacks-biscuits",
-  },
-  {
-    title: "Beverages",
-    subtitle: "Tea, coffee & drinks",
-    image: beveragesImg,
-    slug: "beverages",
-  },
-  {
-    title: "Puja Essentials",
-    subtitle: "Daily pooja needs",
-    image: pujaImg,
-    slug: "puja-essentials",
-  },
-  {
-    title: "Baby Care",
-    subtitle: "Gentle & safe products",
-    image: babyCareImg,
-    slug: "baby-care",
-  },
-  {
-    title: "Personal Care",
-    subtitle: "Daily hygiene essentials",
-    image: personalCareImg,
-    slug: "personal-care",
-  },
-  {
-    title: "Chocolates & Confectionery",
-    subtitle: "Sweet treats & candies",
-    image: chocolatesImg,
-    slug: "chocolates-confectionery",
-  },
-  {
-    title: "Household Essentials",
-    subtitle: "Cleaning & home care",
-    image: householdImg,
-    slug: "household-essentials",
-  },
-  {
-    title: "Sauces & Spreads",
-    subtitle: "Taste enhancers",
-    image: saucesImg,
-    slug: "sauces-spreads",
-  },
-];
+export default function Home() {
+  const [apiCategories, setApiCategories] = useState([]);
+  const [featuredProducts, setFeaturedProducts] = useState([]);
+  const [activeGroup, setActiveGroup] = useState("all");
+  const [openFaq, setOpenFaq] = useState(0);
+  const [showTopBtn, setShowTopBtn] = useState(false);
+  const navigate = useNavigate();
 
-/* ── Inline alert component ── */
-function InlineAlert({ type, message, onDismiss }) {
-  if (!message) return null;
+  /* Fetch live categories and silently enhance metadata when available */
+  useEffect(() => {
+    let mounted = true;
+    getCategories()
+      .then((res) => {
+        if (mounted && Array.isArray(res?.data)) {
+          setApiCategories(res.data);
+        }
+      })
+      .catch(() => {
+        /* Gracefully fall back to curated default categories */
+      });
+
+    /* Pull a few real stocked products for the Featured strip */
+    Promise.allSettled([
+      getProductsByCategorySlug("edible-oils-ghee"),
+      getProductsByCategorySlug("spices-masalas"),
+      getProductsByCategorySlug("staples-grains"),
+    ]).then((results) => {
+      if (!mounted) return;
+      const items = [];
+      results.forEach((r) => {
+        if (r.status === "fulfilled" && Array.isArray(r.value?.data)) {
+          items.push(...r.value.data.slice(0, 2));
+        }
+      });
+      const unique = [];
+      const seen = new Set();
+      for (const p of items) {
+        const key = p.slug || p.id;
+        if (key && !seen.has(key)) {
+          seen.add(key);
+          unique.push(p);
+        }
+      }
+      setFeaturedProducts(unique.slice(0, 4));
+    });
+
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  /* Show scroll-to-top button after scrolling down */
+  useEffect(() => {
+    const onScroll = () => setShowTopBtn(window.scrollY > 520);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  const mergedCategories = useMemo(() => {
+    if (!apiCategories.length) return DEFAULT_CATEGORIES;
+
+    const apiBySlug = new Map(
+      apiCategories.map((item) => [item.slug, item])
+    );
+
+    const curated = DEFAULT_CATEGORIES.map((cat) => {
+      const live = apiBySlug.get(cat.slug);
+      return live
+        ? {
+            ...cat,
+            title: live.name || cat.title,
+          }
+        : cat;
+    });
+
+    const extraFromApi = apiCategories
+      .filter((item) => item?.slug && !SLUG_MEDIA_MAP[item.slug])
+      .map((item) => ({
+        title: item.name || item.slug.replace(/-/g, " "),
+        subtitle: "Everyday essential",
+        image: kitchenPantryImg,
+        slug: item.slug,
+        group: "staples",
+      }));
+
+    return [...curated, ...extraFromApi];
+  }, [apiCategories]);
+
+  const filteredCategories = useMemo(() => {
+    if (activeGroup === "all") return mergedCategories;
+    return mergedCategories.filter((cat) => cat.group === activeGroup);
+  }, [mergedCategories, activeGroup]);
+
+  const scrollToCategories = () => {
+    document
+      .getElementById("categories")
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const toggleFaq = (idx) => {
+    setOpenFaq((prev) => (prev === idx ? null : idx));
+  };
+
   return (
-    <div className={`hm-alert hm-alert--${type}`}>
-      {type === "error" ? (
-        <AlertCircle size={16} />
-      ) : (
-        <CheckCircle2 size={16} />
-      )}
-      <span>{message}</span>
-      {onDismiss && (
+    <div className="hm-page">
+      <Navbar />
+
+      <main className="hm-main">
+        {/* ═══════════════ HERO ═══════════════ */}
+        <section className="hm-hero">
+          <div className="hm-hero-glow hm-hero-glow--1" aria-hidden="true" />
+          <div className="hm-hero-glow hm-hero-glow--2" aria-hidden="true" />
+          <div className="hm-hero-grain" aria-hidden="true" />
+          <span className="hm-hero-watermark" aria-hidden="true">
+            RAJBHOG
+          </span>
+
+          <div className="hm-container hm-hero-grid">
+            {/* Left copy */}
+            <div className="hm-hero-copy">
+              <div className="hm-eyebrow hm-eyebrow--dark">
+                <Sparkles size={13} />
+                <span>Pure · Trusted · Honest</span>
+              </div>
+
+              <h1 className="hm-hero-title">
+                Your trusted{" "}
+                <em className="hm-hero-accent">Kirana Store</em> for daily
+                essentials
+              </h1>
+
+              <p className="hm-hero-sub">
+                Shop cold-pressed edible oils, aged grains, aromatic spices and
+                everyday household essentials — honest quality at fair local
+                prices, delivered to your doorstep.
+              </p>
+
+              <div className="hm-hero-actions">
+                <button
+                  type="button"
+                  className="hm-btn hm-btn--gold"
+                  onClick={scrollToCategories}
+                >
+                  <span>Shop Essentials</span>
+                  <ArrowRight size={17} />
+                </button>
+                <button
+                  type="button"
+                  className="hm-btn hm-btn--ghost"
+                  onClick={() => navigate("/products/edible-oils-ghee")}
+                >
+                  <span>Explore Oils &amp; Ghee</span>
+                </button>
+              </div>
+
+              <div className="hm-hero-metrics" aria-label="Store highlights">
+                <div className="hm-metric">
+                  <Store size={14} className="hm-metric-icon" />
+                  <span>16+ Categories</span>
+                </div>
+                <span className="hm-metric-dot" aria-hidden="true" />
+                <div className="hm-metric">
+                  <Zap size={14} className="hm-metric-icon" />
+                  <span>Same-day Delivery</span>
+                </div>
+                <span className="hm-metric-dot" aria-hidden="true" />
+                <div className="hm-metric">
+                  <ShieldCheck size={14} className="hm-metric-icon" />
+                  <span>UPI &amp; COD</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Right editorial visual */}
+            <div className="hm-hero-visual">
+              <div className="hm-hero-frame">
+                <img
+                  src={heroEssentialsImg}
+                  alt="Pure mustard oil bottle, brass bowls of Indian spices, basmati rice and yellow lentils on dark walnut wood"
+                  className="hm-hero-img"
+                  loading="eager"
+                />
+                <div className="hm-hero-frame-scrim" aria-hidden="true" />
+              </div>
+
+              <div className="hm-float-card hm-float-card--top">
+                <span className="hm-float-icon hm-float-icon--amber">
+                  <Flame size={15} />
+                </span>
+                <div>
+                  <strong>Upto 20% Off</strong>
+                  <span>Edible Oils &amp; Ghee</span>
+                </div>
+              </div>
+
+              <div className="hm-float-card hm-float-card--bottom">
+                <span className="hm-float-icon hm-float-icon--green">
+                  <BadgeCheck size={15} />
+                </span>
+                <div>
+                  <strong>100% Pure Stock</strong>
+                  <span>Verified before dispatch</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════ EDITORIAL MARQUEE TICKER ═══════════════ */}
+        <div className="hm-marquee" aria-hidden="true">
+          <div className="hm-marquee-track">
+            {[0, 1].map((dup) => (
+              <div className="hm-marquee-group" key={dup}>
+                <span>Pure Cold-Pressed Oils</span>
+                <span className="hm-marquee-gem">◆</span>
+                <span>Aged Basmati &amp; Grains</span>
+                <span className="hm-marquee-gem">◆</span>
+                <span>Handpicked Whole Spices</span>
+                <span className="hm-marquee-gem">◆</span>
+                <span>Honest Kirana Pricing</span>
+                <span className="hm-marquee-gem">◆</span>
+                <span>Doorstep Local Delivery</span>
+                <span className="hm-marquee-gem">◆</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* ═══════════════ SERVICE STRIP ═══════════════ */}
+        <section className="hm-service-bar" aria-label="Service benefits">
+          <div className="hm-container hm-service-list">
+            {SERVICE_HIGHLIGHTS.map((item) => {
+              const Icon = item.Icon;
+              return (
+                <div key={item.label} className="hm-service-item">
+                  <span className="hm-service-icon">
+                    <Icon size={16} />
+                  </span>
+                  <span>{item.label}</span>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* ═══════════════ FEATURED PROMO CARDS ═══════════════ */}
+        <section className="hm-highlights">
+          <div className="hm-container">
+            <div className="hm-promo-grid">
+              {PROMO_HIGHLIGHTS.map((item) => (
+                <button
+                  key={item.slug}
+                  type="button"
+                  className={`hm-promo-card ${
+                    item.featured ? "hm-promo-card--featured" : ""
+                  }`}
+                  onClick={() => navigate(`/products/${item.slug}`)}
+                >
+                  <img
+                    src={item.image}
+                    alt={item.title}
+                    className="hm-promo-img"
+                    loading="lazy"
+                  />
+                  <div className="hm-promo-scrim" aria-hidden="true" />
+                  <div className="hm-promo-body">
+                    <span className="hm-promo-pill">{item.offer}</span>
+                    <h3>{item.title}</h3>
+                    <p>{item.subtitle}</p>
+                    <span className="hm-promo-link">
+                      Shop now <ArrowRight size={14} />
+                    </span>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════ SHOP BY CATEGORY ═══════════════ */}
+        <section id="categories" className="hm-categories">
+          <span className="hm-bg-word hm-bg-word--categories" aria-hidden="true">
+            ESSENTIALS
+          </span>
+          <div className="hm-container hm-layer-front">
+            <div className="hm-section-head hm-section-head--split">
+              <div>
+                <div className="hm-eyebrow">
+                  <Store size={12} />
+                  <span>Our Categories</span>
+                </div>
+                <h2 className="hm-section-title">
+                  Fresh from <em>RAJBHOG</em>
+                </h2>
+                <p className="hm-section-sub">
+                  Everyday kitchen staples, snacks, and home care sourced with
+                  purity.
+                </p>
+              </div>
+
+              <div
+                className="hm-filter-tabs"
+                role="tablist"
+                aria-label="Filter categories"
+              >
+                {CATEGORY_GROUPS.map((group) => {
+                  const count =
+                    group.id === "all"
+                      ? mergedCategories.length
+                      : mergedCategories.filter((c) => c.group === group.id)
+                          .length;
+                  const active = activeGroup === group.id;
+                  return (
+                    <button
+                      key={group.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      className={`hm-filter-tab ${
+                        active ? "hm-filter-tab--active" : ""
+                      }`}
+                      onClick={() => setActiveGroup(group.id)}
+                    >
+                      <span>{group.label}</span>
+                      <span className="hm-filter-count">{count}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="hm-cat-grid">
+              {filteredCategories.map((cat) => (
+                <button
+                  key={cat.slug}
+                  type="button"
+                  className="hm-cat-card"
+                  onClick={() => navigate(`/products/${cat.slug}`)}
+                >
+                  <div
+                    className={`hm-cat-media ${
+                      cat.contain ? "hm-cat-media--contain" : ""
+                    }`}
+                  >
+                    <img src={cat.image} alt={cat.title} loading="lazy" />
+                    {cat.badge && (
+                      <span className="hm-cat-badge">{cat.badge}</span>
+                    )}
+                  </div>
+                  <div className="hm-cat-body">
+                    <h3 className="hm-cat-title">{cat.title}</h3>
+                    <p className="hm-cat-sub">{cat.subtitle}</p>
+                    <span className="hm-cat-cta">
+                      Explore <ArrowRight size={13} />
+                    </span>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════ LIVE FEATURED PRODUCTS (when API returns items) ═══════════════ */}
+        {featuredProducts.length > 0 && (
+          <section className="hm-featured">
+            <div className="hm-container">
+              <div className="hm-section-head hm-section-head--split">
+                <div>
+                  <div className="hm-eyebrow">
+                    <ShoppingBag size={12} />
+                    <span>In Stock Now</span>
+                  </div>
+                  <h2 className="hm-section-title">
+                    Featured from <em>our shelves</em>
+                  </h2>
+                  <p className="hm-section-sub">
+                    Real everyday essentials available to order right now.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="hm-btn hm-btn--outline-dark hm-btn--sm"
+                  onClick={() => navigate("/products/edible-oils-ghee")}
+                >
+                  <span>Explore Oils &amp; Ghee</span>
+                  <ArrowRight size={14} />
+                </button>
+              </div>
+
+              <div className="hm-prod-grid">
+                {featuredProducts.map((product) => (
+                  <button
+                    key={product.id ?? product.slug}
+                    type="button"
+                    className="hm-prod-card"
+                    onClick={() => navigate(`/product/${product.slug}`)}
+                  >
+                    <div className="hm-prod-media">
+                      {product.imageUrl ? (
+                        <img
+                          src={product.imageUrl}
+                          alt={product.name}
+                          loading="lazy"
+                        />
+                      ) : (
+                        <div className="hm-prod-empty">
+                          <Package size={32} />
+                        </div>
+                      )}
+                      <span className="hm-prod-pill">Available</span>
+                    </div>
+                    <div className="hm-prod-body">
+                      <h3>{product.name}</h3>
+                      {product.description && <p>{product.description}</p>}
+                      <span className="hm-prod-cta">
+                        View product <ArrowRight size={13} />
+                      </span>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* ═══════════════ KITCHEN ESSENTIALS BENTO ═══════════════ */}
+        <section className="hm-kitchen">
+          <span className="hm-bg-word hm-bg-word--kitchen" aria-hidden="true">
+            Heritage
+          </span>
+          <div className="hm-container hm-layer-front">
+            <div className="hm-section-head">
+              <div className="hm-eyebrow">
+                <Flame size={12} />
+                <span>Curated Picks</span>
+              </div>
+              <h2 className="hm-section-title">
+                What&apos;s in your <em>kitchen</em> today?
+              </h2>
+              <p className="hm-section-sub">
+                Handpicked pantry foundations crafted for everyday Indian meals.
+              </p>
+            </div>
+
+            <div className="hm-bento">
+              {KITCHEN_STORIES.map((story) => (
+                <button
+                  key={story.slug}
+                  type="button"
+                  className={`hm-bento-card ${
+                    story.large ? "hm-bento-card--large" : ""
+                  }`}
+                  onClick={() => navigate(`/products/${story.slug}`)}
+                >
+                  <img src={story.image} alt={story.title} loading="lazy" />
+                  <div className="hm-bento-scrim" aria-hidden="true" />
+                  <div className="hm-bento-content">
+                    <span className="hm-bento-tag">{story.tag}</span>
+                    <h3>{story.title}</h3>
+                    <p>{story.desc}</p>
+                    <span className="hm-bento-cta">
+                      Shop collection <ArrowRight size={14} />
+                    </span>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════ WHY RAJBHOG + HOW IT WORKS ═══════════════ */}
+        <section className="hm-why">
+          <span className="hm-bg-word hm-bg-word--why" aria-hidden="true">
+            PURITY &amp; TRUST
+          </span>
+          <div className="hm-container hm-layer-front">
+            <div className="hm-section-head">
+              <div className="hm-eyebrow">
+                <Award size={12} />
+                <span>Our Promise</span>
+              </div>
+              <h2 className="hm-section-title">
+                Why families choose <em>RAJBHOG</em>
+              </h2>
+              <p className="hm-section-sub">
+                Traditional kirana warmth paired with dependable modern service.
+              </p>
+            </div>
+
+            <div className="hm-why-grid">
+              {WHY_PILLARS.map((item) => {
+                const Icon = item.Icon;
+                return (
+                  <div key={item.title} className={`hm-why-card hm-why-card--${item.tone}`}>
+                    <div className="hm-why-icon">
+                      <Icon size={22} />
+                    </div>
+                    <h3>{item.title}</h3>
+                    <p>{item.desc}</p>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* 3-step ordering flow */}
+            <div className="hm-steps-wrap">
+              <div className="hm-steps-head">
+                <span className="hm-steps-eyebrow">
+                  <Clock size={13} /> Order in under 2 minutes
+                </span>
+                <h3>How shopping works</h3>
+              </div>
+              <div className="hm-steps-grid">
+                {ORDER_STEPS.map((item) => {
+                  const Icon = item.Icon;
+                  return (
+                    <div key={item.step} className="hm-step-card">
+                      <div className="hm-step-top">
+                        <span className="hm-step-num">{item.step}</span>
+                        <span className="hm-step-icon">
+                          <Icon size={17} />
+                        </span>
+                      </div>
+                      <h4>{item.title}</h4>
+                      <p>{item.desc}</p>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Real payments & order assurances */}
+            <div className="hm-assurance-grid">
+              {ORDER_ASSURANCES.map((item) => {
+                const Icon = item.Icon;
+                return (
+                  <div key={item.title} className="hm-assurance-item">
+                    <span className="hm-assurance-icon" aria-hidden="true">
+                      <Icon size={18} />
+                    </span>
+                    <div>
+                      <h4>{item.title}</h4>
+                      <p>{item.desc}</p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════ LOCAL STORY & DELIVERY INFO ═══════════════ */}
+        <section className="hm-local">
+          <div className="hm-container">
+            <div className="hm-local-card">
+              <div className="hm-local-story">
+                <div className="hm-eyebrow">
+                  <MapPin size={12} />
+                  <span>From Nokha, with Purity</span>
+                </div>
+                <h2 className="hm-section-title">
+                  Your real neighbourhood <em>kirana</em>, now online
+                </h2>
+                <p className="hm-local-text">
+                  RAJBHOG began with a simple promise to local families — bring
+                  the honesty, warmth, and careful quality checks of your corner
+                  kirana store to the convenience of your phone. Every order is
+                  packed locally with care and delivered straight from our
+                  shelves to your kitchen.
+                </p>
+                <div className="hm-local-actions">
+                  <Link to="/contact" className="hm-btn hm-btn--primary hm-btn--sm">
+                    <span>Contact Store</span>
+                    <ArrowRight size={14} />
+                  </Link>
+                  <a
+                    href="tel:+919876543210"
+                    className="hm-btn hm-btn--outline-dark hm-btn--sm"
+                  >
+                    <Phone size={14} />
+                    <span>+91 98765 43210</span>
+                  </a>
+                </div>
+              </div>
+
+              <div className="hm-local-details">
+                <div className="hm-local-detail">
+                  <span className="hm-local-icon" aria-hidden="true">
+                    <Truck size={18} />
+                  </span>
+                  <div>
+                    <strong>Local Delivery Area</strong>
+                    <span>Nokha, Sasaram &amp; nearby Rohtas areas</span>
+                  </div>
+                </div>
+                <div className="hm-local-detail">
+                  <span className="hm-local-icon" aria-hidden="true">
+                    <MapPin size={18} />
+                  </span>
+                  <div>
+                    <strong>Store Address</strong>
+                    <span>Nokha, Sasaram, Rohtas, Bihar — 802215</span>
+                  </div>
+                </div>
+                <div className="hm-local-detail">
+                  <span className="hm-local-icon" aria-hidden="true">
+                    <Clock size={18} />
+                  </span>
+                  <div>
+                    <strong>Support Hours</strong>
+                    <span>Open daily · Replies within 24 hours</span>
+                  </div>
+                </div>
+                <div className="hm-local-detail">
+                  <span className="hm-local-icon" aria-hidden="true">
+                    <Mail size={18} />
+                  </span>
+                  <div>
+                    <strong>Email Us</strong>
+                    <a href="mailto:rajbhogstore@gmail.com">
+                      rajbhogstore@gmail.com
+                    </a>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════ FULL-WIDTH VISUAL CTA BANNER ═══════════════ */}
+        <section className="hm-cta-section">
+          <div className="hm-container">
+            <div className="hm-cta-banner">
+              <img
+                src={ctaKitchenBannerImg}
+                alt="Curated wooden crate filled with kraft bags, golden oil bottle, lentils, basmati rice and spices"
+                className="hm-cta-img"
+                loading="lazy"
+              />
+              <div className="hm-cta-scrim" aria-hidden="true" />
+
+              <div className="hm-cta-content">
+                <div className="hm-eyebrow hm-eyebrow--dark">
+                  <Heart size={12} />
+                  <span>Made with care</span>
+                </div>
+
+                <h2 className="hm-cta-title">
+                  Start your everyday shopping with <em>RAJBHOG</em>
+                </h2>
+                <p className="hm-cta-sub">
+                  A modern neighbourhood kirana built on purity, honest pricing
+                  and daily convenience for Indian households.
+                </p>
+
+                <div className="hm-cta-actions">
+                  <button
+                    type="button"
+                    className="hm-btn hm-btn--gold"
+                    onClick={scrollToCategories}
+                  >
+                    <span>Browse Categories</span>
+                    <ArrowRight size={16} />
+                  </button>
+                  <Link to="/login" className="hm-btn hm-btn--ghost">
+                    <span>Sign In with OTP</span>
+                  </Link>
+                </div>
+
+                <div className="hm-cta-badges">
+                  <span>
+                    <Leaf size={13} /> 100% Pure
+                  </span>
+                  <span>
+                    <BadgeCheck size={13} /> Quality Checked
+                  </span>
+                  <span>
+                    <Truck size={13} /> Doorstep Delivery
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════ FAQ ═══════════════ */}
+        <section id="faq" className="hm-faq">
+          <span className="hm-bg-word hm-bg-word--faq" aria-hidden="true">
+            Ask Us
+          </span>
+          <div className="hm-container hm-layer-front">
+            <div className="hm-section-head">
+              <div className="hm-eyebrow">
+                <MessageCircle size={12} />
+                <span>Have Questions?</span>
+              </div>
+              <h2 className="hm-section-title">
+                Frequently Asked <em>Questions</em>
+              </h2>
+              <p className="hm-section-sub">
+                Everything you need to know about shopping with RAJBHOG —
+                answered honestly.
+              </p>
+            </div>
+
+            <div className="hm-faq-grid">
+              <div className="hm-faq-col">
+                {FAQS.filter((_, i) => i % 2 === 0).map((item) => {
+                  const idx = FAQS.indexOf(item);
+                  return (
+                    <FaqItem
+                      key={idx}
+                      item={item}
+                      idx={idx}
+                      isOpen={openFaq === idx}
+                      onToggle={toggleFaq}
+                    />
+                  );
+                })}
+              </div>
+              <div className="hm-faq-col">
+                {FAQS.filter((_, i) => i % 2 !== 0).map((item) => {
+                  const idx = FAQS.indexOf(item);
+                  return (
+                    <FaqItem
+                      key={idx}
+                      item={item}
+                      idx={idx}
+                      isOpen={openFaq === idx}
+                      onToggle={toggleFaq}
+                    />
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="hm-faq-support">
+              <div className="hm-faq-support-icon">
+                <HelpCircle size={22} />
+              </div>
+              <div className="hm-faq-support-text">
+                <p className="hm-faq-support-title">Still have questions?</p>
+                <p className="hm-faq-support-sub">
+                  Our local team is happy to help with orders, products or
+                  delivery details.
+                </p>
+              </div>
+              <div className="hm-faq-support-actions">
+                <Link to="/contact" className="hm-btn hm-btn--gold hm-btn--sm">
+                  <span>Contact Us</span>
+                  <ArrowRight size={14} />
+                </Link>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      {/* ═══════════════ FOOTER ═══════════════ */}
+      <footer className="hm-footer">
+        <div className="hm-footer-top-bar" aria-hidden="true" />
+        <span className="hm-footer-watermark" aria-hidden="true">
+          RAJBHOG
+        </span>
+
+        <div className="hm-container hm-layer-front">
+          <div className="hm-footer-grid">
+            {/* Brand column */}
+            <div className="hm-footer-brand">
+              <div className="hm-footer-logo">
+                <span className="hm-footer-emblem" aria-hidden="true">
+                  <svg viewBox="0 0 44 44" fill="none">
+                    <defs>
+                      <linearGradient
+                        id="rbFooterGold"
+                        x1="2"
+                        y1="2"
+                        x2="42"
+                        y2="42"
+                        gradientUnits="userSpaceOnUse"
+                      >
+                        <stop offset="0%" stopColor="#FDE593" />
+                        <stop offset="55%" stopColor="#E6B330" />
+                        <stop offset="100%" stopColor="#B87E10" />
+                      </linearGradient>
+                    </defs>
+                    <rect
+                      width="44"
+                      height="44"
+                      rx="12"
+                      fill="url(#rbFooterGold)"
+                    />
+                    <rect
+                      x="2.4"
+                      y="2.4"
+                      width="39.2"
+                      height="39.2"
+                      rx="9.8"
+                      stroke="#3B0919"
+                      strokeOpacity="0.28"
+                      strokeWidth="1.15"
+                    />
+                    <path
+                      d="M16.2 12.6L18.9 10.1L22 12.4L25.1 10.1L27.8 12.6"
+                      stroke="#3B0919"
+                      strokeOpacity="0.72"
+                      strokeWidth="1.2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                    <circle cx="22" cy="8.3" r="1.1" fill="#3B0919" fillOpacity="0.72" />
+                    <text
+                      x="22"
+                      y="29"
+                      textAnchor="middle"
+                      fontFamily="'Cormorant Garamond', Georgia, serif"
+                      fontSize="19.5"
+                      fontWeight="700"
+                      fill="#2B0511"
+                      letterSpacing="-0.5"
+                    >
+                      RB
+                    </text>
+                    <path
+                      d="M11.5 34H19M25 34H32.5"
+                      stroke="#3B0919"
+                      strokeOpacity="0.48"
+                      strokeWidth="0.9"
+                      strokeLinecap="round"
+                    />
+                    <path
+                      d="M22 32.5L23.5 34L22 35.5L20.5 34L22 32.5Z"
+                      fill="#3B0919"
+                      fillOpacity="0.7"
+                    />
+                  </svg>
+                </span>
+                <div className="hm-footer-wordwrap">
+                  <div className="hm-footer-wordmark">
+                    <span className="hm-footer-logo-raj">RAJ</span>
+                    <span className="hm-footer-logo-bhog">BHOG</span>
+                  </div>
+                  <p className="hm-footer-tagline">जो भी खाए, दोस्त बन जाए</p>
+                </div>
+              </div>
+              <p className="hm-footer-desc">
+                Your neighbourhood <em>kirana store</em> built on{" "}
+                <em>purity</em>, <em>quality</em> and <em>honest pricing</em>.
+                Thoughtfully curated essentials for every Indian kitchen.
+              </p>
+              <div className="hm-footer-badges">
+                <span className="hm-footer-badge">
+                  <ShieldCheck size={12} /> 100% Pure
+                </span>
+                <span className="hm-footer-badge">
+                  <Store size={12} /> Local Kirana
+                </span>
+                <span className="hm-footer-badge">
+                  <Heart size={12} /> Family Trusted
+                </span>
+              </div>
+            </div>
+
+            {/* Categories + Explore grouped cleanly for mobile 2-col */}
+            <div className="hm-footer-nav-pair">
+              <div className="hm-footer-col">
+                <h4 className="hm-footer-col-title">Shop Aisles</h4>
+                <ul className="hm-footer-links">
+                  {[
+                    { label: "Edible Oils & Ghee", slug: "edible-oils-ghee" },
+                    { label: "Staples & Grains", slug: "staples-grains" },
+                    { label: "Spices & Masalas", slug: "spices-masalas" },
+                    { label: "Pulses & Dals", slug: "pulses-dals" },
+                    { label: "Dairy & Bakery", slug: "dairy-bakery" },
+                    { label: "Snacks & Namkeen", slug: "snacks-biscuits" },
+                  ].map((link) => (
+                    <li key={link.slug}>
+                      <Link to={`/products/${link.slug}`}>{link.label}</Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="hm-footer-col">
+                <h4 className="hm-footer-col-title">Explore</h4>
+                <ul className="hm-footer-links">
+                  <li>
+                    <Link to="/">Home</Link>
+                  </li>
+                  <li>
+                    <Link to="/contact">Contact Us</Link>
+                  </li>
+                  <li>
+                    <Link to="/login">Sign In with OTP</Link>
+                  </li>
+                  <li>
+                    <a href="#faq">Delivery &amp; FAQs</a>
+                  </li>
+                  <li>
+                    <Link to="/products/dry-fruits-nuts">Dry Fruits &amp; Nuts</Link>
+                  </li>
+                  <li>
+                    <Link to="/products/puja-essentials">Puja Essentials</Link>
+                  </li>
+                </ul>
+              </div>
+            </div>
+
+            {/* Contact column */}
+            <div className="hm-footer-col hm-footer-contact-col">
+              <h4 className="hm-footer-col-title">Visit &amp; Contact</h4>
+              <div className="hm-footer-contacts">
+                <div className="hm-footer-contact">
+                  <span className="hm-footer-contact-icon">
+                    <MapPin size={15} />
+                  </span>
+                  <p>
+                    Nokha, Sasaram, Rohtas
+                    <br />
+                    Bihar — 802215
+                  </p>
+                </div>
+                <div className="hm-footer-contact">
+                  <span className="hm-footer-contact-icon">
+                    <Mail size={15} />
+                  </span>
+                  <a href="mailto:rajbhogstore@gmail.com">
+                    rajbhogstore@gmail.com
+                  </a>
+                </div>
+              </div>
+
+              <p className="hm-footer-social-label">Follow Us</p>
+              <div className="hm-footer-socials">
+                <a
+                  href="https://facebook.com"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hm-social"
+                  aria-label="Facebook"
+                >
+                  <Facebook size={15} />
+                </a>
+                <a
+                  href="https://instagram.com"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hm-social"
+                  aria-label="Instagram"
+                >
+                  <Instagram size={15} />
+                </a>
+                <a
+                  href="https://twitter.com"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hm-social"
+                  aria-label="Twitter"
+                >
+                  <Twitter size={15} />
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="hm-footer-bottom">
+          <div className="hm-container hm-footer-bottom-inner">
+            <span className="hm-footer-copy">
+              © {new Date().getFullYear()} RAJBHOG Stores. All rights reserved.
+            </span>
+            <span className="hm-footer-strip">
+              Pure <span className="hm-diamond">◆</span> Trusted{" "}
+              <span className="hm-diamond">◆</span> Honest
+            </span>
+            <span className="hm-footer-origin">Made with care in Bihar</span>
+          </div>
+        </div>
+      </footer>
+
+      {/* Subtle Scroll-to-Top button */}
+      {showTopBtn && (
         <button
-          className="hm-alert-close"
-          onClick={onDismiss}
-          aria-label="Dismiss">
-          ✕
+          type="button"
+          className="hm-scroll-top"
+          onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+          aria-label="Scroll to top"
+        >
+          <ArrowUp size={18} />
         </button>
       )}
     </div>
   );
 }
 
-/* ── CARD WIDTH for scroll math ── */
-const CARD_WIDTH = 272; // card min-width + gap
-
-export default function Home() {
-  const [categories, setCategories] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [openFaq, setOpenFaq] = useState(null);
-  const [parallaxY, setParallaxY] = useState(0);
-  const [alert, setAlert] = useState({ type: "", message: "" });
-
-  const sliderRef = useRef(null);
-  const heroRef = useRef(null);
-  const navigate = useNavigate();
-
-  /* ── ORIGINAL LOGIC — fetch categories ── */
-  useEffect(() => {
-    getCategories()
-      .then((res) => setCategories(res.data))
-      .catch((err) => {
-        console.error(err);
-        setAlert({
-          type: "error",
-          message: "Failed to load categories. Please refresh.",
-        });
-      })
-      .finally(() => setLoading(false));
-  }, []);
-
-  /* ── Parallax on scroll ── */
-  useEffect(() => {
-    const handleScroll = () => {
-      if (heroRef.current) {
-        const scrollY = window.scrollY;
-        setParallaxY(scrollY * 0.18);
-      }
-    };
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
-
-  /* ── Auto-slide every 3.5s ── */
-  useEffect(() => {
-    const interval = setInterval(() => scrollRight(), 3500);
-    return () => clearInterval(interval);
-  }, [activeIndex]);
-
-  /* ── Sync active dot on manual scroll ── */
-  useEffect(() => {
-    const slider = sliderRef.current;
-    if (!slider) return;
-    const onScroll = () => {
-      const idx = Math.round(slider.scrollLeft / CARD_WIDTH);
-      setActiveIndex(Math.min(idx, CARDS.length - 1));
-    };
-    slider.addEventListener("scroll", onScroll, { passive: true });
-    return () => slider.removeEventListener("scroll", onScroll);
-  }, []);
-
-  const scrollLeft = useCallback(() => {
-    const newIndex = activeIndex === 0 ? CARDS.length - 1 : activeIndex - 1;
-    sliderRef.current?.scrollTo({
-      left: newIndex * CARD_WIDTH,
-      behavior: "smooth",
-    });
-    setActiveIndex(newIndex);
-  }, [activeIndex]);
-
-  const scrollRight = useCallback(() => {
-    const newIndex = activeIndex === CARDS.length - 1 ? 0 : activeIndex + 1;
-    sliderRef.current?.scrollTo({
-      left: newIndex * CARD_WIDTH,
-      behavior: "smooth",
-    });
-    setActiveIndex(newIndex);
-  }, [activeIndex]);
-
-  const goToSlide = (index) => {
-    sliderRef.current?.scrollTo({
-      left: index * CARD_WIDTH,
-      behavior: "smooth",
-    });
-    setActiveIndex(index);
-  };
-
-  const toggleFaq = (idx) => setOpenFaq(openFaq === idx ? null : idx);
-
-  return (
-    <>
-      <Navbar />
-
-      {/* ── Global inline alert ── */}
-      {alert.message && (
-        <div className="hm-alert-wrap">
-          <InlineAlert
-            type={alert.type}
-            message={alert.message}
-            onDismiss={() => setAlert({ type: "", message: "" })}
-          />
-        </div>
-      )}
-
-      {/* ═══════════════ HERO — with parallax ═══════════════ */}
-      <section className="hm-hero" ref={heroRef}>
-        {/* Parallax background layer */}
-        <div
-          className="hm-hero-bg"
-          style={{
-            transform: `translate3d(0, ${parallaxY}px, 0)`,
-          }}
-          aria-hidden="true"
-        />
-        {/* Grain texture overlay */}
-        <div className="hm-hero-grain" aria-hidden="true" />
-        {/* Decorative rings */}
-        <div className="hm-hero-ring hm-hero-ring--1" aria-hidden="true" />
-        <div className="hm-hero-ring hm-hero-ring--2" aria-hidden="true" />
-
-        <div className="hm-hero-inner">
-          {/* Badge */}
-          <div className="hm-hero-badge">
-            <Sparkles size={12} />
-            <span>Pure · Trusted · Honest</span>
-          </div>
-
-          <h1 className="hm-hero-title">
-            Your trusted <span className="hm-hero-accent">Kirana Store</span>
-            <br />
-            for daily essentials
-          </h1>
-
-          <p className="hm-hero-sub">
-            Buy premium edible oils, sugar, grains and household essentials.
-            Honest quality, fair prices, delivered with trust.
-          </p>
-
-          {/* Stat pills */}
-          <div className="hm-hero-stats">
-            <div className="hm-stat">
-              <Star size={13} />
-              <span>4.9 Rating</span>
-            </div>
-            <div className="hm-stat-divider" />
-            <div className="hm-stat">
-              <Zap size={13} />
-              <span>Same-day delivery</span>
-            </div>
-            <div className="hm-stat-divider" />
-            <div className="hm-stat">
-              <Shield size={13} />
-              <span>Quality assured</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Hero Cards */}
-        <div className="hm-hero-cards">
-          <KiranaCard
-            title="Edible Oils"
-            subtitle="Pure cooking oils"
-            offer="Upto 20% Off"
-            Icon={Droplet}
-            color="amber"
-            onClick={() => navigate("/products/edible-oils-ghee")}
-          />
-          <KiranaCard
-            title="Daily Groceries"
-            subtitle="Sugar, rice & staples"
-            offer="Best Prices"
-            Icon={Package}
-            color="green"
-            onClick={() => navigate("/products/staples-grains")}
-          />
-          <KiranaCard
-            title="Household Needs"
-            subtitle="Daily home essentials"
-            offer="Trusted Quality"
-            Icon={ShoppingBag}
-            color="blue"
-            onClick={() => navigate("/products/household-essentials")}
-          />
-        </div>
-      </section>
-
-      {/* ═══════════════ SLIDER ═══════════════ */}
-      <section className="hm-slider-section">
-        <div className="hm-section-head">
-          <div className="hm-section-badge">
-            <Store size={12} />
-            <span>Our Categories</span>
-          </div>
-          <h2 className="hm-section-title">
-            Fresh from <span>RAJBHOG</span>
-          </h2>
-          <p className="hm-section-sub">
-            Everyday essentials sourced with care &amp; purity
-          </p>
-        </div>
-
-        <div className="hm-slider-wrap">
-          <button
-            className="hm-nav-btn hm-nav-btn--left"
-            onClick={scrollLeft}
-            aria-label="Previous">
-            <ChevronLeft size={18} />
-          </button>
-
-          <div className="hm-slider" ref={sliderRef}>
-            {CARDS.map((card, index) => (
-              <div
-                key={index}
-                className="hm-slide-card"
-                onClick={() => navigate(`/products/${card.slug}`)}
-                role="button"
-                tabIndex={0}
-                onKeyPress={(e) =>
-                  e.key === "Enter" && navigate(`/products/${card.slug}`)
-                }>
-                <div className="hm-slide-img-wrap">
-                  <img src={card.image} alt={card.title} loading="lazy" />
-                  <div className="hm-slide-overlay" />
-                </div>
-                <div className="hm-slide-info">
-                  <h3 className="hm-slide-title">{card.title}</h3>
-                  <p className="hm-slide-sub">{card.subtitle}</p>
-                  <span className="hm-slide-cta">
-                    Shop now <ArrowRight size={11} />
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <button
-            className="hm-nav-btn hm-nav-btn--right"
-            onClick={scrollRight}
-            aria-label="Next">
-            <ChevronRight size={18} />
-          </button>
-        </div>
-
-        {/* Dots */}
-        <div className="hm-dots" role="tablist" aria-label="Slider navigation">
-          {CARDS.map((_, index) => (
-            <button
-              key={index}
-              className={`hm-dot ${activeIndex === index ? "hm-dot--active" : ""}`}
-              onClick={() => goToSlide(index)}
-              aria-label={`Go to slide ${index + 1}`}
-              role="tab"
-              aria-selected={activeIndex === index}
-            />
-          ))}
-        </div>
-      </section>
-
-      {/* ═══════════════ WHY RAJBHOG ═══════════════ */}
-      <section className="hm-why">
-        <div className="hm-section-head">
-          <div className="hm-section-badge">
-            <BadgeCheck size={12} />
-            <span>Our Promise</span>
-          </div>
-          <h2 className="hm-section-title">
-            Why <span>RAJBHOG?</span>
-          </h2>
-          <p className="hm-section-sub">
-            Your trusted kirana store for purity, quality &amp; fair pricing
-          </p>
-        </div>
-
-        <div className="hm-why-grid">
-          <WhyCard
-            Icon={Droplet}
-            title="Pure & Authentic"
-            desc="Edible oils and groceries sourced with strict quality checks."
-            color="amber"
-          />
-          <WhyCard
-            Icon={ShieldCheck}
-            title="Quality Assured"
-            desc="Every product is verified before it reaches your home."
-            color="green"
-          />
-          <WhyCard
-            Icon={Store}
-            title="Trusted Kirana"
-            desc="Local sourcing with the reliability of a modern brand."
-            color="blue"
-          />
-          <WhyCard
-            Icon={IndianRupee}
-            title="Fair Pricing"
-            desc="No hidden charges. Honest prices you can trust."
-            color="rose"
-          />
-        </div>
-      </section>
-
-      {/* ═══════════════ KITCHEN SECTION ═══════════════ */}
-      <section className="hm-kitchen">
-        <div className="hm-kitchen-inner">
-          <div className="hm-section-head">
-            <div className="hm-section-badge">
-              <Flame size={12} />
-              <span>Kitchen Essentials</span>
-            </div>
-            <h2 className="hm-section-title">
-              What's in your <span>kitchen</span> today?
-            </h2>
-            <p className="hm-section-sub">
-              Everyday essentials that every home needs
-            </p>
-          </div>
-
-          <div className="hm-kitchen-grid">
-            <KitchenCard
-              Icon={Droplet}
-              title="Cooking Oils"
-              desc="Mustard, refined & cold-pressed oils"
-            />
-            <KitchenCard
-              Icon={Wheat}
-              title="Rice & Atta"
-              desc="Daily grains for every meal"
-            />
-            <KitchenCard
-              Icon={Candy}
-              title="Sugar & Staples"
-              desc="Trusted ingredients for daily cooking"
-            />
-            <KitchenCard
-              Icon={ShoppingBasket}
-              title="Family Essentials"
-              desc="Everyday items chosen for comfort and daily family needs"
-            />
-          </div>
-        </div>
-      </section>
-
-      {/* ═══════════════ CTA SECTION ═══════════════ */}
-      <section className="hm-cta">
-        <div className="hm-cta-bg" aria-hidden="true" />
-        <div className="hm-cta-inner">
-          <div className="hm-section-badge hm-section-badge--light">
-            <Heart size={12} />
-            <span>Made with care</span>
-          </div>
-
-          <h2 className="hm-cta-title">
-            Start your everyday shopping
-            <br />
-            with RAJBHOG
-          </h2>
-          <p className="hm-cta-sub">
-            A modern kirana store built on trust, quality, and everyday needs of
-            Indian households.
-          </p>
-
-          <div className="hm-cta-points">
-            <CtaPoint
-              Icon={Flame}
-              title="Pure Essentials"
-              desc="Cooking oils & groceries selected for daily use"
-            />
-            <CtaPoint
-              Icon={ShieldCheck}
-              title="Quality Checked"
-              desc="Every product is verified before it reaches you"
-            />
-            <CtaPoint
-              Icon={Heart}
-              title="Made with Care"
-              desc="Handpicked for families who deserve the best"
-            />
-          </div>
-
-          <div className="hm-trust-strip">
-            <TrustItem Icon={Award} label="Premium Quality" />
-            <span className="hm-trust-div" />
-            <TrustItem Icon={Leaf} label="100% Pure" />
-            <span className="hm-trust-div" />
-            <TrustItem Icon={BadgeCheck} label="Quality Assured" />
-            <span className="hm-trust-div" />
-            <TrustItem Icon={Truck} label="Doorstep Delivery" />
-            <span className="hm-trust-div" />
-            <TrustItem Icon={Clock} label="Always Fresh" />
-          </div>
-        </div>
-      </section>
-
-      {/* ═══════════════ FAQ ═══════════════ */}
-      <section className="hm-faq">
-        <div className="hm-faq-blob hm-faq-blob--tl" aria-hidden="true" />
-        <div className="hm-faq-blob hm-faq-blob--br" aria-hidden="true" />
-
-        <div className="hm-section-head">
-          <div className="hm-section-badge">
-            <MessageCircle size={12} />
-            <span>Have Questions?</span>
-          </div>
-          <h2 className="hm-section-title">
-            Frequently Asked <span>Questions</span>
-          </h2>
-          <p className="hm-section-sub">
-            Everything you need to know about shopping with RAJBHOG — answered
-            honestly.
-          </p>
-        </div>
-
-        <div className="hm-faq-grid">
-          <div className="hm-faq-col">
-            {FAQS.filter((_, i) => i % 2 === 0).map((item) => {
-              const idx = FAQS.indexOf(item);
-              return (
-                <FaqItem
-                  key={idx}
-                  item={item}
-                  idx={idx}
-                  isOpen={openFaq === idx}
-                  onToggle={toggleFaq}
-                />
-              );
-            })}
-          </div>
-          <div className="hm-faq-col">
-            {FAQS.filter((_, i) => i % 2 !== 0).map((item) => {
-              const idx = FAQS.indexOf(item);
-              return (
-                <FaqItem
-                  key={idx}
-                  item={item}
-                  idx={idx}
-                  isOpen={openFaq === idx}
-                  onToggle={toggleFaq}
-                />
-              );
-            })}
-          </div>
-        </div>
-
-        <div className="hm-faq-footer">
-          <div className="hm-faq-footer-icon">
-            <HelpCircle size={20} />
-          </div>
-          <div>
-            <p className="hm-faq-footer-title">Still have questions?</p>
-            <p className="hm-faq-footer-sub">
-              Our support team is happy to help you out.{" "}
-              <a href="mailto:rajbhogstore@gmail.com" className="hm-faq-link">
-                Contact us →
-              </a>
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* ═══════════════ FOOTER ═══════════════ */}
-      <footer className="hm-footer">
-        <div className="hm-footer-inner">
-          {/* Brand */}
-          <div className="hm-footer-brand">
-            <div className="hm-footer-logo">
-              <span className="hm-footer-logo-raj">RAJ</span>
-              <span className="hm-footer-logo-bhog">BHOG</span>
-            </div>
-            <p className="hm-footer-tagline">जो भी खाए, दोस्त बन जाए</p>
-            <p className="hm-footer-desc">
-              RAJBHOG is your neighbourhood <em>kirana store</em> — built on the
-              pillars of <em>purity</em>, <em>quality</em> and{" "}
-              <em>honest pricing</em>. Shop without worry, every single day.
-            </p>
-            <div className="hm-footer-badges">
-              <span className="hm-footer-badge">
-                <ShieldCheck size={11} /> Pure Essentials
-              </span>
-              <span className="hm-footer-badge">
-                <Store size={11} /> Local Kirana
-              </span>
-              <span className="hm-footer-badge">
-                <Heart size={11} /> Trusted by Families
-              </span>
-            </div>
-          </div>
-
-          {/* Links */}
-          <div className="hm-footer-col">
-            <h4 className="hm-footer-col-title">Quick Links</h4>
-            <ul className="hm-footer-links">
-              {[
-                { label: "Edible Oils & Ghee", slug: "edible-oils-ghee" },
-                { label: "Staples & Grains", slug: "staples-grains" },
-                { label: "Spices & Masala", slug: "spices-masalas" },
-                { label: "Pulses & Dals", slug: "pulses-dals" },
-                { label: "Dairy & Bakery", slug: "dairy-bakery" },
-                { label: "Household", slug: "household-essentials" },
-                { label: "Snacks & Namkeen", slug: "snacks-biscuits" },
-              ].map((link) => (
-                <li key={link.slug}>
-                  <a href={`/products/${link.slug}`}>{link.label}</a>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {/* Contact */}
-          <div className="hm-footer-col">
-            <h4 className="hm-footer-col-title">Get in Touch</h4>
-            <div className="hm-footer-contacts">
-              <div className="hm-footer-contact">
-                <span className="hm-footer-contact-icon">
-                  <MapPin size={14} />
-                </span>
-                <p>
-                  Nokha, Sasaram, Rohtas
-                  <br />
-                  Bihar — 802215
-                </p>
-              </div>
-              <div className="hm-footer-contact">
-                <span className="hm-footer-contact-icon">
-                  <Mail size={14} />
-                </span>
-                <a href="mailto:rajbhogstore@gmail.com">
-                  rajbhogstore@gmail.com
-                </a>
-              </div>
-            </div>
-
-            <h4 className="hm-footer-col-title" style={{ marginTop: "24px" }}>
-              Follow Us
-            </h4>
-            <div className="hm-footer-socials">
-              <a
-                href="https://facebook.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hm-social hm-social--fb"
-                aria-label="Facebook">
-                <Facebook size={15} />
-              </a>
-              <a
-                href="https://instagram.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hm-social hm-social--ig"
-                aria-label="Instagram">
-                <Instagram size={15} />
-              </a>
-              <a
-                href="https://twitter.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hm-social hm-social--tw"
-                aria-label="Twitter">
-                <Twitter size={15} />
-              </a>
-            </div>
-          </div>
-        </div>
-
-        <div className="hm-footer-bottom">
-          <span className="hm-footer-copy">
-            © {new Date().getFullYear()} RAJBHOG Stores. All rights reserved.
-          </span>
-          <span className="hm-footer-strip">Pure · Trusted · Honest</span>
-        </div>
-      </footer>
-    </>
-  );
-}
-
-/* ── SUB-COMPONENTS ─────────────────────────────────────── */
-
-function KiranaCard({ title, subtitle, offer, Icon, color, onClick }) {
-  return (
-    <div
-      className={`hm-kirana-card hm-kirana-card--${color}`}
-      onClick={onClick}
-      role="button"
-      tabIndex={0}>
-      <div className="hm-kirana-icon">
-        <Icon size={22} />
-      </div>
-      <div className="hm-kirana-text">
-        <h3>{title}</h3>
-        <p>{subtitle}</p>
-        <span className="hm-kirana-offer">{offer}</span>
-      </div>
-      <div className="hm-kirana-arrow">
-        <ArrowRight size={16} />
-      </div>
-    </div>
-  );
-}
-
-function WhyCard({ Icon, title, desc, color }) {
-  return (
-    <div className={`hm-why-card hm-why-card--${color}`}>
-      <div className="hm-why-icon">
-        <Icon size={22} />
-      </div>
-      <h3>{title}</h3>
-      <p>{desc}</p>
-    </div>
-  );
-}
-
-function KitchenCard({ Icon, title, desc }) {
-  return (
-    <div className="hm-kitchen-card">
-      <div className="hm-kitchen-icon">
-        <Icon size={22} />
-      </div>
-      <h3>{title}</h3>
-      <p>{desc}</p>
-    </div>
-  );
-}
-
-function CtaPoint({ Icon, title, desc }) {
-  return (
-    <div className="hm-cta-point">
-      <span className="hm-cta-point-icon">
-        <Icon size={18} />
-      </span>
-      <div>
-        <h4>{title}</h4>
-        <p>{desc}</p>
-      </div>
-    </div>
-  );
-}
-
-function TrustItem({ Icon, label }) {
-  return (
-    <div className="hm-trust-item">
-      <Icon size={14} />
-      <span>{label}</span>
-    </div>
-  );
-}
-
+/* ── FAQ Accordion Item ── */
 function FaqItem({ item, idx, isOpen, onToggle }) {
   return (
     <div className={`hm-faq-item ${isOpen ? "hm-faq-item--open" : ""}`}>
       <button
+        type="button"
         className="hm-faq-q"
         onClick={() => onToggle(idx)}
-        aria-expanded={isOpen}>
+        aria-expanded={isOpen}
+      >
         <span className="hm-faq-num">{String(idx + 1).padStart(2, "0")}</span>
         <span className="hm-faq-q-text">{item.q}</span>
-        <span className="hm-faq-chevron">
+        <span className="hm-faq-chevron" aria-hidden="true">
           {isOpen ? <Minus size={14} /> : <Plus size={14} />}
         </span>
       </button>
-      {isOpen && (
-        <div className="hm-faq-answer">
+      <div className="hm-faq-panel" aria-hidden={!isOpen}>
+        <div className="hm-faq-panel-inner">
           <p>{item.a}</p>
         </div>
-      )}
+      </div>
     </div>
   );
 }

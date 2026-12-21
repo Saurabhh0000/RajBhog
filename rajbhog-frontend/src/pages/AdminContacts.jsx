@@ -30,7 +30,6 @@ import {
   faChevronUp,
   faClose,
   faPaperPlane,
-  faUserHeadset,
   faBullhorn,
 } from "@fortawesome/free-solid-svg-icons";
 

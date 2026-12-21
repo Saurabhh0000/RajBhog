@@ -1,26 +1,140 @@
 // src/pages/ProductList.jsx
 import { useEffect, useMemo, useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import {
-  Search,
-  ArrowUpDown,
-  Package,
+  AlertCircle,
   ArrowRight,
-  ArrowLeft,
+  ArrowUpDown,
+  CheckCircle2,
   LayoutGrid,
+  Leaf,
   List,
-  X,
+  Package,
+  Search,
   ShoppingBasket,
   Sparkles,
-  Tag,
-  CheckCircle,
   Star,
-  Leaf,
+  Tag,
+  X,
 } from "lucide-react";
 import { getProductsByCategorySlug } from "../api/public/productApi";
+import Navbar from "../components/Navbar";
 import "../styles/ProductList.css";
 
-/* ── slug → human-readable title ── */
+/* ── Editorial hero & category imagery ── */
+import heroEssentialsImg from "../assets/home/hero-essentials.jpg";
+import kitchenOilsImg from "../assets/home/kitchen-oils.jpg";
+import kitchenGrainsImg from "../assets/home/kitchen-grains.jpg";
+import kitchenSpicesImg from "../assets/home/kitchen-spices.jpg";
+import kitchenPantryImg from "../assets/home/kitchen-pantry.jpg";
+import pulsesThumb from "../assets/home/categories/pulses.jpg";
+import sugarThumb from "../assets/home/categories/sugar.jpg";
+import pujaThumb from "../assets/home/categories/puja.jpg";
+import instantFoodThumb from "../assets/home/categories/instant-food.jpg";
+import dairyThumb from "../assets/home/categories/dairy.jpg";
+import snacksThumb from "../assets/home/categories/snacks.jpg";
+import beveragesThumb from "../assets/home/categories/beverages.jpg";
+import chocolatesThumb from "../assets/home/categories/chocolates.jpg";
+import householdThumb from "../assets/home/categories/household.jpg";
+import saucesThumb from "../assets/home/categories/sauces.jpg";
+
+/* ── Category metadata & quick switcher ── */
+const CATEGORY_META = {
+  "edible-oils-ghee": {
+    title: "Edible Oils & Ghee",
+    tagline: "Pure cold-pressed oils & rich desi ghee, sourced with care.",
+    banner: kitchenOilsImg,
+  },
+  "staples-grains": {
+    title: "Staples & Grains",
+    tagline: "Aged basmati rice, chakki atta & everyday staples for every home.",
+    banner: kitchenGrainsImg,
+  },
+  "spices-masalas": {
+    title: "Spices & Masalas",
+    tagline: "Authentic whole spices & blends that bring every dish alive.",
+    banner: kitchenSpicesImg,
+  },
+  "pulses-dals": {
+    title: "Pulses & Dals",
+    tagline: "Protein-rich dals & legumes for wholesome family meals.",
+    banner: pulsesThumb,
+  },
+  "sugar-salt-sweeteners": {
+    title: "Sugar, Salt & Sweeteners",
+    tagline: "Everyday pantry essentials at honest kirana prices.",
+    banner: sugarThumb,
+  },
+  "dairy-bakery": {
+    title: "Dairy & Bakery",
+    tagline: "Fresh morning picks crafted for soft, wholesome starts.",
+    banner: dairyThumb,
+  },
+  "instant-food": {
+    title: "Instant Food",
+    tagline: "Quick, comforting meals ready in minutes.",
+    banner: instantFoodThumb,
+  },
+  "dry-fruits-nuts": {
+    title: "Dry Fruits & Nuts",
+    tagline: "Nutritious, handpicked dry fruits for wholesome snacking.",
+    banner: kitchenPantryImg,
+  },
+  "snacks-biscuits": {
+    title: "Snacks & Namkeen",
+    tagline: "Crispy, tasty chai-time treats the whole family loves.",
+    banner: snacksThumb,
+  },
+  beverages: {
+    title: "Beverages",
+    tagline: "Tea, coffee & refreshing drinks for every mood.",
+    banner: beveragesThumb,
+  },
+  "puja-essentials": {
+    title: "Puja Essentials",
+    tagline: "Daily pooja items delivered with purity and devotion.",
+    banner: pujaThumb,
+  },
+  "baby-care": {
+    title: "Baby Care",
+    tagline: "Gentle, safe & trusted care products for your little one.",
+    banner: heroEssentialsImg,
+  },
+  "personal-care": {
+    title: "Personal Care",
+    tagline: "Daily hygiene essentials for gentle everyday freshness.",
+    banner: heroEssentialsImg,
+  },
+  "chocolates-confectionery": {
+    title: "Chocolates & Sweets",
+    tagline: "Sweet treats & confections to delight every taste bud.",
+    banner: chocolatesThumb,
+  },
+  "household-essentials": {
+    title: "Household Essentials",
+    tagline: "Cleaning & daily home care picks in one place.",
+    banner: householdThumb,
+  },
+  "sauces-spreads": {
+    title: "Sauces & Spreads",
+    tagline: "Chutneys, sauces & spreads that elevate every meal.",
+    banner: saucesThumb,
+  },
+};
+
+const QUICK_NAV_SLUGS = [
+  { slug: "edible-oils-ghee", label: "Oils & Ghee" },
+  { slug: "spices-masalas", label: "Spices" },
+  { slug: "staples-grains", label: "Staples & Grains" },
+  { slug: "pulses-dals", label: "Pulses & Dals" },
+  { slug: "dry-fruits-nuts", label: "Dry Fruits" },
+  { slug: "snacks-biscuits", label: "Snacks" },
+  { slug: "beverages", label: "Beverages" },
+  { slug: "dairy-bakery", label: "Dairy & Bakery" },
+  { slug: "household-essentials", label: "Household" },
+  { slug: "puja-essentials", label: "Puja" },
+];
+
 function slugToTitle(slug = "") {
   return slug
     .split("-")
@@ -28,404 +142,477 @@ function slugToTitle(slug = "") {
     .join(" ");
 }
 
-/* ── slug → marketing tagline ── */
-function slugTagline(slug = "") {
-  const map = {
-    "edible-oils-ghee": "Pure & healthy cooking essentials, sourced with care",
-    "staples-grains": "Daily kitchen staples for every Indian home",
-    "spices-masalas": "Authentic flavors that bring every dish alive",
-    "pulses-dals": "Protein-rich dals & legumes for wholesome meals",
-    "sugar-salt-sweeteners": "Everyday pantry must-haves at honest prices",
-    "dairy-bakery": "Fresh dairy picks to brighten your mornings",
-    "instant-food": "Quick & delicious — ready in minutes",
-    "dry-fruits-nuts": "Nutritious & premium dry fruits for healthy snacking",
-    "snacks-biscuits": "Crunchy, tasty treats the whole family will love",
-    beverages: "Tea, coffee & refreshing drinks for every mood",
-    "puja-essentials": "Daily pooja needs, delivered with devotion",
-    "baby-care": "Gentle, safe & trusted products for your little one",
-    "personal-care": "Daily hygiene essentials for a fresh, confident you",
-    "chocolates-confectionery":
-      "Sweet treats & confections to delight every taste bud",
-    "household-essentials": "Everything your home needs, in one place",
-    "sauces-spreads": "Taste enhancers that make every meal special",
-  };
-  return map[slug] || "Carefully selected products for your everyday needs";
-}
-
-/* ── product card taglines ── */
 const TAGLINES = [
-  "Premium quality guaranteed",
+  "Pure & quality checked",
   "Trusted by families",
-  "Fresh & pure",
-  "Best in class",
-  "Handpicked for you",
-  "Top-rated pick",
+  "Fresh daily stock",
+  "Handpicked pick",
   "Kirana favourite",
-  "Daily essential",
+  "Honest everyday rate",
 ];
 
-function getTagline(id) {
-  return TAGLINES[id % TAGLINES.length];
+function getTagline(idx) {
+  return TAGLINES[idx % TAGLINES.length];
 }
 
-/* ============================================================
-   MAIN COMPONENT
-   ============================================================ */
 export default function ProductList() {
   const { slug } = useParams();
   const navigate = useNavigate();
 
-  const [products, setProducts] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState("");
+  const [catalog, setCatalog] = useState({ slug: null, items: [], error: false });
+  const [searchState, setSearchState] = useState({ slug: null, value: "" });
   const [sort, setSort] = useState("");
   const [viewMode, setViewMode] = useState("grid");
 
+  const loading = Boolean(slug) && catalog.slug !== slug;
+  const products = useMemo(
+    () => (catalog.slug === slug ? catalog.items : []),
+    [catalog, slug]
+  );
+  const error = catalog.slug === slug ? catalog.error : false;
+  const search = searchState.slug === slug ? searchState.value : "";
+
+  const setSearch = (value) => setSearchState({ slug, value });
+
   useEffect(() => {
     if (!slug) return;
-    setLoading(true);
+    let active = true;
+
     getProductsByCategorySlug(slug)
-      .then((res) => setProducts(res.data))
-      .catch((err) => console.error("Failed to load products", err))
-      .finally(() => setLoading(false));
+      .then((res) => {
+        if (active) {
+          setCatalog({
+            slug,
+            items: Array.isArray(res?.data) ? res.data : [],
+            error: false,
+          });
+        }
+      })
+      .catch((err) => {
+        console.error("Failed to load products", err);
+        if (active) {
+          setCatalog({ slug, items: [], error: true });
+        }
+      });
+
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    return () => {
+      active = false;
+    };
   }, [slug]);
 
-  /* ── filter + sort (A→Z / Z→A) ── */
   const filtered = useMemo(() => {
     let list = [...products];
 
     if (search.trim()) {
-      const kw = search.toLowerCase();
+      const kw = search.trim().toLowerCase();
       list = list.filter(
         (p) =>
           p.name?.toLowerCase().includes(kw) ||
-          (p.description || "").toLowerCase().includes(kw),
+          (p.description || "").toLowerCase().includes(kw)
       );
     }
 
-    if (sort === "az") list.sort((a, b) => a.name.localeCompare(b.name));
-    if (sort === "za") list.sort((a, b) => b.name.localeCompare(a.name));
+    if (sort === "az") list.sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+    if (sort === "za") list.sort((a, b) => (b.name || "").localeCompare(a.name || ""));
 
     return list;
   }, [products, search, sort]);
 
-  const title = slugToTitle(slug);
-  const tagline = slugTagline(slug);
+  const meta = CATEGORY_META[slug];
+  const title = meta?.title || slugToTitle(slug);
+  const tagline =
+    meta?.tagline || "Carefully selected products for your everyday needs.";
+  const bannerImg = meta?.banner || heroEssentialsImg;
   const hasFilter = search.trim() !== "" || sort !== "";
 
+  const clearFilters = () => {
+    setSearch("");
+    setSort("");
+  };
+
   return (
-    <section className="plist__page">
-      {/* ══════════ HEADER ══════════ */}
-      <div className="plist__header">
-        <div className="plist__header-inner">
-          <button className="plist__back-btn" onClick={() => navigate("/")}>
-            <ArrowLeft size={16} />
-            Back to Home
-          </button>
+    <div className="rbpl-root">
+      <Navbar />
 
-          <div className="plist__breadcrumb">
-            <a href="/">Home</a>
-            <span>›</span>
-            <span>Products</span>
-            <span>›</span>
-            <span style={{ color: "rgba(255,215,181,0.9)" }}>{title}</span>
-          </div>
+      <main className="rbpl-page">
+        {/* ══════════ EDITORIAL CATEGORY HERO ══════════ */}
+        <section className="rbpl-hero">
+          <img src={bannerImg} alt="" className="rbpl-hero-bg" aria-hidden="true" />
+          <div className="rbpl-hero-scrim" aria-hidden="true" />
+          <span className="rbpl-hero-watermark" aria-hidden="true">
+            {title.split(" ")[0].toUpperCase()}
+          </span>
 
-          <div className="plist__cat-badge">
-            <Sparkles size={11} />
-            RAJBHOG Collection
-          </div>
+          <div className="rbpl-container rbpl-hero-inner">
+            <nav className="rbpl-breadcrumb" aria-label="Breadcrumb">
+              <Link to="/">Home</Link>
+              <span aria-hidden="true">›</span>
+              <Link to="/">Categories</Link>
+              <span aria-hidden="true">›</span>
+              <span className="rbpl-crumb-current">{title}</span>
+            </nav>
 
-          <h1 className="plist__cat-title">{title}</h1>
-          <p className="plist__cat-sub">{tagline}</p>
-
-          {!loading && (
-            <div className="plist__header-stats">
-              <span className="plist__header-stat">
-                <ShoppingBasket size={14} />
-                <strong>{products.length}</strong>&nbsp;products available
-              </span>
-              <span className="plist__header-stat-sep" />
-              <span className="plist__header-stat">
-                <CheckCircle size={14} />
-                Quality checked
-              </span>
-              <span className="plist__header-stat-sep" />
-              <span className="plist__header-stat">
-                <Leaf size={14} />
-                100% pure
-              </span>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* ══════════ CONTROLS ══════════ */}
-      <div className="plist__controls-wrap">
-        <div className="plist__controls">
-          <div className="plist__search">
-            <span className="plist__search-ico">
-              <Search size={15} />
+            <span className="rbpl-eyebrow">
+              <Sparkles size={11} />
+              <span>RAJBHOG Collection</span>
             </span>
-            <input
-              type="text"
-              className="plist__search-input"
-              placeholder="Search products…"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-            {search && (
-              <button
-                className="plist__search-clear"
-                onClick={() => setSearch("")}>
-                <X size={11} />
-              </button>
-            )}
-          </div>
 
-          <div className="plist__ctrl-divider" />
+            <h1 className="rbpl-title">{title}</h1>
+            <p className="rbpl-tagline">{tagline}</p>
 
-          {/* ── A→Z / Z→A sort ── */}
-          <div className="plist__sort-wrap">
-            <ArrowUpDown size={14} className="plist__sort-ico" />
-            <select
-              className="plist__sort-sel"
-              value={sort}
-              onChange={(e) => setSort(e.target.value)}>
-              <option value="">Sort by</option>
-              <option value="az">Name: A → Z</option>
-              <option value="za">Name: Z → A</option>
-            </select>
-          </div>
-
-          <div className="plist__ctrl-divider" />
-
-          <div className="plist__view-toggle">
-            <button
-              className={`plist__view-btn ${viewMode === "grid" ? "plist__view-btn--on" : ""}`}
-              onClick={() => setViewMode("grid")}
-              title="Grid view">
-              <LayoutGrid size={15} />
-            </button>
-            <button
-              className={`plist__view-btn ${viewMode === "list" ? "plist__view-btn--on" : ""}`}
-              onClick={() => setViewMode("list")}
-              title="List view">
-              <List size={15} />
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* ══════════ RESULTS META ══════════ */}
-      {!loading && (
-        <div className="plist__meta">
-          <span className="plist__meta-count">
-            Showing <strong>{filtered.length}</strong> of {products.length}{" "}
-            products
-          </span>
-          <span className="plist__meta-tag">
-            <Tag size={11} />
-            {title}
-          </span>
-        </div>
-      )}
-
-      {/* ══════════ CONTENT ══════════ */}
-      {loading ? (
-        <div className="plist__loading">
-          <div className="plist__spinner" />
-          <p className="plist__loading-text">Loading products…</p>
-        </div>
-      ) : filtered.length === 0 ? (
-        <div className="plist__content">
-          <div className="plist__empty">
-            <div className="plist__empty-icon">
-              {hasFilter ? (
-                <Search size={34} color="#8b4513" />
-              ) : (
-                <Package size={34} color="#8b4513" />
-              )}
-            </div>
-            <h3>
-              {hasFilter ? "No products match your search" : "No Products Yet"}
-            </h3>
-            <p>
-              {hasFilter
-                ? `We couldn't find any products matching "${search}" in ${title}. Try a different keyword or clear your search.`
-                : `We're adding products to the ${title} category soon. Check back shortly or explore our other categories.`}
-            </p>
-            {hasFilter && (
-              <div className="plist__empty-hint">
-                💡 Tip: Try shorter or simpler search terms — e.g. "oil" instead
-                of "refined oil"
+            {!loading && !error && (
+              <div className="rbpl-stats">
+                <span className="rbpl-stat">
+                  <ShoppingBasket size={14} />
+                  <strong>{products.length}</strong>{" "}
+                  {products.length === 1 ? "product" : "products"}
+                </span>
+                <span className="rbpl-stat-dot" aria-hidden="true" />
+                <span className="rbpl-stat">
+                  <CheckCircle2 size={14} />
+                  Quality checked
+                </span>
+                <span className="rbpl-stat-dot" aria-hidden="true" />
+                <span className="rbpl-stat">
+                  <Leaf size={14} />
+                  100% pure
+                </span>
               </div>
             )}
-            {hasFilter && (
-              <button
-                className="plist__cta-btn"
-                style={{ marginTop: 4 }}
-                onClick={() => {
-                  setSearch("");
-                  setSort("");
-                }}>
-                Clear Filters
-              </button>
-            )}
-            {!hasFilter && (
-              <button
-                className="plist__cta-btn"
-                style={{ marginTop: 4 }}
-                onClick={() => navigate("/")}>
-                <ArrowLeft size={14} /> Browse Other Categories
-              </button>
-            )}
+          </div>
+        </section>
+
+        {/* ══════════ QUICK CATEGORY SWITCHER ══════════ */}
+        <div className="rbpl-cats-bar" aria-label="Switch category">
+          <div className="rbpl-container rbpl-cats-scroll">
+            {QUICK_NAV_SLUGS.map((item) => {
+              const active = item.slug === slug;
+              return (
+                <button
+                  key={item.slug}
+                  type="button"
+                  className={`rbpl-cat-pill ${active ? "is-active" : ""}`}
+                  onClick={() => navigate(`/products/${item.slug}`)}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
           </div>
         </div>
-      ) : (
-        <div className="plist__content">
-          {viewMode === "grid" ? (
-            <div className="plist__grid">
-              {filtered.map((product, idx) => (
-                <GridCard
-                  key={product.id}
-                  product={product}
-                  tagline={getTagline(idx)}
-                  categoryTitle={title}
-                  onNavigate={() => navigate(`/product/${product.slug}`)}
-                />
-              ))}
-            </div>
-          ) : (
-            <div className="plist__list">
-              {filtered.map((product, idx) => (
-                <ListCard
-                  key={product.id}
-                  product={product}
-                  tagline={getTagline(idx)}
-                  onNavigate={() => navigate(`/product/${product.slug}`)}
-                />
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-    </section>
-  );
-}
 
-/* ============================================================
-   GRID CARD  — no hover pill, equal height via flex
-   ============================================================ */
-function GridCard({ product, tagline, categoryTitle, onNavigate }) {
-  return (
-    <div className="plist__card" onClick={onNavigate}>
-      {/* image */}
-      <div className="plist__card-img-wrap">
-        {product.imageUrl ? (
-          <>
-            <img
-              className="plist__card-img"
-              src={product.imageUrl}
-              alt={product.name}
-              loading="lazy"
-            />
-            <div className="plist__card-img-overlay" />
-          </>
-        ) : (
-          <div className="plist__card-no-img">
-            <Package size={40} />
-            <span>No image</span>
+        {/* ══════════ CONTROLS TOOLBAR ══════════ */}
+        <section className="rbpl-toolbar-section">
+          <div className="rbpl-container">
+            <div className="rbpl-toolbar">
+              <div className="rbpl-search">
+                <Search size={16} className="rbpl-search-icon" aria-hidden="true" />
+                <input
+                  type="text"
+                  placeholder={`Search in ${title}…`}
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  aria-label="Search products"
+                />
+                {search && (
+                  <button
+                    type="button"
+                    className="rbpl-search-clear"
+                    onClick={() => setSearch("")}
+                    aria-label="Clear search"
+                  >
+                    <X size={13} />
+                  </button>
+                )}
+              </div>
+
+              <div className="rbpl-toolbar-right">
+                <div className="rbpl-sort">
+                  <ArrowUpDown size={14} className="rbpl-sort-icon" aria-hidden="true" />
+                  <select
+                    value={sort}
+                    onChange={(e) => setSort(e.target.value)}
+                    aria-label="Sort products"
+                  >
+                    <option value="">Sort: Default</option>
+                    <option value="az">Name: A → Z</option>
+                    <option value="za">Name: Z → A</option>
+                  </select>
+                </div>
+
+                <div className="rbpl-view-toggle" role="group" aria-label="View layout">
+                  <button
+                    type="button"
+                    className={`rbpl-view-btn ${viewMode === "grid" ? "is-on" : ""}`}
+                    onClick={() => setViewMode("grid")}
+                    aria-label="Grid view"
+                    aria-pressed={viewMode === "grid"}
+                  >
+                    <LayoutGrid size={16} />
+                  </button>
+                  <button
+                    type="button"
+                    className={`rbpl-view-btn ${viewMode === "list" ? "is-on" : ""}`}
+                    onClick={() => setViewMode("list")}
+                    aria-label="List view"
+                    aria-pressed={viewMode === "list"}
+                  >
+                    <List size={16} />
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {!loading && !error && (
+              <div className="rbpl-meta">
+                <span className="rbpl-meta-count">
+                  Showing <strong>{filtered.length}</strong> of {products.length}{" "}
+                  {products.length === 1 ? "product" : "products"}
+                </span>
+
+                <div className="rbpl-meta-chips">
+                  {hasFilter && (
+                    <button
+                      type="button"
+                      className="rbpl-clear-chip"
+                      onClick={clearFilters}
+                    >
+                      <span>Clear filters</span>
+                      <X size={12} />
+                    </button>
+                  )}
+                  <span className="rbpl-cat-tag">
+                    <Tag size={11} />
+                    <span>{title}</span>
+                  </span>
+                </div>
+              </div>
+            )}
           </div>
-        )}
+        </section>
 
-        {/* category pill only — hover pill removed */}
-        <span className="plist__card-cat-pill">{categoryTitle}</span>
-      </div>
-
-      {/* body — flex:1 makes all bodies stretch equally */}
-      <div className="plist__card-body">
-        <h3 className="plist__card-name">{product.name}</h3>
-
-        {/* always reserve description space so cards align */}
-        <p className="plist__card-desc">{product.description || "\u00A0"}</p>
-
-        <div className="plist__card-tags">
-          <span className="plist__tag plist__tag--brand">
-            <Star size={9} /> RAJBHOG
-          </span>
-          <span className="plist__tag plist__tag--green">
-            <Leaf size={9} /> Pure
-          </span>
-        </div>
-      </div>
-
-      {/* footer — pinned to bottom */}
-      <div className="plist__card-footer">
-        <span className="plist__tagline">{tagline}</span>
-        <button
-          className="plist__cta-btn"
-          onClick={(e) => {
-            e.stopPropagation();
-            onNavigate();
-          }}>
-          View <ArrowRight size={12} />
-        </button>
-      </div>
+        {/* ══════════ PRODUCT RESULTS ══════════ */}
+        <section className="rbpl-content">
+          <div className="rbpl-container">
+            {loading ? (
+              <div className="rbpl-grid" aria-label="Loading products">
+                {Array.from({ length: 8 }).map((_, i) => (
+                  <div key={i} className="rbpl-skeleton">
+                    <div className="rbpl-skel-img" />
+                    <div className="rbpl-skel-body">
+                      <div className="rbpl-skel-line rbpl-skel-line--lg" />
+                      <div className="rbpl-skel-line rbpl-skel-line--sm" />
+                      <div className="rbpl-skel-line rbpl-skel-line--xs" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : error ? (
+              <div className="rbpl-empty">
+                <div className="rbpl-empty-icon rbpl-empty-icon--error">
+                  <AlertCircle size={30} />
+                </div>
+                <h3>Couldn&apos;t load {title}</h3>
+                <p>
+                  We had trouble reaching the store catalog. Please try again in
+                  a moment or browse another category.
+                </p>
+                <div className="rbpl-empty-actions">
+                  <button
+                    type="button"
+                    className="rbpl-btn-primary"
+                    onClick={() => window.location.reload()}
+                  >
+                    Try Again
+                  </button>
+                  <Link to="/" className="rbpl-btn-outline">
+                    Go Home
+                  </Link>
+                </div>
+              </div>
+            ) : filtered.length === 0 ? (
+              <div className="rbpl-empty">
+                <div className="rbpl-empty-icon">
+                  {hasFilter ? <Search size={30} /> : <Package size={30} />}
+                </div>
+                <h3>
+                  {hasFilter
+                    ? "No products match your search"
+                    : "No products listed yet"}
+                </h3>
+                <p>
+                  {hasFilter
+                    ? `We couldn't find anything matching "${search}" in ${title}. Try a shorter keyword or reset your filters.`
+                    : `We're stocking up the ${title} aisle soon. Explore our other categories in the meantime.`}
+                </p>
+                <div className="rbpl-empty-actions">
+                  {hasFilter ? (
+                    <button
+                      type="button"
+                      className="rbpl-btn-primary"
+                      onClick={clearFilters}
+                    >
+                      Clear Filters
+                    </button>
+                  ) : (
+                    <Link to="/" className="rbpl-btn-primary">
+                      Browse Other Categories
+                    </Link>
+                  )}
+                </div>
+              </div>
+            ) : viewMode === "grid" ? (
+              <div className="rbpl-grid">
+                {filtered.map((product, idx) => (
+                  <GridCard
+                    key={product.id ?? product.slug}
+                    product={product}
+                    tagline={getTagline(idx)}
+                    categoryTitle={title}
+                    onNavigate={() => navigate(`/product/${product.slug}`)}
+                  />
+                ))}
+              </div>
+            ) : (
+              <div className="rbpl-list">
+                {filtered.map((product, idx) => (
+                  <ListCard
+                    key={product.id ?? product.slug}
+                    product={product}
+                    tagline={getTagline(idx)}
+                    onNavigate={() => navigate(`/product/${product.slug}`)}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+        </section>
+      </main>
     </div>
   );
 }
 
-/* ============================================================
-   LIST CARD
-   ============================================================ */
-function ListCard({ product, tagline, onNavigate }) {
+/* ── Grid Card ── */
+function GridCard({ product, tagline, categoryTitle, onNavigate }) {
   return (
-    <div className="plist__lcard" onClick={onNavigate}>
-      <div className="plist__lcard-img-wrap">
+    <article
+      className="rbpl-card"
+      onClick={onNavigate}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onNavigate();
+        }
+      }}
+    >
+      <div className="rbpl-card-media">
         {product.imageUrl ? (
           <img
-            className="plist__lcard-img"
             src={product.imageUrl}
             alt={product.name}
             loading="lazy"
+            className="rbpl-card-img"
           />
         ) : (
-          <div className="plist__lcard-no-img">
-            <Package size={32} />
+          <div className="rbpl-no-img">
+            <Package size={36} />
+            <span>No image</span>
+          </div>
+        )}
+        <span className="rbpl-card-pill">{categoryTitle}</span>
+      </div>
+
+      <div className="rbpl-card-body">
+        <h3 className="rbpl-card-name">{product.name}</h3>
+        <p className="rbpl-card-desc">
+          {product.description || "Carefully curated daily essential from RAJBHOG."}
+        </p>
+
+        <div className="rbpl-card-badges">
+          <span className="rbpl-badge rbpl-badge--brand">
+            <Star size={10} /> RAJBHOG
+          </span>
+          <span className="rbpl-badge rbpl-badge--green">
+            <Leaf size={10} /> Pure
+          </span>
+        </div>
+      </div>
+
+      <div className="rbpl-card-footer">
+        <span className="rbpl-card-tag">{tagline}</span>
+        <button
+          type="button"
+          className="rbpl-view-cta"
+          onClick={(e) => {
+            e.stopPropagation();
+            onNavigate();
+          }}
+        >
+          <span>View</span>
+          <ArrowRight size={13} />
+        </button>
+      </div>
+    </article>
+  );
+}
+
+/* ── List Card ── */
+function ListCard({ product, tagline, onNavigate }) {
+  return (
+    <article
+      className="rbpl-lcard"
+      onClick={onNavigate}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onNavigate();
+        }
+      }}
+    >
+      <div className="rbpl-lcard-media">
+        {product.imageUrl ? (
+          <img src={product.imageUrl} alt={product.name} loading="lazy" />
+        ) : (
+          <div className="rbpl-no-img">
+            <Package size={28} />
           </div>
         )}
       </div>
 
-      <div className="plist__lcard-body">
-        <h3 className="plist__lcard-name">{product.name}</h3>
-
+      <div className="rbpl-lcard-body">
+        <h3 className="rbpl-card-name">{product.name}</h3>
         {product.description && (
-          <p className="plist__lcard-desc">{product.description}</p>
+          <p className="rbpl-lcard-desc">{product.description}</p>
         )}
-
-        <div className="plist__lcard-tags">
-          <span className="plist__tag plist__tag--brand">
-            <Star size={9} /> RAJBHOG
+        <div className="rbpl-lcard-meta">
+          <span className="rbpl-badge rbpl-badge--brand">
+            <Star size={10} /> RAJBHOG
           </span>
-          <span className="plist__tag plist__tag--green">
-            <Leaf size={9} /> Pure
+          <span className="rbpl-badge rbpl-badge--green">
+            <Leaf size={10} /> Pure
           </span>
+          <span className="rbpl-card-tag">{tagline}</span>
         </div>
-
-        <span className="plist__lcard-tagline">{tagline}</span>
       </div>
 
-      <div className="plist__lcard-action">
+      <div className="rbpl-lcard-action">
         <button
-          className="plist__cta-btn"
+          type="button"
+          className="rbpl-view-cta"
           onClick={(e) => {
             e.stopPropagation();
             onNavigate();
-          }}>
-          View <ArrowRight size={12} />
+          }}
+        >
+          <span>View</span>
+          <ArrowRight size={13} />
         </button>
       </div>
-    </div>
+    </article>
   );
 }

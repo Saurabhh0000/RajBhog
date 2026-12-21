@@ -1,40 +1,43 @@
-// src/pages/ProductDetail.jsx
+// src/pages/PublicProductDetail.jsx
 import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import toast from "react-hot-toast";
 import {
   ArrowLeft,
-  ShoppingCart,
-  Star,
-  Package,
-  ShieldCheck,
-  Leaf,
-  Truck,
-  Clock,
-  MessageSquare,
+  ArrowRight,
   ChevronDown,
   ChevronUp,
+  Clock,
+  Leaf,
+  MessageSquare,
+  Minus,
+  Package,
+  Plus,
+  ShieldCheck,
+  ShoppingCart,
+  Star,
+  Truck,
 } from "lucide-react";
 import { getProductBySlug } from "../api/public/productApi";
 import { getVariantsByProduct } from "../api/public/variantApi";
 import { addToCart } from "../api/user/cartApi";
 import { getReviewsByVariant } from "../api/user/reviewApi";
+import Navbar from "../components/Navbar";
 import "../styles/PublicProductDetail.css";
-import toast from "react-hot-toast";
 
-/* ── helpers ── */
 function StarRow({ rating, size = 14 }) {
   return (
-    <>
+    <span className="rbpd-stars" aria-label={`${rating} out of 5 stars`}>
       {[1, 2, 3, 4, 5].map((i) => (
         <Star
           key={i}
           size={size}
-          className={i <= Math.floor(rating) ? "ppd__star-f" : "ppd__star-e"}
-          fill={i <= Math.floor(rating) ? "#f59e0b" : "none"}
-          strokeWidth={i <= Math.floor(rating) ? 0 : 1.5}
+          fill={i <= Math.floor(rating) ? "#d99a18" : "none"}
+          color={i <= Math.floor(rating) ? "#d99a18" : "#d8c5b4"}
+          strokeWidth={1.6}
         />
       ))}
-    </>
+    </span>
   );
 }
 
@@ -54,86 +57,128 @@ function formatDate(str) {
   });
 }
 
-/* ============================================================
-   MAIN COMPONENT
-   ============================================================ */
-export default function ProductDetail() {
+export default function PublicProductDetail() {
   const { slug } = useParams();
   const navigate = useNavigate();
 
-  const [product, setProduct] = useState(null);
-  const [variants, setVariants] = useState([]);
+  const [state, setState] = useState({
+    slug: null,
+    product: null,
+    variants: [],
+  });
   const [selectedVariant, setSelectedVariant] = useState(null);
-  const [reviews, setReviews] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [reviewsLoading, setReviewsLoading] = useState(false);
+  const [reviewsState, setReviewsState] = useState({
+    variantId: null,
+    items: [],
+  });
   const [quantity, setQuantity] = useState(1);
   const [showFullDesc, setShowFullDesc] = useState(false);
 
-  /* ── fetch product ── */
+  const loading = Boolean(slug) && state.slug !== slug;
+  const product = state.slug === slug ? state.product : null;
+  const variants = state.slug === slug ? state.variants : [];
+  const activeVariantId = selectedVariant?.id ?? null;
+  const reviewsLoading =
+    Boolean(activeVariantId) && reviewsState.variantId !== activeVariantId;
+  const reviews =
+    reviewsState.variantId === activeVariantId ? reviewsState.items : [];
+
+  /* Fetch product & active variants */
   useEffect(() => {
     if (!slug) return;
-    setLoading(true);
+    let active = true;
+    let fetchedProduct = null;
+
     getProductBySlug(slug)
       .then((res) => {
-        const productData = res.data;
-        setProduct(productData);
-        return getVariantsByProduct(productData.id);
+        fetchedProduct = res.data;
+        return getVariantsByProduct(fetchedProduct.id);
       })
       .then((res) => {
-        const activeVariants = res.data.filter((v) => v.isActive);
-        setVariants(activeVariants);
+        if (!active) return;
+        const activeVariants = (res.data || []).filter((v) => v.isActive);
         const firstAvailable = activeVariants.find((v) => v.stock > 0);
-        setSelectedVariant(firstAvailable || null);
+        setState({ slug, product: fetchedProduct, variants: activeVariants });
+        setSelectedVariant(firstAvailable || activeVariants[0] || null);
+        setQuantity(1);
+        setShowFullDesc(false);
       })
       .catch((err) => {
         console.error("Failed to load product", err);
-        setProduct(null);
-      })
-      .finally(() => setLoading(false));
+        if (active) setState({ slug, product: null, variants: [] });
+      });
+
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    return () => {
+      active = false;
+    };
   }, [slug]);
 
-  /* ── fetch reviews ── */
+  /* Fetch reviews for selected variant */
   useEffect(() => {
-    if (!selectedVariant) return;
-    setReviewsLoading(true);
-    setReviews([]);
-    getReviewsByVariant(selectedVariant.id)
-      .then((res) => setReviews(res.data || []))
-      .catch(() => setReviews([]))
-      .finally(() => setReviewsLoading(false));
-  }, [selectedVariant]);
+    if (!activeVariantId) return;
+    let active = true;
 
-  /* ── quantity ── */
-  const handleQuantityChange = (newQty) => {
-    if (selectedVariant && newQty >= 1 && newQty <= selectedVariant.stock) {
-      setQuantity(newQty);
+    getReviewsByVariant(activeVariantId)
+      .then((res) => {
+        if (active) {
+          setReviewsState({
+            variantId: activeVariantId,
+            items: Array.isArray(res?.data) ? res.data : [],
+          });
+        }
+      })
+      .catch(() => {
+        if (active) setReviewsState({ variantId: activeVariantId, items: [] });
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [activeVariantId]);
+
+  const handleSelectVariant = (v) => {
+    if (v.stock === 0) return;
+    setSelectedVariant(v);
+    setQuantity(1);
+  };
+
+  const handleQuantityChange = (nextQty) => {
+    if (selectedVariant && nextQty >= 1 && nextQty <= selectedVariant.stock) {
+      setQuantity(nextQty);
     }
   };
 
-  /* ── discount ── */
-  const calculateDiscount = () => {
-    if (product?.originalPrice && selectedVariant?.price) {
-      const d =
-        ((product.originalPrice - selectedVariant.price) /
-          product.originalPrice) *
-        100;
-      return Math.round(d);
-    }
-    return 0;
-  };
+  const discount =
+    product?.originalPrice && selectedVariant?.price
+      ? Math.max(
+          0,
+          Math.round(
+            ((product.originalPrice - selectedVariant.price) /
+              product.originalPrice) *
+              100
+          )
+        )
+      : 0;
 
-  /* ── add to cart ── */
+  const avgRating =
+    reviews.length > 0
+      ? (
+          reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length
+        ).toFixed(1)
+      : 0;
+
   const handleAddToCart = async () => {
+    if (!selectedVariant) return;
     const token = localStorage.getItem("token");
     const isLoggedIn = token && token !== "undefined" && token !== "null";
 
     if (!isLoggedIn) {
       localStorage.setItem(
         "pendingCart",
-        JSON.stringify({ productVariantId: selectedVariant.id, quantity }),
+        JSON.stringify({ productVariantId: selectedVariant.id, quantity })
       );
-      toast.error("Login to continue");
+      toast.error("Please sign in to add items to your cart");
       navigate("/login", { state: { redirectTo: `/product/${slug}` } });
       return;
     }
@@ -144,406 +189,357 @@ export default function ProductDetail() {
         variantId: selectedVariant.id,
         quantity,
       });
-      toast.success("Added to cart 🛒");
+      toast.success("Added to cart");
     } catch {
-      toast.error("Failed to add");
+      toast.error("Failed to add item to cart");
     }
   };
 
-  /* ── derived ── */
-  const avgRating =
-    reviews.length > 0
-      ? (
-          reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length
-        ).toFixed(1)
-      : 0;
-
-  const discount = calculateDiscount();
   const desc = product?.description || "";
-  const descPreview = desc.slice(0, 200);
-  const hasMoreDesc = desc.length > 200;
-
-  /* ── loading ── */
-  if (loading) {
-    return (
-      <div className="ppd__page-loading">
-        <div className="ppd__page-spinner" />
-        <p>Loading product…</p>
-      </div>
-    );
-  }
-
-  if (!product) {
-    return (
-      <div className="ppd__page-loading">
-        <Package size={40} color="#c4ae9a" />
-        <p>Product not found</p>
-      </div>
-    );
-  }
+  const descPreview = desc.slice(0, 220);
+  const hasMoreDesc = desc.length > 220;
 
   return (
-    <div className="ppd__page">
-      {/* ══════════ TOPBAR ══════════ */}
-      <div className="ppd__topbar">
-        <button className="ppd__back-btn" onClick={() => navigate(-1)}>
-          <ArrowLeft size={15} /> Back
-        </button>
+    <div className="rbpd-root">
+      <Navbar />
 
-        <nav className="ppd__breadcrumb">
-          <a href="/">Home</a>
-          <span className="ppd__breadcrumb-sep">›</span>
-          <span>Products</span>
-          <span className="ppd__breadcrumb-sep">›</span>
-          <span className="ppd__breadcrumb-cur">{product.name}</span>
-        </nav>
-      </div>
-
-      {/* ══════════ BODY ══════════ */}
-      <div className="ppd__body">
-        <div className="ppd__main">
-          {/* ─── LEFT: image + rating block ─── */}
-          <div className="ppd__main-left">
-            {/* Image panel */}
-            <div className="ppd__img-panel">
-              <div className="ppd__img-box">
-                {product.imageUrl ? (
-                  <img
-                    className="ppd__img"
-                    src={product.imageUrl}
-                    alt={product.name}
-                  />
-                ) : (
-                  <div className="ppd__no-img">
-                    <Package size={56} />
-                    <span>No image available</span>
-                  </div>
-                )}
-
-                {/* RAJBHOG brand watermark pill */}
-                <div className="ppd__img-brand-pill">RAJBHOG</div>
+      <main className="rbpd-page">
+        <div className="rbpd-container">
+          {loading ? (
+            <div className="rbpd-skel-grid" aria-label="Loading product">
+              <div className="rbpd-skel-img" />
+              <div className="rbpd-skel-info">
+                <div className="rbpd-skel-line rbpd-skel-line--sm" />
+                <div className="rbpd-skel-line rbpd-skel-line--xl" />
+                <div className="rbpd-skel-line rbpd-skel-line--md" />
+                <div className="rbpd-skel-line rbpd-skel-line--box" />
+                <div className="rbpd-skel-line rbpd-skel-line--btn" />
               </div>
             </div>
-
-            {/* ── RATING BLOCK — beside/below image on desktop ── */}
-            {reviews.length > 0 && (
-              <div className="ppd__rating-block">
-                <div className="ppd__rating-score-big">{avgRating}</div>
-                <div className="ppd__rating-right">
-                  <div className="ppd__stars-row">
-                    <StarRow rating={Number(avgRating)} size={15} />
-                  </div>
-                  <div className="ppd__rating-meta">
-                    {reviews.length}{" "}
-                    {reviews.length === 1 ? "review" : "reviews"}
-                  </div>
-                </div>
+          ) : !product ? (
+            <div className="rbpd-not-found">
+              <div className="rbpd-not-found-icon">
+                <Package size={36} />
               </div>
-            )}
-
-            {/* ── TRUST STRIP ── */}
-            <div className="ppd__trust-strip">
-              <div className="ppd__trust-item">
-                <div className="ppd__trust-ico">
-                  <ShieldCheck size={14} />
-                </div>
-                <span>Quality Assured</span>
-              </div>
-              <div className="ppd__trust-item">
-                <div className="ppd__trust-ico">
-                  <Truck size={14} />
-                </div>
-                <span>Doorstep Delivery</span>
-              </div>
-              <div className="ppd__trust-item">
-                <div className="ppd__trust-ico">
-                  <Clock size={14} />
-                </div>
-                <span>Always Fresh</span>
-              </div>
-              <div className="ppd__trust-item">
-                <div className="ppd__trust-ico">
-                  <Leaf size={14} />
-                </div>
-                <span>100% Pure</span>
-              </div>
-            </div>
-          </div>
-
-          {/* ─── RIGHT: info + order ─── */}
-          <div className="ppd__main-right">
-            <div className="ppd__right">
-              {/* ── NAME CARD ── */}
-              <div className="ppd__info-card">
-                <div className="ppd__brand-tag">
-                  <Package size={10} /> RAJBHOG Collection
-                </div>
-                <h1 className="ppd__product-name">{product.name}</h1>
-                <p className="ppd__product-tagline">
-                  Handpicked from the finest sources — trusted by Indian
-                  families
-                </p>
-
-                {/* inline rating for mobile (hidden on desktop) */}
-                {reviews.length > 0 && (
-                  <div className="ppd__mobile-rating">
-                    <StarRow rating={Number(avgRating)} size={13} />
-                    <span className="ppd__mobile-rating-score">
-                      {avgRating}
-                    </span>
-                    <span className="ppd__mobile-rating-count">
-                      ({reviews.length}{" "}
-                      {reviews.length === 1 ? "review" : "reviews"})
-                    </span>
-                  </div>
-                )}
-              </div>
-
-              {/* ── PRICE CARD ── */}
-              {selectedVariant && (
-                <div className="ppd__price-card">
-                  <div className="ppd__price-header">
-                    <span className="ppd__price-label-sm">Price</span>
-                    {discount > 0 && (
-                      <span className="ppd__discount-pill">
-                        {discount}% OFF
-                      </span>
-                    )}
-                  </div>
-                  <div className="ppd__price-row">
-                    <span className="ppd__price-current">
-                      ₹{selectedVariant.price}
-                    </span>
-                    {product.originalPrice && discount > 0 && (
-                      <span className="ppd__price-original">
-                        ₹{product.originalPrice}
-                      </span>
-                    )}
-                  </div>
-                  <p className="ppd__price-note">Inclusive of all taxes</p>
-                </div>
-              )}
-
-              {/* ── VARIANTS CARD ── */}
-              <div className="ppd__variant-card">
-                <div className="ppd__card-head-row">
-                  <span className="ppd__section-label">Select Pack Size</span>
-                  {selectedVariant && (
-                    <span className="ppd__selected-hint">
-                      Selected: {selectedVariant.unit}
-                    </span>
-                  )}
-                </div>
-                <div className="ppd__variant-grid">
-                  {variants.map((v) => {
-                    const isLow = v.stock > 0 && v.stock <= 5;
-                    const isOut = v.stock === 0;
-                    return (
-                      <div
-                        key={v.id}
-                        className={`ppd__variant ${
-                          selectedVariant?.id === v.id
-                            ? "ppd__variant--selected"
-                            : ""
-                        } ${isOut ? "ppd__variant--disabled" : ""}`}
-                        onClick={() => !isOut && setSelectedVariant(v)}>
-                        <span className="ppd__variant-unit">{v.unit}</span>
-                        <span className="ppd__variant-price">₹{v.price}</span>
-                        {isOut && (
-                          <span className="ppd__stock ppd__stock--out">
-                            Out of stock
-                          </span>
-                        )}
-                        {isLow && (
-                          <span className="ppd__stock ppd__stock--low">
-                            Only {v.stock} left
-                          </span>
-                        )}
-                        {!isOut && !isLow && (
-                          <span className="ppd__stock ppd__stock--in">
-                            In stock
-                          </span>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* ── QUANTITY CARD ── */}
-              {selectedVariant && selectedVariant.stock > 0 && (
-                <div className="ppd__qty-card">
-                  <div className="ppd__card-head-row">
-                    <span className="ppd__section-label">Quantity</span>
-                    <span className="ppd__selected-hint">
-                      {selectedVariant.stock} units available
-                    </span>
-                  </div>
-                  <div className="ppd__qty-row">
-                    <div className="ppd__qty-control">
-                      <button
-                        className="ppd__qty-btn"
-                        disabled={quantity <= 1}
-                        onClick={() => handleQuantityChange(quantity - 1)}>
-                        −
-                      </button>
-                      <span className="ppd__qty-sep" />
-                      <input
-                        className="ppd__qty-val"
-                        type="number"
-                        value={quantity}
-                        readOnly
-                      />
-                      <span className="ppd__qty-sep" />
-                      <button
-                        className="ppd__qty-btn"
-                        disabled={quantity >= selectedVariant.stock}
-                        onClick={() => handleQuantityChange(quantity + 1)}>
-                        +
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* ── ACTION CARD ── */}
-              <div className="ppd__action-card">
-                {selectedVariant?.stock === 0 ? (
-                  <div className="ppd__out-msg">
-                    This variant is currently out of stock
-                  </div>
-                ) : (
-                  <button
-                    className="ppd__btn-add"
-                    disabled={!selectedVariant}
-                    onClick={handleAddToCart}>
-                    <ShoppingCart size={16} />
-                    Add to Cart
-                  </button>
-                )}
-                <button
-                  className="ppd__btn-cart"
-                  onClick={() => navigate("/user/cart")}>
-                  View Cart →
-                </button>
-
-                <div className="ppd__delivery-rows">
-                  <div className="ppd__delivery-row">
-                    <div className="ppd__delivery-ico">
-                      <Truck size={12} />
-                    </div>
-                    Doorstep delivery available
-                  </div>
-                  <div className="ppd__delivery-row">
-                    <div className="ppd__delivery-ico">
-                      <ShieldCheck size={12} />
-                    </div>
-                    Quality verified before dispatch
-                  </div>
-                  <div className="ppd__delivery-row">
-                    <div className="ppd__delivery-ico">
-                      <Leaf size={12} />
-                    </div>
-                    100% pure &amp; authentic product
-                  </div>
-                </div>
-              </div>
-
-              {/* ── DESCRIPTION CARD ── */}
-              {desc && (
-                <div className="ppd__desc-card">
-                  <span className="ppd__section-label">About this Product</span>
-                  <p className="ppd__desc-text">
-                    {showFullDesc ? desc : descPreview}
-                    {hasMoreDesc && !showFullDesc && "…"}
-                  </p>
-                  {hasMoreDesc && (
-                    <button
-                      className="ppd__desc-toggle"
-                      onClick={() => setShowFullDesc((v) => !v)}>
-                      {showFullDesc ? (
-                        <>
-                          <ChevronUp size={13} /> Show less
-                        </>
-                      ) : (
-                        <>
-                          <ChevronDown size={13} /> Read more
-                        </>
-                      )}
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* ══════════ REVIEWS ══════════ */}
-        <div className="ppd__reviews">
-          <div className="ppd__reviews-head">
-            <div className="ppd__reviews-title">
-              <Star size={17} fill="#f59e0b" strokeWidth={0} />
-              Customer Reviews
-            </div>
-            {reviews.length > 0 && (
-              <div className="ppd__avg-badge">
-                <span className="ppd__avg-score">{avgRating}</span>
-                <div className="ppd__stars-inline">
-                  <StarRow rating={Number(avgRating)} size={12} />
-                </div>
-                <span className="ppd__avg-count">
-                  {reviews.length} {reviews.length === 1 ? "review" : "reviews"}
-                </span>
-              </div>
-            )}
-          </div>
-
-          {reviewsLoading ? (
-            <div className="ppd__reviews-loading">
-              <div className="ppd__reviews-spinner" />
-              Loading reviews…
-            </div>
-          ) : reviews.length === 0 ? (
-            <div className="ppd__reviews-empty">
-              <div className="ppd__reviews-empty-icon">
-                <MessageSquare size={26} color="#8b4513" />
-              </div>
-              <h4>No reviews yet</h4>
-              <p>Be the first to review this product after purchase.</p>
+              <h1>Product not found</h1>
+              <p>
+                This product may be unavailable or the link may have changed.
+              </p>
+              <Link to="/" className="rbpd-btn-primary">
+                <span>Explore Store</span>
+                <ArrowRight size={15} />
+              </Link>
             </div>
           ) : (
-            <div className="ppd__reviews-list">
-              {reviews.map((r) => (
-                <div key={r.id} className="ppd__review-item">
-                  <div className="ppd__review-avatar">
-                    {getInitials(r.userName)}
-                  </div>
-                  <div className="ppd__review-body">
-                    <div className="ppd__review-top">
-                      <span className="ppd__review-name">
-                        {r.userName || "Customer"}
-                      </span>
-                      <span className="ppd__review-date">
-                        {formatDate(r.createdAt)}
-                      </span>
-                    </div>
-                    <div className="ppd__review-stars">
-                      <StarRow rating={r.rating} size={12} />
-                    </div>
-                    {r.comment ? (
-                      <p className="ppd__review-comment">"{r.comment}"</p>
+            <>
+              {/* Breadcrumb bar */}
+              <div className="rbpd-topbar">
+                <button
+                  type="button"
+                  className="rbpd-back-btn"
+                  onClick={() => navigate(-1)}
+                >
+                  <ArrowLeft size={15} />
+                  <span>Back</span>
+                </button>
+                <nav className="rbpd-breadcrumb" aria-label="Breadcrumb">
+                  <Link to="/">Home</Link>
+                  <span aria-hidden="true">›</span>
+                  <span>Products</span>
+                  <span aria-hidden="true">›</span>
+                  <span className="rbpd-crumb-cur">{product.name}</span>
+                </nav>
+              </div>
+
+              {/* Main 2-column showcase */}
+              <div className="rbpd-main">
+                {/* LEFT — Image + trust strip */}
+                <div className="rbpd-media-col">
+                  <div className="rbpd-img-card">
+                    {product.imageUrl ? (
+                      <img
+                        src={product.imageUrl}
+                        alt={product.name}
+                        className="rbpd-img"
+                      />
                     ) : (
-                      <p className="ppd__review-no-comment">
-                        No comment provided.
-                      </p>
+                      <div className="rbpd-no-img">
+                        <Package size={52} />
+                        <span>No image available</span>
+                      </div>
                     )}
+                    <span className="rbpd-brand-pill">RAJBHOG</span>
+                  </div>
+
+                  {reviews.length > 0 && (
+                    <div className="rbpd-rating-banner">
+                      <span className="rbpd-rating-big">{avgRating}</span>
+                      <div>
+                        <StarRow rating={Number(avgRating)} size={15} />
+                        <p>
+                          {reviews.length}{" "}
+                          {reviews.length === 1 ? "review" : "reviews"}
+                        </p>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="rbpd-trust-grid">
+                    <div>
+                      <span className="rbpd-trust-icon">
+                        <ShieldCheck size={15} />
+                      </span>
+                      <span>Quality Assured</span>
+                    </div>
+                    <div>
+                      <span className="rbpd-trust-icon">
+                        <Truck size={15} />
+                      </span>
+                      <span>Doorstep Delivery</span>
+                    </div>
+                    <div>
+                      <span className="rbpd-trust-icon">
+                        <Clock size={15} />
+                      </span>
+                      <span>Fresh Stock</span>
+                    </div>
+                    <div>
+                      <span className="rbpd-trust-icon">
+                        <Leaf size={15} />
+                      </span>
+                      <span>100% Pure</span>
+                    </div>
                   </div>
                 </div>
-              ))}
-            </div>
+
+                {/* RIGHT — Details, variants, actions */}
+                <div className="rbpd-info-col">
+                  <div className="rbpd-card">
+                    <span className="rbpd-eyebrow">RAJBHOG Collection</span>
+                    <h1 className="rbpd-title">{product.name}</h1>
+                    <p className="rbpd-sub">
+                      Handpicked for everyday Indian kitchens with honest kirana
+                      pricing.
+                    </p>
+
+                    {selectedVariant && (
+                      <div className="rbpd-price-block">
+                        <div className="rbpd-price-row">
+                          <span className="rbpd-price">
+                            ₹{selectedVariant.price}
+                          </span>
+                          {product.originalPrice && discount > 0 && (
+                            <span className="rbpd-mrp">
+                              ₹{product.originalPrice}
+                            </span>
+                          )}
+                          {discount > 0 && (
+                            <span className="rbpd-discount">{discount}% OFF</span>
+                          )}
+                        </div>
+                        <span className="rbpd-tax-note">
+                          Inclusive of all taxes
+                        </span>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Variant picker */}
+                  {variants.length > 0 && (
+                    <div className="rbpd-card">
+                      <div className="rbpd-card-head">
+                        <span>Select Pack Size</span>
+                        {selectedVariant && (
+                          <strong>{selectedVariant.unit}</strong>
+                        )}
+                      </div>
+                      <div className="rbpd-variants">
+                        {variants.map((v) => {
+                          const isOut = v.stock === 0;
+                          const isLow = v.stock > 0 && v.stock <= 5;
+                          const active = selectedVariant?.id === v.id;
+                          return (
+                            <button
+                              key={v.id}
+                              type="button"
+                              disabled={isOut}
+                              className={`rbpd-variant ${
+                                active ? "is-selected" : ""
+                              } ${isOut ? "is-out" : ""}`}
+                              onClick={() => handleSelectVariant(v)}
+                            >
+                              <span className="rbpd-v-unit">{v.unit}</span>
+                              <span className="rbpd-v-price">₹{v.price}</span>
+                              <span
+                                className={`rbpd-v-stock ${
+                                  isOut
+                                    ? "is-out"
+                                    : isLow
+                                    ? "is-low"
+                                    : "is-in"
+                                }`}
+                              >
+                                {isOut
+                                  ? "Out of stock"
+                                  : isLow
+                                  ? `Only ${v.stock} left`
+                                  : "In stock"}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Quantity + actions */}
+                  <div className="rbpd-card">
+                    {selectedVariant && selectedVariant.stock > 0 && (
+                      <div className="rbpd-qty-row">
+                        <div>
+                          <span className="rbpd-qty-label">Quantity</span>
+                          <span className="rbpd-qty-hint">
+                            {selectedVariant.stock} available
+                          </span>
+                        </div>
+                        <div className="rbpd-stepper">
+                          <button
+                            type="button"
+                            disabled={quantity <= 1}
+                            onClick={() => handleQuantityChange(quantity - 1)}
+                            aria-label="Decrease quantity"
+                          >
+                            <Minus size={15} />
+                          </button>
+                          <span>{quantity}</span>
+                          <button
+                            type="button"
+                            disabled={quantity >= selectedVariant.stock}
+                            onClick={() => handleQuantityChange(quantity + 1)}
+                            aria-label="Increase quantity"
+                          >
+                            <Plus size={15} />
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="rbpd-actions">
+                      {selectedVariant?.stock === 0 ? (
+                        <div className="rbpd-out-banner">
+                          This pack size is currently out of stock
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          className="rbpd-btn-primary"
+                          disabled={!selectedVariant}
+                          onClick={handleAddToCart}
+                        >
+                          <ShoppingCart size={17} />
+                          <span>Add to Cart</span>
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className="rbpd-btn-outline"
+                        onClick={() => navigate("/user/cart")}
+                      >
+                        <span>View Cart</span>
+                        <ArrowRight size={15} />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Description */}
+                  {desc && (
+                    <div className="rbpd-card">
+                      <div className="rbpd-card-head">
+                        <span>About this Product</span>
+                      </div>
+                      <p className="rbpd-desc">
+                        {showFullDesc ? desc : descPreview}
+                        {hasMoreDesc && !showFullDesc && "…"}
+                      </p>
+                      {hasMoreDesc && (
+                        <button
+                          type="button"
+                          className="rbpd-desc-toggle"
+                          onClick={() => setShowFullDesc((v) => !v)}
+                        >
+                          {showFullDesc ? (
+                            <>
+                              <ChevronUp size={14} /> Show less
+                            </>
+                          ) : (
+                            <>
+                              <ChevronDown size={14} /> Read more
+                            </>
+                          )}
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Reviews section */}
+              <section className="rbpd-reviews" aria-label="Customer reviews">
+                <div className="rbpd-reviews-head">
+                  <h2>
+                    <Star size={18} fill="#d99a18" color="#d99a18" />
+                    <span>Customer Reviews</span>
+                  </h2>
+                  {reviews.length > 0 && (
+                    <div className="rbpd-reviews-avg">
+                      <strong>{avgRating}</strong>
+                      <StarRow rating={Number(avgRating)} size={13} />
+                      <span>
+                        {reviews.length}{" "}
+                        {reviews.length === 1 ? "review" : "reviews"}
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                {reviewsLoading ? (
+                  <p className="rbpd-reviews-muted">Loading reviews…</p>
+                ) : reviews.length === 0 ? (
+                  <div className="rbpd-reviews-empty">
+                    <span className="rbpd-reviews-empty-icon">
+                      <MessageSquare size={22} />
+                    </span>
+                    <h3>No reviews yet</h3>
+                    <p>Be the first to share your experience after ordering.</p>
+                  </div>
+                ) : (
+                  <div className="rbpd-reviews-list">
+                    {reviews.map((r) => (
+                      <div key={r.id} className="rbpd-review">
+                        <span className="rbpd-avatar">
+                          {getInitials(r.userName)}
+                        </span>
+                        <div className="rbpd-review-body">
+                          <div className="rbpd-review-top">
+                            <strong>{r.userName || "Customer"}</strong>
+                            <span>{formatDate(r.createdAt)}</span>
+                          </div>
+                          <StarRow rating={r.rating} size={12} />
+                          <p>
+                            {r.comment
+                              ? `"${r.comment}"`
+                              : "No comment provided."}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+            </>
           )}
         </div>
-      </div>
+      </main>
     </div>
   );
 }

@@ -1,49 +1,46 @@
 import { useEffect, useRef, useState, useCallback } from "react";
+import { Link } from "react-router-dom";
 import { sendOtp, verifyOtp } from "../api/admin/authApi";
 import { addToCart } from "../api/user/cartApi";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
-  faEnvelope,
-  faClock,
-  faArrowRotateRight,
-  faArrowRight,
-  faStar,
-  faTruck,
-  faShieldHalved,
-  faBolt,
-  faStore,
-  faCircleExclamation,
-  faCheckCircle,
-  faLocationDot,
-  faLeaf,
-  faHandshake,
-  faTag,
-  faChevronLeft,
-  faLock,
-  faWheatAwn,
-  faFire,
-  faBagShopping,
-  faCircleCheck,
-  faKey,
-  faXmark,
-  faCircleInfo,
-  faSparkles,
-} from "@fortawesome/free-solid-svg-icons";
-import "../styles/Login.css";
+  AlertCircle,
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle2,
+  ChevronLeft,
+  Clock,
+  Info,
+  KeyRound,
+  Leaf,
+  Lock,
+  Mail,
+  MapPin,
+  RotateCcw,
+  ShieldCheck,
+  ShoppingBag,
+  Sparkles,
+  Store,
+  Tag,
+  Truck,
+  X,
+  Zap,
+} from "lucide-react";
 import Navbar from "../components/Navbar";
+import heroEssentialsImg from "../assets/home/hero-essentials.jpg";
+import "../styles/Login.css";
 
 /* ══════════════════════════════════════════════════════════
-   TOAST SYSTEM — Branded, beautiful toasts
+   MODERN TOAST SYSTEM — Branded, animated, mobile-ready
 ══════════════════════════════════════════════════════════ */
 
 let toastId = 0;
 const toastListeners = new Set();
 
-function emitToast(toast) {
-  toastListeners.forEach((cb) => cb(toast));
+function emitToast(t) {
+  toastListeners.forEach((cb) => cb(t));
 }
 
-export const toast = {
+const toast = {
   success: (title, msg) =>
     emitToast({ id: ++toastId, type: "success", title, msg }),
   error: (title, msg) =>
@@ -51,39 +48,57 @@ export const toast = {
   info: (title, msg) => emitToast({ id: ++toastId, type: "info", title, msg }),
 };
 
-const TOAST_ICONS = {
-  success: faCheckCircle,
-  error: faCircleExclamation,
-  info: faCircleInfo,
+const TOAST_META = {
+  success: { Icon: CheckCircle2, label: "Success" },
+  error: { Icon: AlertCircle, label: "Attention" },
+  info: { Icon: Info, label: "Update" },
 };
 
-const TOAST_TITLES = {
-  success: "Success",
-  error: "Oops!",
-  info: "Info",
-};
+const TOAST_DURATION = 4200;
 
 function ToastItem({ toast: t, onRemove }) {
+  const [exiting, setExiting] = useState(false);
+
+  const dismiss = useCallback(() => {
+    setExiting(true);
+    setTimeout(() => onRemove(t.id), 240);
+  }, [onRemove, t.id]);
+
   useEffect(() => {
-    const timer = setTimeout(() => onRemove(t.id), 4200);
+    const timer = setTimeout(dismiss, TOAST_DURATION);
     return () => clearTimeout(timer);
-  }, [t.id, onRemove]);
+  }, [dismiss]);
+
+  const meta = TOAST_META[t.type] || TOAST_META.info;
+  const Icon = meta.Icon;
 
   return (
-    <div className={`rb-toast rb-toast--${t.type}`} role="alert">
-      <div className="rb-toast-icon">
-        <FontAwesomeIcon icon={TOAST_ICONS[t.type]} />
-      </div>
-      <div className="rb-toast-body">
-        <div className="rb-toast-title">{t.title || TOAST_TITLES[t.type]}</div>
-        {t.msg && <div className="rb-toast-msg">{t.msg}</div>}
+    <div
+      className={`rbl-toast rbl-toast--${t.type} ${
+        exiting ? "rbl-toast--exit" : ""
+      }`}
+      role={t.type === "error" ? "alert" : "status"}
+    >
+      <span className="rbl-toast-icon" aria-hidden="true">
+        <Icon size={18} />
+      </span>
+      <div className="rbl-toast-body">
+        <p className="rbl-toast-title">{t.title || meta.label}</p>
+        {t.msg && <p className="rbl-toast-msg">{t.msg}</p>}
       </div>
       <button
-        className="rb-toast-close"
-        onClick={() => onRemove(t.id)}
-        aria-label="Dismiss">
-        <FontAwesomeIcon icon={faXmark} />
+        type="button"
+        className="rbl-toast-close"
+        onClick={dismiss}
+        aria-label="Dismiss notification"
+      >
+        <X size={14} />
       </button>
+      <span
+        className="rbl-toast-progress"
+        style={{ animationDuration: `${TOAST_DURATION}ms` }}
+        aria-hidden="true"
+      />
     </div>
   );
 }
@@ -92,7 +107,7 @@ function ToastContainer() {
   const [toasts, setToasts] = useState([]);
 
   useEffect(() => {
-    const handler = (t) => setToasts((prev) => [...prev, t]);
+    const handler = (t) => setToasts((prev) => [...prev.slice(-2), t]);
     toastListeners.add(handler);
     return () => toastListeners.delete(handler);
   }, []);
@@ -104,7 +119,7 @@ function ToastContainer() {
   if (!toasts.length) return null;
 
   return (
-    <div className="rb-toast-container" aria-live="polite">
+    <div className="rbl-toast-stack" aria-live="polite">
       {toasts.map((t) => (
         <ToastItem key={t.id} toast={t} onRemove={remove} />
       ))}
@@ -113,36 +128,45 @@ function ToastContainer() {
 }
 
 /* ══════════════════════════════════════════════════════════
-   INLINE ALERT — within the form
+   INLINE FORM ALERT
 ══════════════════════════════════════════════════════════ */
 function InlineAlert({ type, message, onDismiss }) {
   if (!message) return null;
+  const Icon = type === "error" ? AlertCircle : CheckCircle2;
   return (
-    <div className={`rb-inline-msg rb-inline-${type}`} role="alert">
-      <FontAwesomeIcon
-        icon={type === "error" ? faCircleExclamation : faCheckCircle}
-      />
-      <span style={{ flex: 1 }}>{message}</span>
+    <div className={`rbl-alert rbl-alert--${type}`} role="alert">
+      <Icon size={16} className="rbl-alert-icon" />
+      <span className="rbl-alert-text">{message}</span>
       {onDismiss && (
         <button
+          type="button"
+          className="rbl-alert-close"
           onClick={onDismiss}
-          style={{
-            background: "none",
-            border: "none",
-            cursor: "pointer",
-            color: "inherit",
-            padding: "0 2px",
-            fontSize: "12px",
-            opacity: 0.7,
-            flexShrink: 0,
-          }}
-          aria-label="Dismiss">
-          <FontAwesomeIcon icon={faXmark} />
+          aria-label="Dismiss message"
+        >
+          <X size={14} />
         </button>
       )}
     </div>
   );
 }
+
+/* ══════════════════════════════════════════════════════════
+   HIGHLIGHTS DATA
+══════════════════════════════════════════════════════════ */
+const BRAND_HIGHLIGHTS = [
+  { Icon: Zap, text: "Same-day delivery from our local kirana" },
+  { Icon: Leaf, text: "Fresh, quality-verified stock every morning" },
+  { Icon: ShieldCheck, text: "Passwordless OTP security — zero passwords" },
+  { Icon: MapPin, text: "Trusted neighbourhood store in Bihar" },
+];
+
+const QUICK_TRUST = [
+  { Icon: Store, label: "Local Kirana", sub: "Verified store" },
+  { Icon: Truck, label: "Fast Delivery", sub: "Doorstep drop" },
+  { Icon: ShieldCheck, label: "OTP Secured", sub: "Safe login" },
+  { Icon: Tag, label: "Fair Prices", sub: "Honest rates" },
+];
 
 /* ══════════════════════════════════════════════════════════
    MAIN LOGIN COMPONENT
@@ -158,7 +182,7 @@ export default function Login() {
 
   const firstOtpRef = useRef(null);
 
-  /* Timer countdown */
+  /* Countdown timer */
   useEffect(() => {
     if (step === "OTP" && timer > 0) {
       const t = setTimeout(() => setTimer((p) => p - 1), 1000);
@@ -169,7 +193,8 @@ export default function Login() {
   /* Auto-focus first OTP box */
   useEffect(() => {
     if (step === "OTP") {
-      setTimeout(() => document.getElementById("otp-0")?.focus(), 80);
+      const id = setTimeout(() => document.getElementById("otp-0")?.focus(), 100);
+      return () => clearTimeout(id);
     }
   }, [step]);
 
@@ -179,27 +204,28 @@ export default function Login() {
   /* ─── Send OTP ─────────────────────────────────────────── */
   const handleSendOtp = async () => {
     clearAlert();
-    if (!email.trim()) {
+    const trimmed = email.trim();
+    if (!trimmed) {
       showAlert("error", "Please enter your email address.");
-      toast.error("Missing Email", "Enter your email to continue.");
+      toast.error("Missing Email", "Enter your email address to continue.");
       return;
     }
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
+    if (!emailRegex.test(trimmed)) {
       showAlert("error", "Enter a valid email address.");
       toast.error("Invalid Email", "Please check your email format.");
       return;
     }
     try {
       setLoading(true);
-      await sendOtp(email);
-      showAlert("success", "OTP sent! Check your inbox.");
-      toast.success("OTP Sent! 📬", `We've sent a 6-digit code to ${email}`);
+      await sendOtp(trimmed);
+      showAlert("success", "OTP sent! Please check your inbox.");
+      toast.success("OTP Sent", `A 6-digit code was sent to ${trimmed}`);
       setStep("OTP");
       setTimer(30);
     } catch {
       showAlert("error", "Failed to send OTP. Please try again.");
-      toast.error("Delivery Failed", "Couldn't send OTP. Try again.");
+      toast.error("Delivery Failed", "Couldn't send OTP right now. Try again.");
     } finally {
       setLoading(false);
     }
@@ -211,23 +237,23 @@ export default function Login() {
     const otpValue = otp.join("");
     if (otpValue.length !== 6) {
       showAlert("error", "Please enter the complete 6-digit OTP.");
-      toast.error("Incomplete OTP", "Fill all 6 digits to continue.");
+      toast.error("Incomplete Code", "Enter all 6 digits to sign in.");
       return;
     }
     try {
       setLoading(true);
-      const res = await verifyOtp(email, otpValue);
+      const res = await verifyOtp(email.trim(), otpValue);
       setOtpStatus("success");
-      const name = email.split("@")[0];
+      const name = email.trim().split("@")[0];
       const welcomeMsg = res.data.isNewUser
-        ? `Welcome aboard, ${name}! 🎉 Your account is ready.`
-        : `Great to see you again, ${name}! 🙏`;
+        ? `Welcome aboard, ${name}! Your account is ready.`
+        : `Great to see you again, ${name}!`;
       showAlert("success", welcomeMsg);
       toast.success(
-        res.data.isNewUser ? "Welcome to RajBhog! 🛒" : "Welcome back! 🙏",
+        res.data.isNewUser ? "Welcome to RAJBHOG" : "Welcome Back",
         res.data.isNewUser
           ? "Your neighbourhood kirana is ready."
-          : "Your cart and orders are waiting.",
+          : "Your cart and orders are waiting."
       );
       localStorage.setItem("token", res.data.token);
       localStorage.setItem("role", res.data.role);
@@ -237,7 +263,7 @@ export default function Login() {
         try {
           await addToCart(JSON.parse(pendingCart));
           localStorage.removeItem("pendingCart");
-          toast.info("Cart Restored", "We've added your item back to cart.");
+          toast.info("Cart Restored", "We added your selected item back to cart.");
           setTimeout(() => {
             window.location.href = "/user/cart";
           }, 900);
@@ -255,7 +281,7 @@ export default function Login() {
       setOtpStatus("error");
       setOtp(["", "", "", "", "", ""]);
       showAlert("error", "Invalid OTP. Please check and try again.");
-      toast.error("Wrong Code", "The OTP doesn't match. Please try again.");
+      toast.error("Wrong Code", "That OTP didn't match. Please try again.");
       setTimeout(() => {
         setOtpStatus("");
         clearAlert();
@@ -266,29 +292,35 @@ export default function Login() {
     }
   };
 
-  /* ─── OTP Handlers ─────────────────────────────────────── */
+  /* ─── OTP Box Handlers ─────────────────────────────────── */
   const handleOtpChange = (index, value) => {
     const v = value.replace(/\D/g, "").slice(-1);
-    const n = [...otp];
-    n[index] = v;
-    setOtp(n);
+    const next = [...otp];
+    next[index] = v;
+    setOtp(next);
+    if (otpStatus) setOtpStatus("");
     if (v && index < 5) document.getElementById(`otp-${index + 1}`)?.focus();
   };
+
   const handleOtpKeyDown = (index, e) => {
-    if (e.key === "Backspace" && !otp[index] && index > 0)
+    if (e.key === "Backspace" && !otp[index] && index > 0) {
       document.getElementById(`otp-${index - 1}`)?.focus();
+    }
     if (e.key === "Enter") handleVerifyOtp();
   };
+
   const handleOtpPaste = (e) => {
     e.preventDefault();
     const pasted = e.clipboardData
       .getData("text")
       .replace(/\D/g, "")
       .slice(0, 6);
-    if (pasted.length === 6) {
-      setOtp(pasted.split(""));
-      document.getElementById("otp-5")?.focus();
-    }
+    if (!pasted) return;
+    const digits = pasted.split("");
+    while (digits.length < 6) digits.push("");
+    setOtp(digits);
+    const targetIdx = Math.min(pasted.length, 5);
+    document.getElementById(`otp-${targetIdx}`)?.focus();
   };
 
   const handleBack = () => {
@@ -303,149 +335,123 @@ export default function Login() {
       <Navbar />
       <ToastContainer />
 
-      <div className="rb-auth-page">
-        <div className="rb-auth-shell">
-          {/* ══ LEFT — BRAND PANEL ══ */}
-          <div className="rb-brand-panel">
-            <span className="rb-blob rb-blob-1" aria-hidden="true" />
-            <span className="rb-blob rb-blob-2" aria-hidden="true" />
-            <span className="rb-blob rb-blob-3" aria-hidden="true" />
-            <span className="rb-blob rb-blob-4" aria-hidden="true" />
+      <main className="rbl-page">
+        {/* Subtle editorial watermark */}
+        <span className="rbl-page-watermark" aria-hidden="true">
+          RAJBHOG
+        </span>
 
-            <div className="rb-brand-inner">
-              {/* Logo */}
-              <div className="rb-logo-row">
-                <div className="rb-logo-icon" aria-hidden="true">
-                  <FontAwesomeIcon icon={faStore} />
+        <div className="rbl-shell">
+          {/* ══ LEFT — ROYAL EDITORIAL SHOWCASE ══ */}
+          <section className="rbl-showcase" aria-label="About RAJBHOG">
+            <img
+              src={heroEssentialsImg}
+              alt=""
+              className="rbl-showcase-bg"
+              aria-hidden="true"
+            />
+            <div className="rbl-showcase-scrim" aria-hidden="true" />
+
+            <div className="rbl-showcase-inner">
+              {/* Brand lockup */}
+              <div className="rbl-brand-lockup">
+                <div className="rbl-brand-word">
+                  <span className="rbl-brand-raj">RAJ</span>
+                  <span className="rbl-brand-bhog">BHOG</span>
                 </div>
-                <div className="rb-logo-text">
-                  <span className="rb-logo-raj">RAJ</span>
-                  <span className="rb-logo-bhog">BHOG</span>
-                </div>
+                <p className="rbl-brand-tagline">जो भी खाए, दोस्त बन जाए</p>
               </div>
 
-              {/* Tagline */}
-              <div className="rb-brand-headline">
-                <p className="rb-brand-tag">जो भी खाए, दोस्त बन जाए</p>
-                <p className="rb-brand-desc">
-                  Your neighbourhood kirana, now online. Fresh groceries
-                  delivered straight from your local store to your doorstep.
+              {/* Welcome message */}
+              <div className="rbl-showcase-copy">
+                <span className="rbl-eyebrow-dark">
+                  <Sparkles size={12} />
+                  <span>Pure · Trusted · Honest</span>
+                </span>
+                <h2>
+                  Your neighbourhood kirana, <em>elevated.</em>
+                </h2>
+                <p>
+                  Sign in securely in seconds to browse daily essentials, track
+                  orders, apply coupons and enjoy doorstep delivery.
                 </p>
               </div>
 
-              {/* Highlights */}
-              <div className="rb-highlights">
-                <HighlightRow
-                  icon={faBolt}
-                  color="amber"
-                  text="Same-day delivery from nearby kiranas"
-                />
-                <HighlightRow
-                  icon={faLeaf}
-                  color="green"
-                  text="Fresh stock updated every morning"
-                />
-                <HighlightRow
-                  icon={faHandshake}
-                  color="sky"
-                  text="Support your local store owner directly"
-                />
-                <HighlightRow
-                  icon={faLocationDot}
-                  color="rose"
-                  text="Hyperlocal — your pin, your store"
-                />
-              </div>
+              {/* Highlight list (hidden in compact mobile header) */}
+              <ul className="rbl-highlight-list">
+                {BRAND_HIGHLIGHTS.map((item) => {
+                  const Icon = item.Icon;
+                  return (
+                    <li key={item.text}>
+                      <span className="rbl-highlight-icon" aria-hidden="true">
+                        <Icon size={15} />
+                      </span>
+                      <span>{item.text}</span>
+                    </li>
+                  );
+                })}
+              </ul>
 
-              {/* Feature grid */}
-              <div className="rb-feat-grid">
-                <FeatCard
-                  icon={faStore}
-                  color="orange"
-                  label="Local Kirana"
-                  sub="Verified stores"
-                />
-                <FeatCard
-                  icon={faTruck}
-                  color="sky"
-                  label="Fast Delivery"
-                  sub="Door-to-door"
-                />
-                <FeatCard
-                  icon={faShieldHalved}
-                  color="green"
-                  label="Safe & Secure"
-                  sub="OTP protected"
-                />
-                <FeatCard
-                  icon={faTag}
-                  color="violet"
-                  label="Best Prices"
-                  sub="Local deals"
-                />
+              {/* Trust tiles (desktop only) */}
+              <div className="rbl-showcase-grid">
+                {QUICK_TRUST.map((item) => {
+                  const Icon = item.Icon;
+                  return (
+                    <div key={item.label} className="rbl-showcase-tile">
+                      <span className="rbl-tile-icon" aria-hidden="true">
+                        <Icon size={16} />
+                      </span>
+                      <div>
+                        <strong>{item.label}</strong>
+                        <span>{item.sub}</span>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
+            </div>
+          </section>
 
-              {/* Footer pills */}
-              <div className="rb-brand-footer">
-                <span className="rb-brand-footer-pill">
-                  <FontAwesomeIcon icon={faWheatAwn} /> Fresh Groceries
+          {/* ══ RIGHT — AUTH FORM PANEL ══ */}
+          <section className="rbl-form-panel">
+            <div className="rbl-form-top">
+              <Link to="/" className="rbl-home-link">
+                <ArrowLeft size={15} />
+                <span>Back to store</span>
+              </Link>
+
+              <div className="rbl-step-pills" aria-label="Sign in progress">
+                <span
+                  className={`rbl-step-pill ${
+                    step === "EMAIL" ? "is-active" : "is-done"
+                  }`}
+                >
+                  {step === "OTP" ? <CheckCircle2 size={12} /> : "1"} Email
                 </span>
-                <span className="rb-brand-footer-pill">
-                  <FontAwesomeIcon icon={faBagShopping} /> Easy Checkout
-                </span>
-                <span className="rb-brand-footer-pill">
-                  <FontAwesomeIcon icon={faFire} /> Hot Deals
+                <span className="rbl-step-line" aria-hidden="true" />
+                <span
+                  className={`rbl-step-pill ${step === "OTP" ? "is-active" : ""}`}
+                >
+                  2 OTP
                 </span>
               </div>
             </div>
-          </div>
 
-          {/* ══ RIGHT — FORM PANEL ══ */}
-          <div className="rb-form-panel">
-            <div className="rb-form-panel-bg" aria-hidden="true" />
-            <div className="rb-form-inner">
-              {/* Mobile logo — ≤600px only */}
-              <div className="rb-mobile-logo">
-                <div className="rb-logo-icon-sm" aria-hidden="true">
-                  <FontAwesomeIcon icon={faStore} />
-                </div>
-                <div className="rb-logo-text">
-                  <span className="rb-logo-raj">RAJ</span>
-                  <span className="rb-logo-bhog">BHOG</span>
-                </div>
-              </div>
-
-              {/* Step dots */}
-              <div className="rb-step-indicator" aria-label="Step indicator">
-                <span
-                  className={`rb-step-dot ${step === "EMAIL" ? "active" : ""}`}
-                />
-                <span
-                  className={`rb-step-dot ${step === "OTP" ? "active" : ""}`}
-                />
-              </div>
-
+            <div className="rbl-form-wrap">
               {/* ── EMAIL STEP ── */}
               {step === "EMAIL" && (
-                <div className="rb-form-card">
-                  <div className="rb-badge">
-                    <FontAwesomeIcon icon={faStar} />
-                    <span>Trusted by thousands in your city</span>
+                <div className="rbl-card" key="email-step">
+                  <div className="rbl-form-badge">
+                    <ShieldCheck size={13} />
+                    <span>Passwordless OTP Login</span>
                   </div>
 
-                  <div className="rb-form-ornament" aria-hidden="true">
-                    <span className="rb-form-ornament-line" />
-                    <span className="rb-form-ornament-dot" />
-                  </div>
-
-                  <h1 className="rb-form-title">
-                    Sign in to
-                    <br />
-                    RajBhog
+                  <h1 className="rbl-title">
+                    Sign in to <em>RAJBHOG</em>
                   </h1>
-                  <p className="rb-form-sub">
-                    No password needed — we'll send a one-time code straight to
-                    your inbox.
+                  <p className="rbl-sub">
+                    No password needed. We&apos;ll send a one-time 6-digit code
+                    straight to your email inbox.
                   </p>
 
                   <InlineAlert
@@ -454,121 +460,97 @@ export default function Login() {
                     onDismiss={clearAlert}
                   />
 
-                  <div className="rb-field">
-                    <label className="rb-label" htmlFor="rb-email">
-                      <span className="rb-label-icon">
-                        <FontAwesomeIcon icon={faEnvelope} />
-                      </span>
-                      Email address
-                    </label>
-                    <div className="rb-input-wrap">
-                      <span className="rb-input-icon" aria-hidden="true">
-                        <FontAwesomeIcon icon={faEnvelope} />
-                      </span>
-                      <input
-                        id="rb-email"
-                        type="email"
-                        placeholder="you@example.com"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        onKeyPress={(e) => e.key === "Enter" && handleSendOtp()}
-                        className="rb-input"
-                        autoComplete="email"
-                        autoFocus
-                      />
+                  <form
+                    className="rbl-form"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      handleSendOtp();
+                    }}
+                    noValidate
+                  >
+                    <div className="rbl-field">
+                      <label className="rbl-label" htmlFor="rb-email">
+                        Email address
+                      </label>
+                      <div className="rbl-input-box">
+                        <Mail size={17} className="rbl-input-icon" aria-hidden="true" />
+                        <input
+                          id="rb-email"
+                          type="email"
+                          placeholder="you@example.com"
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          className="rbl-input"
+                          autoComplete="email"
+                          inputMode="email"
+                        />
+                      </div>
                     </div>
+
+                    <button
+                      type="submit"
+                      className="rbl-submit-btn"
+                      disabled={loading}
+                    >
+                      {loading ? (
+                        <>
+                          <span className="rbl-spinner" aria-hidden="true" />
+                          <span>Sending OTP…</span>
+                        </>
+                      ) : (
+                        <>
+                          <span>Continue with OTP</span>
+                          <ArrowRight size={17} />
+                        </>
+                      )}
+                    </button>
+                  </form>
+
+                  <div className="rbl-divider">
+                    <span>Secured by RAJBHOG</span>
                   </div>
 
-                  <button
-                    className="rb-btn-primary"
-                    disabled={loading}
-                    onClick={handleSendOtp}>
-                    {loading ? (
-                      <>
-                        <span className="rb-spinner" aria-hidden="true" />
-                        <span>Sending OTP…</span>
-                      </>
-                    ) : (
-                      <>
-                        <span>Continue</span>
-                        <span className="rb-btn-icon">
-                          <FontAwesomeIcon icon={faArrowRight} />
-                        </span>
-                      </>
-                    )}
-                  </button>
-
-                  <div className="rb-divider">
-                    <span className="rb-divider-line" />
-                    <span className="rb-divider-text">secured by rajbhog</span>
-                    <span className="rb-divider-line" />
-                  </div>
-
-                  <div className="rb-trust-row">
-                    <span className="rb-trust-chip rb-trust-chip--secure">
-                      <FontAwesomeIcon icon={faShieldHalved} /> Secure Login
+                  <div className="rbl-trust-pills">
+                    <span>
+                      <Lock size={12} /> Encrypted
                     </span>
-                    <span className="rb-trust-chip">
-                      <FontAwesomeIcon icon={faBolt} /> Instant OTP
+                    <span>
+                      <Zap size={12} /> Instant OTP
                     </span>
-                    <span className="rb-trust-chip">
-                      <FontAwesomeIcon icon={faCircleCheck} /> Verified
+                    <span>
+                      <CheckCircle2 size={12} /> Verified Store
                     </span>
-                  </div>
-
-                  {/* Mobile feature strip */}
-                  <div className="rb-mobile-strip">
-                    <MobileFeature
-                      icon={faStore}
-                      color="orange"
-                      label="Local Kirana"
-                    />
-                    <MobileFeature
-                      icon={faTruck}
-                      color="sky"
-                      label="Fast Delivery"
-                    />
-                    <MobileFeature
-                      icon={faShieldHalved}
-                      color="green"
-                      label="Safe & Secure"
-                    />
-                    <MobileFeature
-                      icon={faTag}
-                      color="violet"
-                      label="Best Prices"
-                    />
                   </div>
                 </div>
               )}
 
               {/* ── OTP STEP ── */}
               {step === "OTP" && (
-                <div className="rb-form-card">
-                  <div className="rb-badge rb-badge--blue">
-                    <FontAwesomeIcon icon={faLock} />
+                <div className="rbl-card" key="otp-step">
+                  <div className="rbl-form-badge rbl-form-badge--gold">
+                    <KeyRound size={13} />
                     <span>Verification Step</span>
                   </div>
 
-                  <div className="rb-form-ornament" aria-hidden="true">
-                    <span className="rb-form-ornament-line" />
-                    <span className="rb-form-ornament-dot" />
-                  </div>
-
-                  <h1 className="rb-form-title">
-                    Enter your
-                    <br />
-                    OTP
+                  <h1 className="rbl-title">
+                    Enter your <em>OTP</em>
                   </h1>
 
-                  <div className="rb-otp-info-card">
-                    <div className="rb-otp-info-icon" aria-hidden="true">
-                      <FontAwesomeIcon icon={faKey} />
+                  <div className="rbl-email-pill">
+                    <span className="rbl-email-pill-icon" aria-hidden="true">
+                      <Mail size={15} />
+                    </span>
+                    <div className="rbl-email-pill-body">
+                      <span className="rbl-email-pill-label">Code sent to</span>
+                      <span className="rbl-email-pill-value">{email}</span>
                     </div>
-                    <div className="rb-otp-info-body">
-                      <span className="rb-otp-info-title">Code sent to</span>
-                      <span className="rb-otp-info-email">{email}</span>
-                    </div>
+                    <button
+                      type="button"
+                      className="rbl-email-edit"
+                      onClick={handleBack}
+                    >
+                      Edit
+                    </button>
                   </div>
 
                   <InlineAlert
@@ -577,313 +559,133 @@ export default function Login() {
                     onDismiss={clearAlert}
                   />
 
-                  <label className="rb-otp-label" htmlFor="otp-0">
-                    Enter 6-digit code
-                  </label>
-                  <div
-                    className={`rb-otp-row${otpStatus === "error" ? " rb-otp-error" : ""}${otpStatus === "success" ? " rb-otp-success" : ""}`}
-                    onPaste={handleOtpPaste}>
-                    {otp.map((digit, index) => (
-                      <input
-                        key={index}
-                        id={`otp-${index}`}
-                        ref={index === 0 ? firstOtpRef : undefined}
-                        type="text"
-                        inputMode="numeric"
-                        maxLength={1}
-                        value={digit}
-                        onChange={(e) => handleOtpChange(index, e.target.value)}
-                        onKeyDown={(e) => handleOtpKeyDown(index, e)}
-                        className="rb-otp-box"
-                        autoComplete={index === 0 ? "one-time-code" : "off"}
-                        aria-label={`OTP digit ${index + 1}`}
-                      />
-                    ))}
-                  </div>
+                  <form
+                    className="rbl-form"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      handleVerifyOtp();
+                    }}
+                  >
+                    <label className="rbl-label" htmlFor="otp-0">
+                      Enter 6-digit verification code
+                    </label>
+                    <div
+                      className={`rbl-otp-row ${
+                        otpStatus === "error" ? "is-error" : ""
+                      } ${otpStatus === "success" ? "is-success" : ""}`}
+                      onPaste={handleOtpPaste}
+                    >
+                      {otp.map((digit, index) => (
+                        <input
+                          key={index}
+                          id={`otp-${index}`}
+                          ref={index === 0 ? firstOtpRef : undefined}
+                          type="text"
+                          inputMode="numeric"
+                          pattern="[0-9]*"
+                          maxLength={1}
+                          value={digit}
+                          onChange={(e) => handleOtpChange(index, e.target.value)}
+                          onKeyDown={(e) => handleOtpKeyDown(index, e)}
+                          className="rbl-otp-box"
+                          autoComplete={index === 0 ? "one-time-code" : "off"}
+                          aria-label={`OTP digit ${index + 1}`}
+                        />
+                      ))}
+                    </div>
 
-                  <button
-                    className="rb-btn-primary"
-                    onClick={handleVerifyOtp}
-                    disabled={loading}>
-                    {loading ? (
-                      <>
-                        <span className="rb-spinner" aria-hidden="true" />
-                        <span>Verifying…</span>
-                      </>
-                    ) : (
-                      <>
-                        <span>Verify &amp; Continue</span>
-                        <span className="rb-btn-icon">
-                          <FontAwesomeIcon icon={faArrowRight} />
-                        </span>
-                      </>
-                    )}
-                  </button>
+                    <button
+                      type="submit"
+                      className="rbl-submit-btn rbl-submit-btn--gold"
+                      disabled={loading}
+                    >
+                      {loading ? (
+                        <>
+                          <span className="rbl-spinner rbl-spinner--dark" aria-hidden="true" />
+                          <span>Verifying…</span>
+                        </>
+                      ) : (
+                        <>
+                          <span>Verify &amp; Continue</span>
+                          <ArrowRight size={17} />
+                        </>
+                      )}
+                    </button>
+                  </form>
 
-                  <div className="rb-resend-row">
+                  <div className="rbl-otp-footer">
                     {timer > 0 ? (
-                      <span className="rb-timer">
-                        <FontAwesomeIcon icon={faClock} />
-                        Resend in <strong>{timer}s</strong>
+                      <span className="rbl-timer">
+                        <Clock size={14} />
+                        Resend code in <strong>{timer}s</strong>
                       </span>
                     ) : (
-                      <button className="rb-link-btn" onClick={handleSendOtp}>
-                        <FontAwesomeIcon icon={faArrowRotateRight} />
-                        Resend OTP
+                      <button
+                        type="button"
+                        className="rbl-resend-btn"
+                        onClick={handleSendOtp}
+                        disabled={loading}
+                      >
+                        <RotateCcw size={14} />
+                        <span>Resend OTP</span>
                       </button>
                     )}
-                  </div>
 
-                  <button className="rb-back-btn" onClick={handleBack}>
-                    <FontAwesomeIcon icon={faChevronLeft} />
-                    Change Email
-                  </button>
+                    <button
+                      type="button"
+                      className="rbl-change-btn"
+                      onClick={handleBack}
+                    >
+                      <ChevronLeft size={15} />
+                      <span>Change email</span>
+                    </button>
+                  </div>
                 </div>
               )}
+
+              {/* Compact mobile trust grid */}
+              <div className="rbl-mobile-trust">
+                {QUICK_TRUST.map((item) => {
+                  const Icon = item.Icon;
+                  return (
+                    <div key={item.label} className="rbl-mobile-trust-item">
+                      <Icon size={15} />
+                      <span>{item.label}</span>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
-          </div>
+          </section>
         </div>
-      </div>
+      </main>
     </>
   );
 }
 
-/* ══════════════════════════════════════════════════════════
-   SUB-COMPONENTS
-══════════════════════════════════════════════════════════ */
-const HighlightRow = ({ icon, color, text }) => (
-  <div className="rb-hl-item">
-    <span className={`rb-hl-dot rb-hl-${color}`} aria-hidden="true">
-      <FontAwesomeIcon icon={icon} />
-    </span>
-    <span className="rb-hl-text">{text}</span>
-  </div>
-);
-
-const FeatCard = ({ icon, color, label, sub }) => (
-  <div className={`rb-feat-card rb-feat-${color}`}>
-    <span className="rb-feat-ico" aria-hidden="true">
-      <FontAwesomeIcon icon={icon} />
-    </span>
-    <div className="rb-feat-body">
-      <p className="rb-feat-label">{label}</p>
-      <p className="rb-feat-sub">{sub}</p>
-    </div>
-  </div>
-);
-
-const MobileFeature = ({ icon, color, label }) => (
-  <div className="rb-mf-item">
-    <span className={`rb-mf-ico rb-mf-${color}`} aria-hidden="true">
-      <FontAwesomeIcon icon={icon} />
-    </span>
-    <span className="rb-mf-label">{label}</span>
-  </div>
-);
-
-/* ══════════════════════════════════════════════════════════
-   PRODUCT CARD COMPONENTS  — for grid / list views
-   (Import and use these wherever you render product listings)
-══════════════════════════════════════════════════════════ */
-
-/**
- * GridCard — use in grid view
- * Props: product { id, name, category, price, mrp, discount, rating,
- *                  reviewCount, image, isNew, isSale, isHot }
- * onAddToCart(product), onWishlist(product)
- */
-export function GridCard({ product, onAddToCart, onWishlist, isWishlisted }) {
-  const discount =
-    product.discount ||
-    (product.mrp && product.price
-      ? Math.round(((product.mrp - product.price) / product.mrp) * 100)
-      : null);
-
-  const stars = Math.round(product.rating || 0);
-  const starStr = "★".repeat(stars) + "☆".repeat(5 - stars);
-
+/* Preserved helper exports for compatibility */
+export function GridCard({ product, onAddToCart }) {
   return (
-    <div className="rb-card">
-      <div className="rb-card-img-wrap">
-        {product.image ? (
-          <img
-            className="rb-card-img"
-            src={product.image}
-            alt={product.name}
-            loading="lazy"
-          />
-        ) : (
-          <div
-            style={{
-              width: "100%",
-              height: "100%",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              fontSize: "36px",
-              color: "#FDBA74",
-            }}>
-            🛒
-          </div>
-        )}
-
-        {/* Badges */}
-        <div className="rb-card-badge-wrap">
-          {product.isSale && (
-            <span className="rb-card-badge rb-card-badge--sale">SALE</span>
-          )}
-          {product.isNew && (
-            <span className="rb-card-badge rb-card-badge--new">NEW</span>
-          )}
-          {product.isHot && (
-            <span className="rb-card-badge rb-card-badge--hot">🔥 HOT</span>
-          )}
-        </div>
-
-        {/* Wishlist */}
-        {onWishlist && (
-          <button
-            className={`rb-card-wishlist${isWishlisted ? " active" : ""}`}
-            onClick={(e) => {
-              e.stopPropagation();
-              onWishlist(product);
-            }}
-            aria-label="Add to wishlist">
-            {isWishlisted ? "♥" : "♡"}
-          </button>
-        )}
-      </div>
-
-      <div className="rb-card-body">
-        {product.category && (
-          <div className="rb-card-category">{product.category}</div>
-        )}
-        <div className="rb-card-name">{product.name}</div>
-
-        {product.rating > 0 && (
-          <div className="rb-card-rating">
-            <span className="rb-card-stars">{starStr}</span>
-            {product.reviewCount > 0 && (
-              <span className="rb-card-rating-count">
-                ({product.reviewCount})
-              </span>
-            )}
-          </div>
-        )}
-
-        <div className="rb-card-price-row">
-          <span className="rb-card-price">₹{product.price}</span>
-          {product.mrp && product.mrp > product.price && (
-            <span className="rb-card-mrp">₹{product.mrp}</span>
-          )}
-          {discount > 0 && (
-            <span className="rb-card-discount">{discount}% off</span>
-          )}
-        </div>
-      </div>
-
-      <div className="rb-card-footer">
-        <button
-          className="rb-card-add-btn"
-          onClick={() => onAddToCart && onAddToCart(product)}>
-          <FontAwesomeIcon icon={faBagShopping} />
-          Add to Cart
-        </button>
-      </div>
-    </div>
+    <button
+      type="button"
+      onClick={() => onAddToCart && onAddToCart(product)}
+      className="rbl-compat-card"
+    >
+      <ShoppingBag size={14} />
+      <span>{product?.name}</span>
+    </button>
   );
 }
 
-/**
- * ListCard — use in list view
- * Same props as GridCard
- */
-export function ListCard({ product, onAddToCart, onWishlist, isWishlisted }) {
-  const discount =
-    product.discount ||
-    (product.mrp && product.price
-      ? Math.round(((product.mrp - product.price) / product.mrp) * 100)
-      : null);
-
-  const stars = Math.round(product.rating || 0);
-  const starStr = "★".repeat(stars) + "☆".repeat(5 - stars);
-
+export function ListCard({ product, onAddToCart }) {
   return (
-    <div className="rb-list-card">
-      <div className="rb-list-card-img-wrap">
-        {product.image ? (
-          <img
-            className="rb-list-card-img"
-            src={product.image}
-            alt={product.name}
-            loading="lazy"
-          />
-        ) : (
-          <div
-            style={{
-              width: "100%",
-              height: "100%",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              fontSize: "28px",
-              color: "#FDBA74",
-            }}>
-            🛒
-          </div>
-        )}
-      </div>
-
-      <div className="rb-list-card-body">
-        <div>
-          {product.category && (
-            <div className="rb-card-category" style={{ marginBottom: 4 }}>
-              {product.category}
-            </div>
-          )}
-          <div className="rb-card-name">{product.name}</div>
-
-          {product.rating > 0 && (
-            <div className="rb-card-rating" style={{ marginTop: 4 }}>
-              <span className="rb-card-stars">{starStr}</span>
-              {product.reviewCount > 0 && (
-                <span className="rb-card-rating-count">
-                  ({product.reviewCount})
-                </span>
-              )}
-            </div>
-          )}
-        </div>
-
-        <div className="rb-list-card-actions">
-          <div className="rb-card-price-row" style={{ flex: 1 }}>
-            <span className="rb-card-price">₹{product.price}</span>
-            {product.mrp && product.mrp > product.price && (
-              <span className="rb-card-mrp">₹{product.mrp}</span>
-            )}
-            {discount > 0 && (
-              <span className="rb-card-discount">{discount}% off</span>
-            )}
-          </div>
-
-          <button
-            className="rb-list-card-add-btn"
-            onClick={() => onAddToCart && onAddToCart(product)}>
-            <FontAwesomeIcon icon={faBagShopping} />
-            Add
-          </button>
-
-          {onWishlist && (
-            <button
-              className={`rb-card-wishlist${isWishlisted ? " active" : ""}`}
-              style={{ position: "static", width: 34, height: 34 }}
-              onClick={() => onWishlist(product)}
-              aria-label="Wishlist">
-              {isWishlisted ? "♥" : "♡"}
-            </button>
-          )}
-        </div>
-      </div>
-    </div>
+    <button
+      type="button"
+      onClick={() => onAddToCart && onAddToCart(product)}
+      className="rbl-compat-card"
+    >
+      <ShoppingBag size={14} />
+      <span>{product?.name}</span>
+    </button>
   );
 }

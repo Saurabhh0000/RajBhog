@@ -1,12 +1,27 @@
-import "../styles/Navbar.css";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import {
-  faBars,
-  faUserCircle,
-  faRightFromBracket,
-} from "@fortawesome/free-solid-svg-icons";
+import { useEffect, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
-import { useNavigate } from "react-router-dom";
+import {
+  ArrowRight,
+  ChevronRight,
+  Home as HomeIcon,
+  LogIn,
+  LogOut,
+  Mail,
+  MapPin,
+  Menu,
+  PhoneCall,
+  Store,
+  UserCircle2,
+  X,
+} from "lucide-react";
+import "../styles/Navbar.css";
+
+const QUICK_CATEGORIES = [
+  { label: "Edible Oils & Ghee", slug: "edible-oils-ghee" },
+  { label: "Staples & Grains", slug: "staples-grains" },
+  { label: "Spices & Masalas", slug: "spices-masalas" },
+];
 
 export default function Navbar({
   expanded,
@@ -15,80 +30,279 @@ export default function Navbar({
   loadingProfile,
 }) {
   const role = localStorage.getItem("role");
-
   const navigate = useNavigate();
+  const location = useLocation();
+  const [scrolled, setScrolled] = useState(false);
+  const [menuOpenPath, setMenuOpenPath] = useState(null);
+  const mobileMenuOpen = menuOpenPath === location.pathname;
+
+  const setMobileMenuOpen = (open) => {
+    setMenuOpenPath(open ? location.pathname : null);
+  };
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 12);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  /* Close drawer on Escape */
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") setMenuOpenPath(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [mobileMenuOpen]);
 
   const logout = () => {
     localStorage.clear();
-    toast.success("Logged out successfully 👋");
+    toast.success("Logged out successfully");
     navigate("/login");
   };
 
   const handleBrandClick = () => {
+    setMobileMenuOpen(false);
     if (!role) return navigate("/");
     if (role === "ADMIN") return navigate("/admin/dashboard");
     if (role === "CUSTOMER") return navigate("/user/dashboard");
     navigate("/");
   };
 
+  const handleCategoriesClick = () => {
+    setMobileMenuOpen(false);
+    if (location.pathname === "/") {
+      document
+        .getElementById("categories")
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    } else {
+      navigate("/");
+      setTimeout(() => {
+        document
+          .getElementById("categories")
+          ?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 120);
+    }
+  };
+
+  const goTo = (path) => {
+    setMobileMenuOpen(false);
+    navigate(path);
+  };
+
+  const isHome = location.pathname === "/";
+  const isContact = location.pathname === "/contact";
+
   return (
-    <header className={`navbar ${role ? "with-sidebar" : "full"}`}>
-      {/* LEFT */}
-      <div className="navbar-left">
-        {/* LOGGED IN → MENU BUTTON */}
-        {role && (
-          <button
-            className="mobile-menu-btn"
-            onClick={() => setExpanded(true)}
-            aria-label="Open menu">
-            <FontAwesomeIcon icon={faBars} />
-          </button>
-        )}
+    <>
+      <header
+        className={`rb-navbar ${role ? "with-sidebar" : "full"} ${
+          scrolled ? "rb-navbar--scrolled" : ""
+        }`}
+      >
+        <div className="rb-navbar-inner">
+          {/* LEFT: Logged-in hamburger + Premium Logo & Company Name */}
+          <div className="rb-navbar-left">
+            {role && (
+              <button
+                type="button"
+                className="rb-mobile-menu-btn"
+                onClick={() => setExpanded(true)}
+                aria-label="Open menu"
+              >
+                <Menu size={20} />
+              </button>
+            )}
 
-        {/* LOGO (ALWAYS VISIBLE) */}
-        {!expanded && (
-          <div className="brand-container" onClick={handleBrandClick}>
-            <div className="brand">
-              <span className="raj">RAJ</span>
-              <span className="bhog">BHOG</span>
-            </div>
-            <p className="micro-text">जो भी खाए, दोस्त बन जाए</p>
+            {!expanded && (
+              <button
+                type="button"
+                className="rb-brand-btn"
+                onClick={handleBrandClick}
+                aria-label="RAJBHOG Home"
+              >
+                <span className="rb-brand-text">
+                  <span className="rb-brand-word">
+                    <span className="rb-word-raj">RAJ</span>
+                    <span className="rb-word-bhog">BHOG</span>
+                  </span>
+                  <span className="rb-brand-tagline">
+                    जो भी खाए, दोस्त बन जाए
+                  </span>
+                </span>
+              </button>
+            )}
           </div>
-        )}
-      </div>
 
-      {/* RIGHT */}
-      <div className="navbar-right">
-        {/* 🔓 GUEST NAVBAR */}
-        {!role && (
-          <div className="guest-actions">
-            <button className="nav-link" onClick={() => navigate("/")}>
-              Home
-            </button>
-            <button className="nav-link" onClick={() => navigate("/contact")}>
-              Contact Us
-            </button>
+          {/* CENTER — guest desktop nav */}
+          {!role && (
+            <nav className="rb-guest-nav" aria-label="Main navigation">
+              <button
+                type="button"
+                className={`rb-nav-link ${isHome ? "rb-nav-link--active" : ""}`}
+                onClick={() => goTo("/")}
+              >
+                Home
+              </button>
+              <button
+                type="button"
+                className="rb-nav-link"
+                onClick={handleCategoriesClick}
+              >
+                Categories
+              </button>
+              <button
+                type="button"
+                className={`rb-nav-link ${isContact ? "rb-nav-link--active" : ""}`}
+                onClick={() => goTo("/contact")}
+              >
+                Contact Us
+              </button>
+            </nav>
+          )}
 
-            <button className="login-btn" onClick={() => navigate("/login")}>
-              Login
-            </button>
+          {/* RIGHT */}
+          <div className="rb-navbar-right">
+            {!role && (
+              <div className="rb-guest-actions">
+                <button
+                  type="button"
+                  className="rb-login-btn"
+                  onClick={() => goTo("/login")}
+                >
+                  <LogIn size={14} />
+                  <span>Sign In</span>
+                </button>
+
+                <button
+                  type="button"
+                  className="rb-guest-toggle"
+                  onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                  aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
+                  aria-expanded={mobileMenuOpen}
+                >
+                  {mobileMenuOpen ? <X size={21} /> : <Menu size={21} />}
+                </button>
+              </div>
+            )}
+
+            {role && (
+              <>
+                <div className="rb-profile">
+                  <UserCircle2 size={19} className="rb-profile-icon" />
+                  <span>
+                    {loadingProfile ? "..." : profile?.fullName || role}
+                  </span>
+                </div>
+
+                <button
+                  type="button"
+                  className="rb-logout-btn"
+                  onClick={logout}
+                  aria-label="Logout"
+                  title="Logout"
+                >
+                  <LogOut size={18} />
+                </button>
+              </>
+            )}
           </div>
-        )}
+        </div>
+      </header>
 
-        {/* 🔐 LOGGED IN NAVBAR (UNCHANGED) */}
-        {role && (
-          <>
-            <div className="profile">
-              <FontAwesomeIcon icon={faUserCircle} />
-              <span>{loadingProfile ? "..." : profile?.fullName || role}</span>
+      {/* MOBILE GUEST DRAWER */}
+      {!role && (
+        <>
+          <div
+            className={`rb-drawer-backdrop ${
+              mobileMenuOpen ? "rb-drawer-backdrop--open" : ""
+            }`}
+            onClick={() => setMobileMenuOpen(false)}
+            aria-hidden="true"
+          />
+          <aside
+            className={`rb-drawer ${mobileMenuOpen ? "rb-drawer--open" : ""}`}
+            aria-label="Mobile navigation"
+            aria-hidden={!mobileMenuOpen}
+          >
+            <div className="rb-drawer-links">
+              <button
+                type="button"
+                className={`rb-drawer-link ${isHome ? "rb-drawer-link--active" : ""}`}
+                onClick={() => goTo("/")}
+              >
+                <span className="rb-drawer-link-left">
+                  <HomeIcon size={17} />
+                  <span>Home</span>
+                </span>
+                <ChevronRight size={16} />
+              </button>
+              <button
+                type="button"
+                className="rb-drawer-link"
+                onClick={handleCategoriesClick}
+              >
+                <span className="rb-drawer-link-left">
+                  <Store size={17} />
+                  <span>Shop All Categories</span>
+                </span>
+                <ChevronRight size={16} />
+              </button>
+              <button
+                type="button"
+                className={`rb-drawer-link ${
+                  isContact ? "rb-drawer-link--active" : ""
+                }`}
+                onClick={() => goTo("/contact")}
+              >
+                <span className="rb-drawer-link-left">
+                  <PhoneCall size={17} />
+                  <span>Contact Us</span>
+                </span>
+                <ChevronRight size={16} />
+              </button>
             </div>
 
-            <button className="logout-btn" onClick={logout} aria-label="Logout">
-              <FontAwesomeIcon icon={faRightFromBracket} />
-            </button>
-          </>
-        )}
-      </div>
-    </header>
+            <div className="rb-drawer-section">
+              <p className="rb-drawer-label">Popular Aisles</p>
+              <div className="rb-drawer-chips">
+                {QUICK_CATEGORIES.map((cat) => (
+                  <button
+                    key={cat.slug}
+                    type="button"
+                    className="rb-drawer-chip"
+                    onClick={() => goTo(`/products/${cat.slug}`)}
+                  >
+                    <span>{cat.label}</span>
+                    <ArrowRight size={13} />
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="rb-drawer-footer">
+              <button
+                type="button"
+                className="rb-drawer-cta"
+                onClick={() => goTo("/login")}
+              >
+                <LogIn size={16} />
+                <span>Sign In with OTP</span>
+              </button>
+              <div className="rb-drawer-meta">
+                <span>
+                  <MapPin size={12} /> Nokha, Sasaram, Bihar
+                </span>
+                <a href="mailto:rajbhogstore@gmail.com">
+                  <Mail size={12} /> rajbhogstore@gmail.com
+                </a>
+              </div>
+            </div>
+          </aside>
+        </>
+      )}
+    </>
   );
 }
