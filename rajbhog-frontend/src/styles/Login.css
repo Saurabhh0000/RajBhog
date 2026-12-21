@@ -867,17 +867,18 @@
   overflow: hidden;
   pointer-events: auto;
   display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 13px 14px 15px;
+  align-items: center;
+  gap: 11px;
+  padding: 12px 12px;
   border-radius: 16px;
-  background: rgba(255, 252, 247, 0.98);
-  border: 1px solid rgba(139, 30, 63, 0.14);
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid rgba(31, 14, 19, 0.08);
   box-shadow:
-    0 16px 38px rgba(31, 6, 15, 0.18),
-    0 3px 10px rgba(31, 6, 15, 0.06);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+    0 18px 42px -12px rgba(27, 4, 12, 0.22),
+    0 4px 12px -2px rgba(27, 4, 12, 0.07),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
   animation: rblToastIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -970,37 +971,8 @@
 }
 
 .rbl-toast-close:hover {
-  background: rgba(139, 30, 63, 0.08);
+  background: rgba(31, 14, 19, 0.06);
   color: #1f0e13;
-}
-
-.rbl-toast-progress {
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  height: 3px;
-  width: 100%;
-  transform-origin: left center;
-  animation-name: rblToastBar;
-  animation-timing-function: linear;
-  animation-fill-mode: forwards;
-}
-
-.rbl-toast--success .rbl-toast-progress {
-  background: linear-gradient(90deg, #15803d, #22c55e);
-}
-
-.rbl-toast--error .rbl-toast-progress {
-  background: linear-gradient(90deg, #9f1239, #e11d48);
-}
-
-.rbl-toast--info .rbl-toast-progress {
-  background: linear-gradient(90deg, #b87b0e, #f4c430);
-}
-
-@keyframes rblToastBar {
-  from { transform: scaleX(1); }
-  to { transform: scaleX(0); }
 }
 
 /* Compatibility button */
@@ -1157,7 +1129,6 @@
 @media (prefers-reduced-motion: reduce) {
   .rbl-card,
   .rbl-toast,
-  .rbl-toast-progress,
   .rbl-otp-row.is-error {
     animation-duration: 0.01ms !important;
   }

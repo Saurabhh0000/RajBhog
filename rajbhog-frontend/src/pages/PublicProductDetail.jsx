@@ -5,7 +5,6 @@ import toast from "react-hot-toast";
 import {
   ArrowLeft,
   ArrowRight,
-  Check,
   ChevronDown,
   CreditCard,
   FileText,
@@ -17,10 +16,10 @@ import {
   Plus,
   Share2,
   ShieldCheck,
-  ShoppingCart,
-  Sparkles,
+  ShoppingBag,
   Star,
   Truck,
+  Wallet,
   X,
 } from "lucide-react";
 import {
@@ -35,13 +34,13 @@ import "../styles/PublicProductDetail.css";
 
 function StarRow({ rating, size = 14 }) {
   return (
-    <span className="rbpd-stars" aria-label={`${rating} out of 5 stars`}>
+    <span className="pdp-stars" aria-label={`${rating} out of 5 stars`}>
       {[1, 2, 3, 4, 5].map((i) => (
         <Star
           key={i}
           size={size}
-          fill={i <= Math.round(rating) ? "#d99a18" : "none"}
-          color={i <= Math.round(rating) ? "#d99a18" : "#d8c5b4"}
+          fill={i <= Math.round(rating) ? "#c88f19" : "none"}
+          color={i <= Math.round(rating) ? "#c88f19" : "#d9c8b6"}
           strokeWidth={1.6}
         />
       ))}
@@ -134,7 +133,7 @@ export default function PublicProductDetail() {
     };
   }, [slug]);
 
-  /* Fetch sibling related products from same category */
+  /* Fetch related products from same category */
   const categorySlug = product?.categorySlug;
   const currentProductId = product?.id;
   useEffect(() => {
@@ -145,10 +144,11 @@ export default function PublicProductDetail() {
       .then((res) => {
         if (!active) return;
         const items = Array.isArray(res?.data) ? res.data : [];
-        const siblings = items
-          .filter((item) => item.id !== currentProductId && item.slug !== slug)
-          .slice(0, 4);
-        setRelated(siblings);
+        setRelated(
+          items
+            .filter((item) => item.id !== currentProductId && item.slug !== slug)
+            .slice(0, 4)
+        );
       })
       .catch(() => {
         if (active) setRelated([]);
@@ -215,7 +215,7 @@ export default function PublicProductDetail() {
         await navigator.share(shareData);
         return;
       } catch {
-        /* User cancelled share sheet */
+        /* user cancelled */
       }
     }
     try {
@@ -312,385 +312,336 @@ export default function PublicProductDetail() {
       : []),
     {
       id: "quality",
-      title: "Quality & Freshness Promise",
+      title: "Purity & Quality Standards",
       content:
-        "Every item on RAJBHOG is sourced with careful checks for purity, authenticity, and freshness before it is packed at our local store in Nokha, Sasaram.",
+        "Every item at RAJBHOG is verified for freshness and authenticity before packing at our local store in Nokha, Sasaram — no compromises on everyday essentials your family uses.",
     },
     {
       id: "delivery",
-      title: "Delivery & Payment Details",
+      title: "Delivery, Payments & Invoice",
       content:
-        "Local doorstep delivery across Nokha, Sasaram & nearby Rohtas areas. Pay securely with Razorpay (UPI, Cards, Net Banking) or Cash on Delivery. An instant PDF invoice is emailed on every order.",
+        "Local doorstep delivery across Nokha, Sasaram & nearby Rohtas areas. Pay securely with Razorpay (UPI, Google Pay, PhonePe, Cards, Net Banking) or Cash on Delivery. A detailed PDF invoice is emailed automatically with every order.",
     },
   ];
 
-  const toggleAccordion = (id) =>
-    setOpenAccordion((prev) => (prev === id ? null : id));
+  const scrollToReviews = () => {
+    document
+      .getElementById("pdp-reviews")
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
   return (
-    <div className="rbpd-root">
+    <div className="pdp-root">
       <Navbar />
 
-      <main className="rbpd-page">
-        <span className="rbpd-watermark" aria-hidden="true">
-          RAJBHOG
-        </span>
-
-        <div className="rbpd-container">
-          {loading ? (
-            <div className="rbpd-skel-grid" aria-label="Loading product">
-              <div className="rbpd-skel-img" />
-              <div className="rbpd-skel-info">
-                <div className="rbpd-skel-line rbpd-skel-line--sm" />
-                <div className="rbpd-skel-line rbpd-skel-line--xl" />
-                <div className="rbpd-skel-line rbpd-skel-line--md" />
-                <div className="rbpd-skel-line rbpd-skel-line--box" />
-                <div className="rbpd-skel-line rbpd-skel-line--btn" />
-              </div>
+      <main className="pdp-page">
+        {loading ? (
+          <div className="pdp-skel-hero" aria-label="Loading product">
+            <div className="pdp-skel-media" />
+            <div className="pdp-skel-panel">
+              <div className="pdp-skel-line pdp-skel-sm" />
+              <div className="pdp-skel-line pdp-skel-xl" />
+              <div className="pdp-skel-line pdp-skel-md" />
+              <div className="pdp-skel-line pdp-skel-lg" />
+              <div className="pdp-skel-line pdp-skel-btn" />
             </div>
-          ) : !product ? (
-            <div className="rbpd-not-found">
-              <div className="rbpd-not-found-icon">
-                <Package size={36} />
-              </div>
-              <h1>Product not found</h1>
-              <p>
-                This item may be out of catalog or the link might have changed.
-              </p>
-              <Link to="/" className="rbpd-btn-primary">
-                <span>Explore Store</span>
-                <ArrowRight size={15} />
-              </Link>
-            </div>
-          ) : (
-            <>
-              {/* Top navigation bar */}
-              <div className="rbpd-topbar">
+          </div>
+        ) : !product ? (
+          <div className="pdp-not-found">
+            <span className="pdp-nf-icon">
+              <Package size={36} />
+            </span>
+            <h1>Product not found</h1>
+            <p>
+              This item may be out of catalog or the link may have changed.
+            </p>
+            <Link to="/" className="pdp-cta-btn pdp-cta-btn--inline">
+              <span>Explore Store</span>
+              <ArrowRight size={15} />
+            </Link>
+          </div>
+        ) : (
+          <>
+            {/* ══════════ TWO-TONE EDITORIAL SPLIT HERO ══════════ */}
+            <section className="pdp-hero">
+              {/* LEFT: Warm Sandalwood Gallery Stage */}
+              <div className="pdp-gallery">
+                {/* Mobile floating controls over image */}
                 <button
                   type="button"
-                  className="rbpd-back-btn"
+                  className="pdp-float-btn pdp-float-btn--left"
                   onClick={() => navigate(-1)}
+                  aria-label="Go back"
                 >
-                  <ArrowLeft size={15} />
-                  <span>Back</span>
+                  <ArrowLeft size={18} />
                 </button>
-
-                <nav className="rbpd-breadcrumb" aria-label="Breadcrumb">
-                  <Link to="/">Home</Link>
-                  <span aria-hidden="true">›</span>
-                  {product.categorySlug ? (
-                    <Link to={`/products/${product.categorySlug}`}>
-                      {product.categoryName || "Category"}
-                    </Link>
-                  ) : (
-                    <span>Products</span>
-                  )}
-                  <span aria-hidden="true">›</span>
-                  <span className="rbpd-crumb-cur">{product.name}</span>
-                </nav>
-
                 <button
                   type="button"
-                  className="rbpd-share-btn"
+                  className="pdp-float-btn pdp-float-btn--right"
                   onClick={handleShare}
                   aria-label="Share product"
-                  title="Share product"
                 >
-                  <Share2 size={15} />
-                  <span className="rbpd-share-label">Share</span>
+                  <Share2 size={17} />
                 </button>
-              </div>
 
-              {/* Main 2-column showcase */}
-              <div className="rbpd-main">
-                {/* ── LEFT: Editorial Product Stage ── */}
-                <div className="rbpd-media-col">
-                  <div className="rbpd-img-stage">
-                    <div className="rbpd-img-frame">
-                      {product.imageUrl ? (
-                        <img
-                          src={product.imageUrl}
-                          alt={product.name}
-                          className="rbpd-img"
-                          onClick={() => setZoomOpen(true)}
-                        />
-                      ) : (
-                        <div className="rbpd-no-img">
-                          <Package size={56} />
-                          <span>No image available</span>
-                        </div>
-                      )}
-
-                      <span className="rbpd-brand-pill">RAJBHOG</span>
-
-                      {discountPct > 0 && (
-                        <span className="rbpd-save-badge">
-                          Save {discountPct}%
-                        </span>
-                      )}
-
-                      {product.imageUrl && (
-                        <button
-                          type="button"
-                          className="rbpd-zoom-btn"
-                          onClick={() => setZoomOpen(true)}
-                          aria-label="Zoom product image"
-                        >
-                          <Maximize2 size={15} />
-                        </button>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Desktop assurances */}
-                  <div className="rbpd-assurances">
-                    <div className="rbpd-assurance">
-                      <span className="rbpd-assurance-icon">
-                        <ShieldCheck size={16} />
-                      </span>
-                      <div>
-                        <strong>Quality Verified</strong>
-                        <span>Checked before dispatch</span>
-                      </div>
-                    </div>
-                    <div className="rbpd-assurance">
-                      <span className="rbpd-assurance-icon">
-                        <Truck size={16} />
-                      </span>
-                      <div>
-                        <strong>Local Delivery</strong>
-                        <span>Nokha &amp; nearby Rohtas</span>
-                      </div>
-                    </div>
-                    <div className="rbpd-assurance">
-                      <span className="rbpd-assurance-icon">
-                        <CreditCard size={16} />
-                      </span>
-                      <div>
-                        <strong>Razorpay &amp; COD</strong>
-                        <span>UPI, cards &amp; cash</span>
-                      </div>
-                    </div>
-                    <div className="rbpd-assurance">
-                      <span className="rbpd-assurance-icon">
-                        <FileText size={16} />
-                      </span>
-                      <div>
-                        <strong>PDF Invoice</strong>
-                        <span>Emailed on every order</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* ── RIGHT: High-Converting Buy Box ── */}
-                <div className="rbpd-info-col">
-                  <div className="rbpd-card rbpd-buy-card">
-                    <div className="rbpd-badge-row">
-                      <span className="rbpd-eyebrow">
-                        <Sparkles size={11} />
-                        <span>{product.categoryName || "RAJBHOG Collection"}</span>
-                      </span>
-
-                      <span className={`rbpd-stock-pill is-${stockState}`}>
-                        <span className="rbpd-stock-dot" aria-hidden="true" />
-                        {stockState === "out"
-                          ? "Out of Stock"
-                          : stockState === "low"
-                          ? `Only ${selectedVariant.stock} left`
-                          : "In Stock"}
-                      </span>
-                    </div>
-
-                    <h1 className="rbpd-title">{product.name}</h1>
-
-                    {reviews.length > 0 && (
-                      <div className="rbpd-inline-rating">
-                        <StarRow rating={Number(avgRating)} size={14} />
-                        <strong>{avgRating}</strong>
-                        <span>
-                          ({reviews.length}{" "}
-                          {reviews.length === 1 ? "review" : "reviews"})
-                        </span>
+                <div className="pdp-gallery-inner">
+                  <div className="pdp-photo-wrap">
+                    {product.imageUrl ? (
+                      <img
+                        src={product.imageUrl}
+                        alt={product.name}
+                        className="pdp-photo"
+                        onClick={() => setZoomOpen(true)}
+                      />
+                    ) : (
+                      <div className="pdp-no-photo">
+                        <Package size={56} />
+                        <span>No image available</span>
                       </div>
                     )}
 
-                    <p className="rbpd-sub">
-                      Pure, authentic everyday essential packed with care for
-                      Indian households.
-                    </p>
-
-                    {/* Price panel */}
-                    {selectedVariant && (
-                      <div className="rbpd-price-panel">
-                        <div className="rbpd-price-row">
-                          <span className="rbpd-price">
-                            ₹{formatCurrency(selectedVariant.price)}
-                          </span>
-                          {hasDiscount && (
-                            <span className="rbpd-mrp">
-                              ₹{formatCurrency(product.originalPrice)}
-                            </span>
-                          )}
-                          {discountPct > 0 && (
-                            <span className="rbpd-discount-chip">
-                              {discountPct}% OFF
-                            </span>
-                          )}
-                        </div>
-                        <p className="rbpd-tax-note">
-                          {hasDiscount
-                            ? `You save ₹${formatCurrency(savings)} · Inclusive of all taxes`
-                            : "Inclusive of all taxes · Fair kirana pricing"}
-                        </p>
-                      </div>
+                    {discountPct > 0 && (
+                      <span className="pdp-ribbon">{discountPct}% OFF</span>
                     )}
 
-                    {/* Variant Selector */}
-                    {variants.length > 0 && (
-                      <div className="rbpd-section">
-                        <div className="rbpd-section-head">
-                          <span>Select Pack Size</span>
-                          {selectedVariant && (
-                            <strong>{selectedVariant.unit}</strong>
-                          )}
-                        </div>
-                        <div className="rbpd-variants">
-                          {variants.map((v) => {
-                            const isOut = v.stock === 0;
-                            const isLow = v.stock > 0 && v.stock <= 5;
-                            const active = selectedVariant?.id === v.id;
-                            return (
-                              <button
-                                key={v.id}
-                                type="button"
-                                disabled={isOut}
-                                className={`rbpd-variant ${
-                                  active ? "is-selected" : ""
-                                } ${isOut ? "is-out" : ""}`}
-                                onClick={() => handleSelectVariant(v)}
-                              >
-                                {active && (
-                                  <span className="rbpd-v-check" aria-hidden="true">
-                                    <Check size={11} />
-                                  </span>
-                                )}
-                                <span className="rbpd-v-unit">{v.unit}</span>
-                                <span className="rbpd-v-price">
-                                  ₹{formatCurrency(v.price)}
-                                </span>
-                                <span
-                                  className={`rbpd-v-stock ${
-                                    isOut
-                                      ? "is-out"
-                                      : isLow
-                                      ? "is-low"
-                                      : "is-in"
-                                  }`}
-                                >
-                                  {isOut
-                                    ? "Out of stock"
-                                    : isLow
-                                    ? `${v.stock} left`
-                                    : "Available"}
-                                </span>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Quantity + Subtotal */}
-                    {selectedVariant && selectedVariant.stock > 0 && (
-                      <div className="rbpd-qty-box">
-                        <div className="rbpd-stepper-wrap">
-                          <span className="rbpd-qty-label">Quantity</span>
-                          <div className="rbpd-stepper">
-                            <button
-                              type="button"
-                              disabled={quantity <= 1}
-                              onClick={() => handleQuantityChange(quantity - 1)}
-                              aria-label="Decrease quantity"
-                            >
-                              <Minus size={15} />
-                            </button>
-                            <span>{quantity}</span>
-                            <button
-                              type="button"
-                              disabled={quantity >= selectedVariant.stock}
-                              onClick={() => handleQuantityChange(quantity + 1)}
-                              aria-label="Increase quantity"
-                            >
-                              <Plus size={15} />
-                            </button>
-                          </div>
-                        </div>
-
-                        <div className="rbpd-subtotal">
-                          <span>Subtotal</span>
-                          <strong>₹{formatCurrency(subtotal)}</strong>
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Primary CTA Actions */}
-                    <div className="rbpd-actions">
-                      {selectedVariant?.stock === 0 ? (
-                        <div className="rbpd-out-banner">
-                          This pack size is currently out of stock
-                        </div>
-                      ) : (
-                        <button
-                          type="button"
-                          className="rbpd-btn-primary"
-                          disabled={!selectedVariant || adding}
-                          onClick={handleAddToCart}
-                        >
-                          <ShoppingCart size={17} />
-                          <span>
-                            {adding ? "Adding…" : "Add to Cart"}
-                          </span>
-                        </button>
-                      )}
+                    {product.imageUrl && (
                       <button
                         type="button"
-                        className="rbpd-btn-outline"
-                        onClick={() => navigate("/user/cart")}
+                        className="pdp-zoom-pill"
+                        onClick={() => setZoomOpen(true)}
+                        aria-label="Inspect product image"
                       >
-                        <span>View Cart</span>
-                        <ArrowRight size={15} />
+                        <Maximize2 size={14} />
+                        <span>Zoom</span>
                       </button>
-                    </div>
-
-                    <div className="rbpd-pure-note">
-                      <Leaf size={13} />
-                      <span>
-                        100% pure &amp; verified stock · OTP-protected checkout
-                      </span>
-                    </div>
+                    )}
                   </div>
 
-                  {/* Modern Details Accordions */}
-                  <div className="rbpd-accordions">
+                  {/* Minimal hairline feature strip under photo */}
+                  <div className="pdp-gallery-foot">
+                    <span>
+                      <ShieldCheck size={14} /> Quality Checked
+                    </span>
+                    <span className="pdp-gf-sep" aria-hidden="true">·</span>
+                    <span>
+                      <Leaf size={14} /> 100% Pure
+                    </span>
+                    <span className="pdp-gf-sep" aria-hidden="true">·</span>
+                    <span>
+                      <Truck size={14} /> Local Delivery
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* RIGHT: Clean Open Editorial Buy Column */}
+              <div className="pdp-buy">
+                <div className="pdp-buy-inner">
+                  {/* Desktop breadcrumb */}
+                  <nav className="pdp-crumb" aria-label="Breadcrumb">
+                    <Link to="/">Home</Link>
+                    <span aria-hidden="true">/</span>
+                    {product.categorySlug ? (
+                      <Link to={`/products/${product.categorySlug}`}>
+                        {product.categoryName || "Category"}
+                      </Link>
+                    ) : (
+                      <span>Products</span>
+                    )}
+                    <span aria-hidden="true">/</span>
+                    <span className="pdp-crumb-now">{product.name}</span>
+                  </nav>
+
+                  {/* Category + Stock status */}
+                  <div className="pdp-meta-row">
+                    <span className="pdp-cat-label">
+                      {product.categoryName || "RAJBHOG Collection"}
+                    </span>
+                    <span className={`pdp-stock is-${stockState}`}>
+                      <span className="pdp-stock-dot" aria-hidden="true" />
+                      {stockState === "out"
+                        ? "Out of stock"
+                        : stockState === "low"
+                        ? `Only ${selectedVariant.stock} left`
+                        : "In stock"}
+                    </span>
+                  </div>
+
+                  {/* Editorial headline */}
+                  <h1 className="pdp-title">{product.name}</h1>
+                  <p className="pdp-origin">
+                    Curated by <em>RAJBHOG</em> · Nokha, Bihar
+                  </p>
+
+                  {/* Inline rating link */}
+                  {reviews.length > 0 && (
+                    <button
+                      type="button"
+                      className="pdp-rating-link"
+                      onClick={scrollToReviews}
+                    >
+                      <StarRow rating={Number(avgRating)} size={14} />
+                      <strong>{avgRating}</strong>
+                      <span>
+                        ({reviews.length}{" "}
+                        {reviews.length === 1 ? "review" : "reviews"})
+                      </span>
+                    </button>
+                  )}
+
+                  {/* Clean price row */}
+                  {selectedVariant && (
+                    <div className="pdp-price-wrap">
+                      <div className="pdp-price-line">
+                        <span className="pdp-price">
+                          ₹{formatCurrency(selectedVariant.price)}
+                        </span>
+                        {hasDiscount && (
+                          <span className="pdp-mrp">
+                            ₹{formatCurrency(product.originalPrice)}
+                          </span>
+                        )}
+                        {discountPct > 0 && (
+                          <span className="pdp-save-tag">
+                            Save ₹{formatCurrency(savings)}
+                          </span>
+                        )}
+                      </div>
+                      <p className="pdp-tax">
+                        Inclusive of all taxes · Fair kirana pricing
+                      </p>
+                    </div>
+                  )}
+
+                  <hr className="pdp-rule" />
+
+                  {/* Variant selection */}
+                  {variants.length > 0 && (
+                    <div className="pdp-block">
+                      <div className="pdp-block-head">
+                        <span>Pack Size</span>
+                        {selectedVariant && (
+                          <strong>{selectedVariant.unit}</strong>
+                        )}
+                      </div>
+                      <div className="pdp-size-grid">
+                        {variants.map((v) => {
+                          const isOut = v.stock === 0;
+                          const isActive = selectedVariant?.id === v.id;
+                          return (
+                            <button
+                              key={v.id}
+                              type="button"
+                              disabled={isOut}
+                              className={`pdp-size ${
+                                isActive ? "is-active" : ""
+                              } ${isOut ? "is-out" : ""}`}
+                              onClick={() => handleSelectVariant(v)}
+                            >
+                              <span className="pdp-size-unit">{v.unit}</span>
+                              <span className="pdp-size-price">
+                                {isOut
+                                  ? "Sold out"
+                                  : `₹${formatCurrency(v.price)}`}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Inline Stepper + Smart Subtotal CTA */}
+                  <div className="pdp-action-row">
+                    {selectedVariant && selectedVariant.stock > 0 && (
+                      <div className="pdp-stepper" aria-label="Quantity">
+                        <button
+                          type="button"
+                          disabled={quantity <= 1}
+                          onClick={() => handleQuantityChange(quantity - 1)}
+                          aria-label="Decrease quantity"
+                        >
+                          <Minus size={15} />
+                        </button>
+                        <span>{quantity}</span>
+                        <button
+                          type="button"
+                          disabled={quantity >= selectedVariant.stock}
+                          onClick={() => handleQuantityChange(quantity + 1)}
+                          aria-label="Increase quantity"
+                        >
+                          <Plus size={15} />
+                        </button>
+                      </div>
+                    )}
+
+                    {selectedVariant?.stock === 0 ? (
+                      <div className="pdp-soldout">
+                        Currently out of stock
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        className="pdp-cta-btn"
+                        disabled={!selectedVariant || adding}
+                        onClick={handleAddToCart}
+                      >
+                        <ShoppingBag size={17} />
+                        <span>
+                          {adding
+                            ? "Adding…"
+                            : selectedVariant
+                            ? `Add to Cart · ₹${formatCurrency(subtotal)}`
+                            : "Add to Cart"}
+                        </span>
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Secondary utility links */}
+                  <div className="pdp-sub-actions">
+                    <button
+                      type="button"
+                      className="pdp-text-link"
+                      onClick={() => navigate("/user/cart")}
+                    >
+                      <span>View Cart</span>
+                      <ArrowRight size={13} />
+                    </button>
+                    <button
+                      type="button"
+                      className="pdp-text-link pdp-share-desktop"
+                      onClick={handleShare}
+                    >
+                      <Share2 size={13} />
+                      <span>Share product</span>
+                    </button>
+                  </div>
+
+                  {/* Flush hairline accordions */}
+                  <div className="pdp-accordions">
                     {accordionItems.map((item) => {
                       const isOpen = openAccordion === item.id;
                       return (
                         <div
                           key={item.id}
-                          className={`rbpd-acc-item ${isOpen ? "is-open" : ""}`}
+                          className={`pdp-acc ${isOpen ? "is-open" : ""}`}
                         >
                           <button
                             type="button"
-                            className="rbpd-acc-trigger"
-                            onClick={() => toggleAccordion(item.id)}
+                            className="pdp-acc-btn"
+                            onClick={() =>
+                              setOpenAccordion((prev) =>
+                                prev === item.id ? null : item.id
+                              )
+                            }
                             aria-expanded={isOpen}
                           >
                             <span>{item.title}</span>
-                            <ChevronDown size={16} className="rbpd-acc-icon" />
+                            <ChevronDown size={16} className="pdp-acc-chev" />
                           </button>
-                          <div className="rbpd-acc-panel" aria-hidden={!isOpen}>
-                            <div className="rbpd-acc-inner">
+                          <div className="pdp-acc-panel" aria-hidden={!isOpen}>
+                            <div className="pdp-acc-body">
                               <p>{item.content}</p>
                             </div>
                           </div>
@@ -700,96 +651,113 @@ export default function PublicProductDetail() {
                   </div>
                 </div>
               </div>
+            </section>
 
-              {/* ── CUSTOMER REVIEWS ── */}
-              <section className="rbpd-reviews" aria-label="Customer reviews">
-                <div className="rbpd-reviews-head">
-                  <div>
-                    <span className="rbpd-reviews-eyebrow">
-                      <Star size={12} fill="#d99a18" color="#d99a18" />
-                      <span>Verified Feedback</span>
-                    </span>
-                    <h2>Customer Reviews</h2>
-                  </div>
+            {/* ══════════ DARK ROYAL PROMISE BAND ══════════ */}
+            <section className="pdp-promise" aria-label="Order assurances">
+              <div className="pdp-container pdp-promise-inner">
+                <p className="pdp-promise-quote">
+                  “Packed fresh at our local store in Nokha —{" "}
+                  <em>pure essentials, honest rates, zero compromises.</em>”
+                </p>
+                <div className="pdp-promise-items">
+                  <span>
+                    <CreditCard size={15} /> Razorpay UPI &amp; Cards
+                  </span>
+                  <span className="pdp-diamond" aria-hidden="true">◆</span>
+                  <span>
+                    <Wallet size={15} /> Cash on Delivery
+                  </span>
+                  <span className="pdp-diamond" aria-hidden="true">◆</span>
+                  <span>
+                    <FileText size={15} /> Instant PDF Invoice
+                  </span>
+                </div>
+              </div>
+            </section>
+
+            {/* ══════════ EDITORIAL REVIEWS SPREAD ══════════ */}
+            <section id="pdp-reviews" className="pdp-reviews-sec">
+              <div className="pdp-container">
+                <div className="pdp-sec-head">
+                  <span className="pdp-sec-eyebrow">Customer Voices</span>
+                  <h2>Reviews &amp; Ratings</h2>
                 </div>
 
                 {reviewsLoading ? (
-                  <p className="rbpd-reviews-muted">Loading reviews…</p>
+                  <p className="pdp-muted">Loading reviews…</p>
                 ) : reviews.length === 0 ? (
-                  <div className="rbpd-reviews-empty">
-                    <span className="rbpd-reviews-empty-icon">
+                  <div className="pdp-rev-empty">
+                    <span className="pdp-rev-empty-ico">
                       <MessageSquare size={22} />
                     </span>
-                    <h3>No reviews yet</h3>
-                    <p>
-                      Be the first customer to review this pack size after your
-                      order is delivered.
-                    </p>
+                    <div>
+                      <h3>No reviews yet for this pack size</h3>
+                      <p>
+                        Be the first to share your thoughts once your order
+                        arrives.
+                      </p>
+                    </div>
                   </div>
                 ) : (
-                  <div className="rbpd-reviews-layout">
-                    {/* Summary + bar breakdown */}
-                    <div className="rbpd-reviews-summary">
-                      <div className="rbpd-summary-score">
-                        <strong>{avgRating}</strong>
-                        <StarRow rating={Number(avgRating)} size={15} />
-                        <span>
-                          Based on {reviews.length}{" "}
-                          {reviews.length === 1 ? "review" : "reviews"}
-                        </span>
-                      </div>
+                  <div className="pdp-rev-grid">
+                    <div className="pdp-rev-summary">
+                      <div className="pdp-rev-big">{avgRating}</div>
+                      <StarRow rating={Number(avgRating)} size={16} />
+                      <p className="pdp-rev-total">
+                        From {reviews.length}{" "}
+                        {reviews.length === 1 ? "review" : "reviews"}
+                      </p>
 
-                      <div className="rbpd-breakdown">
+                      <div className="pdp-bars">
                         {ratingBreakdown.map((row) => (
-                          <div key={row.star} className="rbpd-bar-row">
-                            <span className="rbpd-bar-label">{row.star}★</span>
-                            <div className="rbpd-bar-track">
+                          <div key={row.star} className="pdp-bar">
+                            <span>{row.star}★</span>
+                            <div className="pdp-bar-track">
                               <div
-                                className="rbpd-bar-fill"
+                                className="pdp-bar-fill"
                                 style={{ width: `${row.pct}%` }}
                               />
                             </div>
-                            <span className="rbpd-bar-count">{row.count}</span>
+                            <span className="pdp-bar-num">{row.count}</span>
                           </div>
                         ))}
                       </div>
                     </div>
 
-                    {/* Review cards */}
-                    <div className="rbpd-reviews-list">
+                    <div className="pdp-rev-list">
                       {reviews.map((r) => (
-                        <article key={r.id} className="rbpd-review">
-                          <div className="rbpd-review-top">
-                            <span className="rbpd-avatar">
+                        <article key={r.id} className="pdp-rev-row">
+                          <div className="pdp-rev-head">
+                            <span className="pdp-avatar">
                               {getInitials(r.userName)}
                             </span>
-                            <div className="rbpd-review-who">
+                            <div className="pdp-rev-author">
                               <strong>{r.userName || "Customer"}</strong>
                               <span>{formatDate(r.createdAt)}</span>
                             </div>
-                            <StarRow rating={r.rating} size={12} />
+                            <StarRow rating={r.rating} size={13} />
                           </div>
                           <p>
                             {r.comment
-                              ? `"${r.comment}"`
-                              : "Rated this product without a written comment."}
+                              ? `“${r.comment}”`
+                              : "Rated this product without a written note."}
                           </p>
                         </article>
                       ))}
                     </div>
                   </div>
                 )}
-              </section>
+              </div>
+            </section>
 
-              {/* ── RELATED PRODUCTS ── */}
-              {related.length > 0 && (
-                <section className="rbpd-related">
-                  <div className="rbpd-related-head">
+            {/* ══════════ RELATED PRODUCTS ══════════ */}
+            {related.length > 0 && (
+              <section className="pdp-related-sec">
+                <div className="pdp-container">
+                  <div className="pdp-related-head">
                     <div>
-                      <span className="rbpd-reviews-eyebrow">
-                        <Sparkles size={12} />
-                        <span>You may also like</span>
-                      </span>
+                      <span className="pdp-sec-eyebrow">Complete Your Kitchen</span>
                       <h2>
                         More in <em>{product.categoryName || "this aisle"}</em>
                       </h2>
@@ -797,7 +765,7 @@ export default function PublicProductDetail() {
                     {product.categorySlug && (
                       <Link
                         to={`/products/${product.categorySlug}`}
-                        className="rbpd-related-all"
+                        className="pdp-all-link"
                       >
                         <span>View all</span>
                         <ArrowRight size={14} />
@@ -805,15 +773,15 @@ export default function PublicProductDetail() {
                     )}
                   </div>
 
-                  <div className="rbpd-related-grid">
+                  <div className="pdp-rel-grid">
                     {related.map((item) => (
                       <button
                         key={item.id ?? item.slug}
                         type="button"
-                        className="rbpd-rel-card"
+                        className="pdp-rel-card"
                         onClick={() => navigate(`/product/${item.slug}`)}
                       >
-                        <div className="rbpd-rel-media">
+                        <div className="pdp-rel-img">
                           {item.imageUrl ? (
                             <img
                               src={item.imageUrl}
@@ -821,12 +789,12 @@ export default function PublicProductDetail() {
                               loading="lazy"
                             />
                           ) : (
-                            <div className="rbpd-rel-empty">
+                            <span className="pdp-rel-fallback">
                               <Package size={28} />
-                            </div>
+                            </span>
                           )}
                         </div>
-                        <div className="rbpd-rel-body">
+                        <div className="pdp-rel-meta">
                           <h3>{item.name}</h3>
                           <span>
                             View <ArrowRight size={12} />
@@ -835,42 +803,42 @@ export default function PublicProductDetail() {
                       </button>
                     ))}
                   </div>
-                </section>
-              )}
-            </>
-          )}
-        </div>
+                </div>
+              </section>
+            )}
+          </>
+        )}
       </main>
 
-      {/* Mobile Sticky Bottom Action Bar */}
+      {/* ══════════ MOBILE DARK ROYAL STICKY CART BAR ══════════ */}
       {!loading && product && selectedVariant && (
-        <div className="rbpd-sticky-bar">
-          <div className="rbpd-sticky-price">
-            <span className="rbpd-sticky-unit">{selectedVariant.unit}</span>
+        <div className="pdp-mobile-bar">
+          <div className="pdp-mb-info">
+            <span className="pdp-mb-unit">{selectedVariant.unit}</span>
             <strong>₹{formatCurrency(subtotal)}</strong>
           </div>
           {selectedVariant.stock === 0 ? (
-            <button type="button" className="rbpd-sticky-btn is-disabled" disabled>
+            <button type="button" className="pdp-mb-btn is-out" disabled>
               Out of Stock
             </button>
           ) : (
             <button
               type="button"
-              className="rbpd-sticky-btn"
+              className="pdp-mb-btn"
               disabled={adding}
               onClick={handleAddToCart}
             >
-              <ShoppingCart size={16} />
+              <ShoppingBag size={16} />
               <span>{adding ? "Adding…" : "Add to Cart"}</span>
             </button>
           )}
         </div>
       )}
 
-      {/* Fullscreen Image Lightbox */}
+      {/* ══════════ FULLSCREEN LIGHTBOX ══════════ */}
       {zoomOpen && product?.imageUrl && (
         <div
-          className="rbpd-lightbox"
+          className="pdp-lightbox"
           role="dialog"
           aria-modal="true"
           aria-label={product.name}
@@ -878,7 +846,7 @@ export default function PublicProductDetail() {
         >
           <button
             type="button"
-            className="rbpd-lightbox-close"
+            className="pdp-lb-close"
             onClick={() => setZoomOpen(false)}
             aria-label="Close image preview"
           >

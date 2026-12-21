@@ -19,3 +19,172 @@ body {
   font-family: Inter, system-ui, sans-serif;
   background-color: var(--light);
 }
+
+/* ============================================================
+   GLOBAL MODERN TOAST SYSTEM (react-hot-toast)
+   Clean frosted capsule — no side stripe, no bottom line
+   ============================================================ */
+.rbt-container {
+  top: 86px !important;
+  right: 20px !important;
+  left: 20px !important;
+  z-index: 999999 !important;
+  pointer-events: none;
+}
+
+.rbt-toast {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 240px;
+  max-width: 390px;
+  padding: 11px 12px 11px 12px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.96);
+  color: #1f0e13;
+  border: 1px solid rgba(31, 14, 19, 0.08);
+  box-shadow:
+    0 18px 42px -12px rgba(27, 4, 12, 0.22),
+    0 4px 12px -2px rgba(27, 4, 12, 0.07),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  font-family: "Manrope", system-ui, -apple-system, sans-serif;
+  transform-origin: top right;
+}
+
+.rbt-toast.is-enter {
+  animation: rbtEnter 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.rbt-toast.is-exit {
+  animation: rbtExit 0.22s ease forwards;
+}
+
+@keyframes rbtEnter {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes rbtExit {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.95);
+  }
+}
+
+.rbt-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.rbt-icon--success {
+  background: #ecfdf3;
+  color: #16a34a;
+}
+
+.rbt-icon--error {
+  background: #fff1f2;
+  color: #e11d48;
+}
+
+.rbt-icon--info {
+  background: #fef7e6;
+  color: #c18514;
+}
+
+.rbt-icon--loading {
+  background: #fef7e6;
+}
+
+.rbt-spinner {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  border: 2px solid rgba(193, 133, 20, 0.25);
+  border-top-color: #c18514;
+  animation: rbtSpin 0.7s linear infinite;
+}
+
+@keyframes rbtSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.rbt-message {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.42;
+  color: #1f0e13;
+  word-break: break-word;
+}
+
+.rbt-close {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: #8b767c;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+
+.rbt-close:hover {
+  background: rgba(31, 14, 19, 0.06);
+  color: #1f0e13;
+}
+
+@media (max-width: 640px) {
+  .rbt-container {
+    top: 72px !important;
+    left: 12px !important;
+    right: 12px !important;
+  }
+
+  .rbt-container > div {
+    justify-content: center !important;
+  }
+
+  .rbt-toast {
+    width: 100%;
+    max-width: 100%;
+    border-radius: 14px;
+    padding: 10px 11px;
+  }
+
+  .rbt-message {
+    font-size: 0.82rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rbt-toast.is-enter,
+  .rbt-toast.is-exit,
+  .rbt-spinner {
+    animation-duration: 0.01ms !important;
+  }
+}

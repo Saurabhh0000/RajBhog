@@ -94,11 +94,6 @@ function ToastItem({ toast: t, onRemove }) {
       >
         <X size={14} />
       </button>
-      <span
-        className="rbl-toast-progress"
-        style={{ animationDuration: `${TOAST_DURATION}ms` }}
-        aria-hidden="true"
-      />
     </div>
   );
 }
