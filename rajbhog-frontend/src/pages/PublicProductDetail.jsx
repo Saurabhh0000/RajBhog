@@ -366,7 +366,12 @@ export default function PublicProductDetail() {
             <section className="pdp-hero">
               {/* LEFT: Warm Sandalwood Gallery Stage */}
               <div className="pdp-gallery">
-                {/* Mobile floating controls over image */}
+                {/* Subtle editorial background watermark */}
+                <span className="pdp-gallery-mark" aria-hidden="true">
+                  RAJBHOG
+                </span>
+
+                {/* Desktop back link & Mobile floating controls */}
                 <button
                   type="button"
                   className="pdp-float-btn pdp-float-btn--left"
@@ -384,52 +389,89 @@ export default function PublicProductDetail() {
                   <Share2 size={17} />
                 </button>
 
-                <div className="pdp-gallery-inner">
-                  <div className="pdp-photo-wrap">
-                    {product.imageUrl ? (
-                      <img
-                        src={product.imageUrl}
-                        alt={product.name}
-                        className="pdp-photo"
-                        onClick={() => setZoomOpen(true)}
-                      />
-                    ) : (
-                      <div className="pdp-no-photo">
-                        <Package size={56} />
-                        <span>No image available</span>
-                      </div>
-                    )}
+                <button
+                  type="button"
+                  className="pdp-desk-back"
+                  onClick={() => navigate(-1)}
+                >
+                  <ArrowLeft size={15} />
+                  <span>Back</span>
+                </button>
 
-                    {discountPct > 0 && (
-                      <span className="pdp-ribbon">{discountPct}% OFF</span>
-                    )}
+                <div className="pdp-gallery-inner">
+                  <div className="pdp-pedestal">
+                    <div className="pdp-photo-meta">
+                      <span className="pdp-seal">
+                        {product.categoryName || "RAJBHOG"}
+                      </span>
+                      {discountPct > 0 && (
+                        <span className="pdp-ribbon">{discountPct}% OFF</span>
+                      )}
+                    </div>
+
+                    <div className="pdp-photo-wrap">
+                      {product.imageUrl ? (
+                        <img
+                          src={product.imageUrl}
+                          alt={product.name}
+                          className="pdp-photo"
+                          onClick={() => setZoomOpen(true)}
+                        />
+                      ) : (
+                        <div className="pdp-no-photo">
+                          <Package size={56} />
+                          <span>No image available</span>
+                        </div>
+                      )}
+                    </div>
 
                     {product.imageUrl && (
-                      <button
-                        type="button"
-                        className="pdp-zoom-pill"
-                        onClick={() => setZoomOpen(true)}
-                        aria-label="Inspect product image"
-                      >
-                        <Maximize2 size={14} />
-                        <span>Zoom</span>
-                      </button>
+                      <div className="pdp-photo-foot">
+                        <span className="pdp-photo-hint">
+                          Click image to view full size
+                        </span>
+                        <button
+                          type="button"
+                          className="pdp-zoom-pill"
+                          onClick={() => setZoomOpen(true)}
+                          aria-label="Inspect product image"
+                        >
+                          <Maximize2 size={13} />
+                          <span>Zoom</span>
+                        </button>
+                      </div>
                     )}
                   </div>
 
-                  {/* Minimal hairline feature strip under photo */}
+                  {/* Balanced 3-column assurance bar */}
                   <div className="pdp-gallery-foot">
-                    <span>
-                      <ShieldCheck size={14} /> Quality Checked
-                    </span>
-                    <span className="pdp-gf-sep" aria-hidden="true">·</span>
-                    <span>
-                      <Leaf size={14} /> 100% Pure
-                    </span>
-                    <span className="pdp-gf-sep" aria-hidden="true">·</span>
-                    <span>
-                      <Truck size={14} /> Local Delivery
-                    </span>
+                    <div className="pdp-gf-item">
+                      <span className="pdp-gf-ico" aria-hidden="true">
+                        <ShieldCheck size={15} />
+                      </span>
+                      <div>
+                        <strong>Quality Checked</strong>
+                        <span>Verified before pack</span>
+                      </div>
+                    </div>
+                    <div className="pdp-gf-item">
+                      <span className="pdp-gf-ico" aria-hidden="true">
+                        <Leaf size={15} />
+                      </span>
+                      <div>
+                        <strong>100% Pure</strong>
+                        <span>Authentic stock</span>
+                      </div>
+                    </div>
+                    <div className="pdp-gf-item">
+                      <span className="pdp-gf-ico" aria-hidden="true">
+                        <Truck size={15} />
+                      </span>
+                      <div>
+                        <strong>Local Delivery</strong>
+                        <span>Nokha &amp; nearby</span>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
