@@ -11,7 +11,7 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  margin-left: 72px; /* collapsed sidebar */
+  margin-left: 84px; /* collapsed sidebar with labels */
   margin-top: 74px;  /* matches desktop Navbar */
   transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }

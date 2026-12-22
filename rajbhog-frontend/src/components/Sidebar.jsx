@@ -22,40 +22,119 @@ import {
 import toast from "react-hot-toast";
 
 const ADMIN_ITEMS = [
-  { icon: faChartLine, label: "Dashboard", path: "/admin/dashboard" },
-  { icon: faLayerGroup, label: "Categories", path: "/admin/categories" },
-  { icon: faBox, label: "Products", path: "/admin/products" },
-  { icon: faShoppingCart, label: "Orders", path: "/admin/orders" },
-  { icon: faCreditCard, label: "Payments", path: "/admin/payments" },
-  { icon: faTicket, label: "Coupons", path: "/admin/coupons" },
-  { icon: faStar, label: "Reviews", path: "/admin/reviews" },
-  { icon: faEnvelope, label: "Contacts", path: "/admin/contacts" },
-  { icon: faGear, label: "Settings", path: "/admin/settings" },
-];
-
-const CUSTOMER_ITEMS = [
-  { icon: faHome, label: "Dashboard", path: "/user/dashboard" },
+  {
+    icon: faChartLine,
+    label: "Dashboard",
+    shortLabel: "Dashboard",
+    path: "/admin/dashboard",
+  },
   {
     icon: faLayerGroup,
     label: "Categories",
+    shortLabel: "Categories",
+    path: "/admin/categories",
+  },
+  {
+    icon: faBox,
+    label: "Products",
+    shortLabel: "Products",
+    path: "/admin/products",
+  },
+  {
+    icon: faShoppingCart,
+    label: "Orders",
+    shortLabel: "Orders",
+    path: "/admin/orders",
+  },
+  {
+    icon: faCreditCard,
+    label: "Payments",
+    shortLabel: "Payments",
+    path: "/admin/payments",
+  },
+  {
+    icon: faTicket,
+    label: "Coupons",
+    shortLabel: "Coupons",
+    path: "/admin/coupons",
+  },
+  {
+    icon: faStar,
+    label: "Reviews",
+    shortLabel: "Reviews",
+    path: "/admin/reviews",
+  },
+  {
+    icon: faEnvelope,
+    label: "Contacts",
+    shortLabel: "Contacts",
+    path: "/admin/contacts",
+  },
+  {
+    icon: faGear,
+    label: "Settings",
+    shortLabel: "Settings",
+    path: "/admin/settings",
+  },
+];
+
+const CUSTOMER_ITEMS = [
+  {
+    icon: faHome,
+    label: "Dashboard",
+    shortLabel: "Home",
+    path: "/user/dashboard",
+  },
+  {
+    icon: faLayerGroup,
+    label: "Categories",
+    shortLabel: "Categories",
     path: "/user/categories",
     matchPrefixes: ["/user/category/", "/user/product/"],
   },
   {
     icon: faShoppingCart,
     label: "My Cart",
+    shortLabel: "Cart",
     path: "/user/cart",
     matchPrefixes: ["/user/checkout"],
   },
-  { icon: faBox, label: "My Orders", path: "/user/orders" },
-  { icon: faWallet, label: "Wallet", path: "/user/wallet" },
-  { icon: faTicket, label: "My Contacts", path: "/user/my-contacts" },
-  { icon: faHeadset, label: "Support", path: "/user/support" },
-  { icon: faGear, label: "Settings", path: "/user/settings" },
+  {
+    icon: faBox,
+    label: "My Orders",
+    shortLabel: "Orders",
+    path: "/user/orders",
+  },
+  {
+    icon: faWallet,
+    label: "Wallet",
+    shortLabel: "Wallet",
+    path: "/user/wallet",
+  },
+  {
+    icon: faTicket,
+    label: "My Contacts",
+    shortLabel: "Contacts",
+    path: "/user/my-contacts",
+  },
+  {
+    icon: faHeadset,
+    label: "Support",
+    shortLabel: "Support",
+    path: "/user/support",
+  },
+  {
+    icon: faGear,
+    label: "Settings",
+    shortLabel: "Settings",
+    path: "/user/settings",
+  },
 ];
 
 export default function Sidebar({ expanded, setExpanded }) {
   const ref = useRef(null);
+  const leaveTimerRef = useRef(null);
+  const suppressHoverRef = useRef(false);
   const navigate = useNavigate();
   const location = useLocation();
   const role = localStorage.getItem("role");
@@ -66,6 +145,15 @@ export default function Sidebar({ expanded, setExpanded }) {
       : role === "CUSTOMER"
         ? CUSTOMER_ITEMS
         : [];
+
+  /* Clear pending hover timers on unmount */
+  useEffect(() => {
+    return () => {
+      if (leaveTimerRef.current) {
+        clearTimeout(leaveTimerRef.current);
+      }
+    };
+  }, []);
 
   /* Click outside (desktop) */
   useEffect(() => {
@@ -103,6 +191,50 @@ export default function Sidebar({ expanded, setExpanded }) {
     };
   }, [expanded]);
 
+  /* Hover expand / leave collapse (desktop only) */
+  const handleMouseEnter = () => {
+    if (window.innerWidth <= 768) return;
+    if (leaveTimerRef.current) {
+      clearTimeout(leaveTimerRef.current);
+      leaveTimerRef.current = null;
+    }
+    if (!suppressHoverRef.current) {
+      setExpanded(true);
+    }
+  };
+
+  const handleMouseLeave = () => {
+    if (window.innerWidth <= 768) return;
+    suppressHoverRef.current = false;
+    if (leaveTimerRef.current) {
+      clearTimeout(leaveTimerRef.current);
+    }
+    leaveTimerRef.current = setTimeout(() => {
+      setExpanded(false);
+      leaveTimerRef.current = null;
+    }, 120);
+  };
+
+  const handleManualClose = () => {
+    if (window.innerWidth > 768) {
+      suppressHoverRef.current = true;
+    }
+    if (leaveTimerRef.current) {
+      clearTimeout(leaveTimerRef.current);
+      leaveTimerRef.current = null;
+    }
+    setExpanded(false);
+  };
+
+  const handleManualOpen = () => {
+    suppressHoverRef.current = false;
+    if (leaveTimerRef.current) {
+      clearTimeout(leaveTimerRef.current);
+      leaveTimerRef.current = null;
+    }
+    setExpanded(true);
+  };
+
   const logout = () => {
     localStorage.clear();
     toast.success("Logged out successfully");
@@ -138,7 +270,7 @@ export default function Sidebar({ expanded, setExpanded }) {
       {/* OVERLAY (MOBILE ONLY) */}
       <div
         className={`sidebar-overlay ${expanded ? "show" : ""}`}
-        onClick={() => setExpanded(false)}
+        onClick={handleManualClose}
         aria-hidden="true"
       />
 
@@ -146,6 +278,8 @@ export default function Sidebar({ expanded, setExpanded }) {
         ref={ref}
         className={`sidebar ${expanded ? "expanded" : "collapsed"}`}
         aria-label={role === "ADMIN" ? "Admin navigation" : "User navigation"}
+        onMouseEnter={handleMouseEnter}
+        onMouseLeave={handleMouseLeave}
       >
         {/* HEADER */}
         <div className="sidebar-header">
@@ -153,7 +287,7 @@ export default function Sidebar({ expanded, setExpanded }) {
             <button
               type="button"
               className="sidebar-toggle"
-              onClick={() => setExpanded(true)}
+              onClick={handleManualOpen}
               aria-label="Expand sidebar"
               title="Expand menu"
             >
@@ -179,7 +313,7 @@ export default function Sidebar({ expanded, setExpanded }) {
               <button
                 type="button"
                 className="sidebar-close"
-                onClick={() => setExpanded(false)}
+                onClick={handleManualClose}
                 aria-label="Collapse sidebar"
                 title="Close menu"
               >
@@ -196,6 +330,7 @@ export default function Sidebar({ expanded, setExpanded }) {
               key={item.path}
               icon={item.icon}
               label={item.label}
+              shortLabel={item.shortLabel}
               expanded={expanded}
               active={isActive(item)}
               onClick={() => go(item.path)}
@@ -215,7 +350,7 @@ export default function Sidebar({ expanded, setExpanded }) {
             <span className="sidebar-item-icon">
               <FontAwesomeIcon icon={faRightFromBracket} />
             </span>
-            {expanded && <span className="sidebar-item-text">Logout</span>}
+            <span className="sidebar-item-text">Logout</span>
           </button>
         </div>
       </aside>
@@ -223,7 +358,7 @@ export default function Sidebar({ expanded, setExpanded }) {
   );
 }
 
-function Item({ icon, label, expanded, active, onClick }) {
+function Item({ icon, label, shortLabel, expanded, active, onClick }) {
   return (
     <button
       type="button"
@@ -236,7 +371,9 @@ function Item({ icon, label, expanded, active, onClick }) {
       <span className="sidebar-item-icon">
         <FontAwesomeIcon icon={icon} />
       </span>
-      {expanded && <span className="sidebar-item-text">{label}</span>}
+      <span className="sidebar-item-text">
+        {expanded ? label : shortLabel || label}
+      </span>
     </button>
   );
 }

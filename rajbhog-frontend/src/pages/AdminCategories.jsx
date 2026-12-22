@@ -1,115 +1,200 @@
 import { useEffect, useMemo, useState } from "react";
+import toast from "react-hot-toast";
+import {
+  AlertCircle,
+  ArrowUpDown,
+  Check,
+  CheckCircle2,
+  Copy,
+  Edit3,
+  ExternalLink,
+  Eye,
+  EyeOff,
+  FileText,
+  Image as ImageIcon,
+  Layers,
+  Link2,
+  List,
+  ListOrdered,
+  Loader2,
+  LayoutGrid,
+  Plus,
+  RefreshCw,
+  RotateCcw,
+  Search,
+  Sparkles,
+  Tag,
+  X,
+} from "lucide-react";
 import {
   fetchCategories,
   createCategory,
   updateCategory,
   toggleCategoryStatus,
 } from "../api/admin/adminCategoryApi";
-
-import {
-  Plus,
-  Layers,
-  Search,
-  Edit,
-  Image,
-  X,
-  CheckCircle,
-  AlertCircle,
-  Loader,
-  Tag,
-  FileText,
-  ListOrdered,
-  Link,
-  Grid3x3,
-  List,
-  Filter,
-} from "lucide-react";
-
 import "../styles/AdminCategories.css";
 
-/* ============================================================
-   ADMIN CATEGORIES — all backend logic unchanged
-   ============================================================ */
+const EMPTY_FORM = {
+  name: "",
+  slug: "",
+  description: "",
+  imageUrl: "",
+  displayOrder: 0,
+  isActive: true,
+};
+
+const toSlug = (value) =>
+  value
+    .toLowerCase()
+    .trim()
+    .replace(/\s+/g, "-")
+    .replace(/[^a-z0-9-]/g, "")
+    .replace(/-+/g, "-");
 
 export default function AdminCategories() {
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [search, setSearch] = useState("");
+  const [filterStatus, setFilterStatus] = useState("all");
+  const [sortBy, setSortBy] = useState("order");
+  const [viewMode, setViewMode] = useState("grid");
+  const [togglingId, setTogglingId] = useState(null);
+  const [copiedId, setCopiedId] = useState(null);
+
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState(null);
-  const [toast, setToast] = useState({ message: "", type: "" });
   const [submitting, setSubmitting] = useState(false);
-  const [viewMode, setViewMode] = useState("grid");
-  const [filterStatus, setFilterStatus] = useState("all");
-
-  const [form, setForm] = useState({
-    name: "",
-    slug: "",
-    description: "",
-    imageUrl: "",
-    displayOrder: 0,
-    isActive: true,
-  });
+  const [form, setForm] = useState(EMPTY_FORM);
   const [errors, setErrors] = useState({});
 
-  /* ---- load ---- */
-  const loadCategories = async () => {
-    try {
-      setLoading(true);
-      const res = await fetchCategories();
-      setCategories(res.data || []);
-    } catch {
-      showToast("Failed to load categories", "error");
-    } finally {
-      setLoading(false);
-    }
-  };
+  /* Initial fetch (React 19 ESLint-clean) */
   useEffect(() => {
-    loadCategories();
+    let active = true;
+    fetchCategories()
+      .then((res) => {
+        if (active) setCategories(Array.isArray(res.data) ? res.data : []);
+      })
+      .catch(() => {
+        if (active) toast.error("Failed to load categories");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
-  /* ---- toast ---- */
-  const showToast = (message, type = "success") => {
-    setToast({ message, type });
-    setTimeout(() => setToast({ message: "", type: "" }), 3000);
+  const refreshCategories = async () => {
+    try {
+      setRefreshing(true);
+      const res = await fetchCategories();
+      setCategories(Array.isArray(res.data) ? res.data : []);
+    } catch {
+      toast.error("Failed to refresh categories");
+    } finally {
+      setRefreshing(false);
+    }
   };
 
-  /* ---- filter ---- */
+  /* Escape key & body scroll lock when modal open */
+  useEffect(() => {
+    if (!showForm) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKeyDown = (e) => {
+      if (e.key === "Escape" && !submitting) setShowForm(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [showForm, submitting]);
+
+  /* KPI stats */
+  const stats = useMemo(() => {
+    const total = categories.length;
+    const active = categories.filter((c) => c.isActive).length;
+    const inactive = total - active;
+    const withImage = categories.filter(
+      (c) => typeof c.imageUrl === "string" && c.imageUrl.trim().length > 0,
+    ).length;
+    const activeRate = total > 0 ? Math.round((active / total) * 100) : 0;
+    return { total, active, inactive, withImage, activeRate };
+  }, [categories]);
+
+  /* Filter & sort */
   const filtered = useMemo(() => {
-    return categories.filter((c) => {
+    const q = search.trim().toLowerCase();
+    const list = categories.filter((c) => {
       const matchSearch =
-        c.name?.toLowerCase().includes(search.toLowerCase()) ||
-        c.slug?.toLowerCase().includes(search.toLowerCase());
+        !q ||
+        c.name?.toLowerCase().includes(q) ||
+        c.slug?.toLowerCase().includes(q) ||
+        c.description?.toLowerCase().includes(q);
       const matchStatus =
         filterStatus === "all" ||
         (filterStatus === "active" && c.isActive) ||
-        (filterStatus === "inactive" && !c.isActive);
+        (filterStatus === "inactive" && !c.isActive) ||
+        (filterStatus === "no-image" &&
+          !(typeof c.imageUrl === "string" && c.imageUrl.trim().length > 0));
       return matchSearch && matchStatus;
     });
-  }, [categories, search, filterStatus]);
 
-  /* ---- validation ---- */
+    return [...list].sort((a, b) => {
+      if (sortBy === "name-asc") {
+        return (a.name || "").localeCompare(b.name || "");
+      }
+      if (sortBy === "name-desc") {
+        return (b.name || "").localeCompare(a.name || "");
+      }
+      if (sortBy === "status") {
+        if (Boolean(b.isActive) !== Boolean(a.isActive)) {
+          return Number(Boolean(b.isActive)) - Number(Boolean(a.isActive));
+        }
+        return (a.displayOrder ?? 0) - (b.displayOrder ?? 0);
+      }
+      return (a.displayOrder ?? 0) - (b.displayOrder ?? 0);
+    });
+  }, [categories, search, filterStatus, sortBy]);
+
+  /* Validation */
   const validateForm = () => {
-    const e = {};
-    if (!form.name.trim()) e.name = "Category name is required";
-    if (!form.slug.trim()) e.slug = "Slug is required";
-    if (!/^[a-z0-9-]+$/.test(form.slug))
-      e.slug = "Only lowercase letters, numbers & hyphens";
-    setErrors(e);
-    return Object.keys(e).length === 0;
+    const next = {};
+    if (!form.name.trim()) next.name = "Category name is required";
+    if (!form.slug.trim()) next.slug = "URL slug is required";
+    else if (!/^[a-z0-9-]+$/.test(form.slug)) {
+      next.slug = "Use only lowercase letters, numbers & hyphens";
+    }
+    if (form.imageUrl.trim()) {
+      try {
+        const parsed = new URL(form.imageUrl.trim());
+        if (!["http:", "https:"].includes(parsed.protocol)) {
+          next.imageUrl = "Image URL must start with http:// or https://";
+        }
+      } catch {
+        if (!form.imageUrl.trim().startsWith("/")) {
+          next.imageUrl = "Enter a valid image URL";
+        }
+      }
+    }
+    if (Number.isNaN(Number(form.displayOrder)) || Number(form.displayOrder) < 0) {
+      next.displayOrder = "Display order must be 0 or higher";
+    }
+    setErrors(next);
+    return Object.keys(next).length === 0;
   };
 
-  /* ---- form helpers ---- */
+  /* Modal helpers */
   const openCreateForm = () => {
+    const nextOrder =
+      categories.length > 0
+        ? Math.max(...categories.map((c) => Number(c.displayOrder) || 0)) + 1
+        : 0;
     setEditing(null);
-    setForm({
-      name: "",
-      slug: "",
-      description: "",
-      imageUrl: "",
-      displayOrder: 0,
-      isActive: true,
-    });
+    setForm({ ...EMPTY_FORM, displayOrder: nextOrder });
     setErrors({});
     setShowForm(true);
   };
@@ -121,531 +206,915 @@ export default function AdminCategories() {
       slug: c.slug || "",
       description: c.description || "",
       imageUrl: c.imageUrl || "",
-      displayOrder: c.displayOrder || 0,
+      displayOrder: Number(c.displayOrder) || 0,
       isActive: Boolean(c.isActive),
     });
     setErrors({});
     setShowForm(true);
   };
 
-  const handleNameChange = (e) => {
-    const name = e.target.value;
-    const slug = name
-      .toLowerCase()
-      .replace(/\s+/g, "-")
-      .replace(/[^a-z0-9-]/g, "");
-    setForm({ ...form, name, slug: editing ? form.slug : slug });
+  const closeModal = () => {
+    if (submitting) return;
+    setShowForm(false);
   };
 
-  const submitForm = async () => {
+  const handleNameChange = (e) => {
+    const name = e.target.value;
+    setForm((prev) => ({
+      ...prev,
+      name,
+      slug: editing ? prev.slug : toSlug(name),
+    }));
+    if (errors.name) setErrors((prev) => ({ ...prev, name: undefined }));
+  };
+
+  const handleSubmit = async (e) => {
+    e?.preventDefault();
     if (!validateForm()) return;
+    const payload = {
+      ...form,
+      name: form.name.trim(),
+      slug: form.slug.trim().toLowerCase(),
+      description: form.description.trim(),
+      imageUrl: form.imageUrl.trim(),
+      displayOrder: Number(form.displayOrder) || 0,
+    };
     try {
       setSubmitting(true);
-      editing
-        ? await updateCategory(editing.id, form)
-        : await createCategory(form);
-      showToast("Category saved successfully", "success");
+      if (editing) {
+        await updateCategory(editing.id, payload);
+        toast.success(`"${payload.name}" updated`);
+      } else {
+        await createCategory(payload);
+        toast.success(`"${payload.name}" created`);
+      }
       setShowForm(false);
-      loadCategories();
+      await refreshCategories();
     } catch {
-      showToast("Failed to save category", "error");
+      toast.error(
+        editing ? "Failed to update category" : "Failed to create category",
+      );
     } finally {
       setSubmitting(false);
     }
   };
 
-  const handleToggleStatus = async (id) => {
+  const handleToggleStatus = async (c) => {
     try {
-      await toggleCategoryStatus(id);
-      loadCategories();
-      showToast("Status updated successfully", "success");
+      setTogglingId(c.id);
+      await toggleCategoryStatus(c.id);
+      setCategories((prev) =>
+        prev.map((item) =>
+          item.id === c.id ? { ...item, isActive: !item.isActive } : item,
+        ),
+      );
+      toast.success(
+        `${c.name} marked as ${c.isActive ? "Hidden" : "Active"}`,
+      );
     } catch {
-      showToast("Failed to update status", "error");
+      toast.error("Failed to update category status");
+    } finally {
+      setTogglingId(null);
     }
   };
 
-  const stats = useMemo(
-    () => ({
-      total: categories.length,
-      active: categories.filter((c) => c.isActive).length,
-      inactive: categories.filter((c) => !c.isActive).length,
-    }),
-    [categories],
-  );
+  const handleCopySlug = async (c) => {
+    try {
+      await navigator.clipboard.writeText(c.slug);
+      setCopiedId(c.id);
+      toast.success(`Copied "/${c.slug}"`);
+      setTimeout(() => setCopiedId((prev) => (prev === c.id ? null : prev)), 1800);
+    } catch {
+      toast.error("Could not copy slug");
+    }
+  };
 
-  /* ============================================================ */
+  const clearFilters = () => {
+    setSearch("");
+    setFilterStatus("all");
+    setSortBy("order");
+  };
+
+  const hasFilters =
+    search.trim().length > 0 || filterStatus !== "all" || sortBy !== "order";
 
   return (
-    <div className="ac-wrapper">
-      {/* ── Toast ── */}
-      {toast.message && (
-        <div className={`ac-toast ${toast.type}`}>
-          <div className="ac-toast-body">
-            {toast.type === "success" ? (
-              <CheckCircle size={17} />
-            ) : (
-              <AlertCircle size={17} />
-            )}
-            <span>{toast.message}</span>
-          </div>
-          <button
-            className="ac-toast-close"
-            onClick={() => setToast({ message: "", type: "" })}>
-            <X size={14} />
-          </button>
-        </div>
-      )}
-
-      <div className="ac-container">
-        {/* ── Header ── */}
-        <div className="ac-header">
-          <div className="ac-header-left">
-            <div className="ac-header-icon">
-              <Layers size={22} strokeWidth={2.2} />
-            </div>
-            <div className="ac-header-text">
-              <h1>Category Management</h1>
-              <p>Organize your product hierarchy</p>
-            </div>
-          </div>
-
-          <button className="ac-btn-add" onClick={openCreateForm}>
-            <Plus size={16} strokeWidth={2.5} />
-            <span>Add Category</span>
-          </button>
-        </div>
-
-        {/* ── Stats ── */}
-        <div className="ac-stats">
-          <div className="ac-stat">
-            <div className="ac-stat-icon all">
-              <Layers size={18} />
-            </div>
-            <div className="ac-stat-info">
-              <span className="ac-stat-label">Total</span>
-              <span className="ac-stat-value">{stats.total}</span>
-            </div>
-          </div>
-          <div className="ac-stat">
-            <div className="ac-stat-icon active">
-              <CheckCircle size={18} />
-            </div>
-            <div className="ac-stat-info">
-              <span className="ac-stat-label">Active</span>
-              <span className="ac-stat-value">{stats.active}</span>
-            </div>
-          </div>
-          <div className="ac-stat">
-            <div className="ac-stat-icon inactive">
-              <AlertCircle size={18} />
-            </div>
-            <div className="ac-stat-info">
-              <span className="ac-stat-label">Inactive</span>
-              <span className="ac-stat-value">{stats.inactive}</span>
-            </div>
-          </div>
-        </div>
-
-        {/* ── Controls ── */}
-        <div className="ac-controls">
-          {/* search */}
-          <div className="ac-search">
-            <span className="ac-search-icon">
-              <Search size={16} />
+    <div className="rac-page">
+      <div className="rac-container">
+        {/* ══ COMMAND HERO ══ */}
+        <section className="rac-hero">
+          <div className="rac-hero-left">
+            <span className="rac-eyebrow">
+              <Sparkles size={11} /> Catalog Hierarchy
             </span>
+            <h1 className="rac-title">
+              Category <em>Management</em>
+            </h1>
+            <p className="rac-sub">
+              Organize storefront aisles, control display ordering, artwork, and
+              live visibility across RAJBHOG.
+            </p>
+          </div>
+
+          <div className="rac-hero-actions">
+            <button
+              type="button"
+              className="rac-btn-ghost"
+              onClick={refreshCategories}
+              disabled={refreshing || loading}
+              aria-label="Refresh categories"
+            >
+              <RefreshCw size={15} className={refreshing ? "rac-spin" : ""} />
+              <span>{refreshing ? "Refreshing…" : "Refresh"}</span>
+            </button>
+            <button
+              type="button"
+              className="rac-btn-gold"
+              onClick={openCreateForm}
+            >
+              <Plus size={16} strokeWidth={2.5} />
+              <span>Add Category</span>
+            </button>
+          </div>
+        </section>
+
+        {/* ══ KPI STATS ══ */}
+        <section className="rac-stats" aria-label="Category summary">
+          <button
+            type="button"
+            className={`rac-stat ${filterStatus === "all" ? "is-selected" : ""}`}
+            onClick={() => setFilterStatus("all")}
+          >
+            <span className="rac-stat-icon tone-maroon">
+              <Layers size={19} />
+            </span>
+            <span className="rac-stat-body">
+              <span className="rac-stat-label">Total Categories</span>
+              <span className="rac-stat-value">{stats.total}</span>
+              <span className="rac-stat-hint">All catalog aisles</span>
+            </span>
+          </button>
+
+          <button
+            type="button"
+            className={`rac-stat ${filterStatus === "active" ? "is-selected" : ""}`}
+            onClick={() => setFilterStatus("active")}
+          >
+            <span className="rac-stat-icon tone-green">
+              <Eye size={19} />
+            </span>
+            <span className="rac-stat-body">
+              <span className="rac-stat-label">Live on Store</span>
+              <span className="rac-stat-value">{stats.active}</span>
+              <span className="rac-stat-hint">
+                {stats.activeRate}% visible to customers
+              </span>
+            </span>
+          </button>
+
+          <button
+            type="button"
+            className={`rac-stat ${filterStatus === "inactive" ? "is-selected" : ""}`}
+            onClick={() => setFilterStatus("inactive")}
+          >
+            <span className="rac-stat-icon tone-rose">
+              <EyeOff size={19} />
+            </span>
+            <span className="rac-stat-body">
+              <span className="rac-stat-label">Hidden</span>
+              <span className="rac-stat-value">{stats.inactive}</span>
+              <span className="rac-stat-hint">Paused from storefront</span>
+            </span>
+          </button>
+
+          <button
+            type="button"
+            className={`rac-stat ${filterStatus === "no-image" ? "is-selected" : ""}`}
+            onClick={() => setFilterStatus("no-image")}
+          >
+            <span className="rac-stat-icon tone-gold">
+              <ImageIcon size={19} />
+            </span>
+            <span className="rac-stat-body">
+              <span className="rac-stat-label">With Artwork</span>
+              <span className="rac-stat-value">
+                {stats.withImage}
+                <small>/{stats.total}</small>
+              </span>
+              <span className="rac-stat-hint">
+                {stats.total - stats.withImage === 0
+                  ? "Every aisle has an image"
+                  : `${stats.total - stats.withImage} missing image`}
+              </span>
+            </span>
+          </button>
+        </section>
+
+        {/* ══ TOOLBAR ══ */}
+        <section className="rac-toolbar">
+          <div className="rac-search">
+            <Search size={16} className="rac-search-icon" />
             <input
               type="text"
-              placeholder="Search by name or slug…"
+              placeholder="Search name, slug or description…"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
+              aria-label="Search categories"
             />
             {search && (
-              <button className="ac-search-clear" onClick={() => setSearch("")}>
-                <X size={12} />
+              <button
+                type="button"
+                className="rac-search-clear"
+                onClick={() => setSearch("")}
+                aria-label="Clear search"
+              >
+                <X size={13} />
               </button>
             )}
           </div>
 
-          <div className="ac-controls-divider" />
+          <div className="rac-toolbar-right">
+            <div className="rac-pills" role="tablist" aria-label="Filter status">
+              {[
+                { key: "all", label: "All", count: stats.total },
+                { key: "active", label: "Active", count: stats.active },
+                { key: "inactive", label: "Hidden", count: stats.inactive },
+              ].map((tab) => (
+                <button
+                  key={tab.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={filterStatus === tab.key}
+                  className={`rac-pill ${filterStatus === tab.key ? "is-active" : ""}`}
+                  onClick={() => setFilterStatus(tab.key)}
+                >
+                  <span>{tab.label}</span>
+                  <span className="rac-pill-count">{tab.count}</span>
+                </button>
+              ))}
+            </div>
 
-          {/* filter tabs */}
-          <div className="ac-filter-tabs">
-            {[
-              { key: "all", icon: <Filter size={13} />, label: "All" },
-              {
-                key: "active",
-                icon: <CheckCircle size={13} />,
-                label: "Active",
-              },
-              {
-                key: "inactive",
-                icon: <AlertCircle size={13} />,
-                label: "Inactive",
-              },
-            ].map(({ key, icon, label }) => (
+            <div className="rac-sort-wrap">
+              <ArrowUpDown size={14} className="rac-sort-icon" />
+              <select
+                className="rac-sort"
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value)}
+                aria-label="Sort categories"
+              >
+                <option value="order">Order (Low → High)</option>
+                <option value="name-asc">Name (A → Z)</option>
+                <option value="name-desc">Name (Z → A)</option>
+                <option value="status">Active First</option>
+              </select>
+            </div>
+
+            <div className="rac-view-toggle" aria-label="View mode">
               <button
-                key={key}
-                className={`ac-filter-tab ${filterStatus === key ? "active" : ""}`}
-                onClick={() => setFilterStatus(key)}>
-                {icon}
-                <span>{label}</span>
+                type="button"
+                className={`rac-view-btn ${viewMode === "grid" ? "is-active" : ""}`}
+                onClick={() => setViewMode("grid")}
+                title="Grid view"
+                aria-label="Grid view"
+              >
+                <LayoutGrid size={16} />
               </button>
-            ))}
+              <button
+                type="button"
+                className={`rac-view-btn ${viewMode === "list" ? "is-active" : ""}`}
+                onClick={() => setViewMode("list")}
+                title="List view"
+                aria-label="List view"
+              >
+                <List size={16} />
+              </button>
+            </div>
           </div>
+        </section>
 
-          <div className="ac-controls-divider" />
-
-          {/* view toggle */}
-          <div className="ac-view-toggle">
-            <button
-              className={`ac-view-btn ${viewMode === "grid" ? "active" : ""}`}
-              onClick={() => setViewMode("grid")}
-              title="Grid view">
-              <Grid3x3 size={16} />
-            </button>
-            <button
-              className={`ac-view-btn ${viewMode === "list" ? "active" : ""}`}
-              onClick={() => setViewMode("list")}
-              title="List view">
-              <List size={16} />
-            </button>
+        {/* Results Meta */}
+        {!loading && (
+          <div className="rac-meta-bar">
+            <span>
+              Showing <strong>{filtered.length}</strong> of{" "}
+              <strong>{stats.total}</strong> categories
+              {filterStatus === "no-image" && " missing artwork"}
+            </span>
+            {hasFilters && (
+              <button
+                type="button"
+                className="rac-reset-link"
+                onClick={clearFilters}
+              >
+                <RotateCcw size={12} /> Reset filters
+              </button>
+            )}
           </div>
-        </div>
+        )}
 
-        {/* ── Content ── */}
-        <div className="ac-content">
+        {/* ══ CONTENT ══ */}
+        <section className="rac-content">
           {loading ? (
-            <div className="ac-loading">
-              <Loader size={36} className="ac-spinner ac-spin" />
-              <p>Loading categories…</p>
+            <div className="rac-grid">
+              {Array.from({ length: 8 }).map((_, idx) => (
+                <div key={idx} className="rac-skeleton-card">
+                  <div className="rac-skel-img" />
+                  <div className="rac-skel-body">
+                    <div className="rac-skel-line is-lg" />
+                    <div className="rac-skel-line is-sm" />
+                    <div className="rac-skel-line is-md" />
+                  </div>
+                </div>
+              ))}
             </div>
           ) : filtered.length === 0 ? (
-            <div className="ac-empty">
-              <div className="ac-empty-icon">
-                <Layers size={30} />
-              </div>
-              <h3>No Categories Found</h3>
+            <div className="rac-empty">
+              <span className="rac-empty-icon">
+                <Layers size={28} />
+              </span>
+              <h3>No categories found</h3>
               <p>
-                {search || filterStatus !== "all"
-                  ? "Try adjusting your filters or search query."
-                  : "Start by creating your first category."}
+                {hasFilters
+                  ? "No categories match your current search or filter."
+                  : "Create your first aisle to start organizing your RAJBHOG catalog."}
               </p>
-              {!search && filterStatus === "all" && (
-                <button className="ac-btn-primary" onClick={openCreateForm}>
+              {hasFilters ? (
+                <button
+                  type="button"
+                  className="rac-btn-outline"
+                  onClick={clearFilters}
+                >
+                  <RotateCcw size={14} /> Clear filters
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="rac-btn-primary"
+                  onClick={openCreateForm}
+                >
                   <Plus size={15} /> Create Category
                 </button>
               )}
             </div>
           ) : viewMode === "grid" ? (
-            <div className="ac-grid">
+            <div className="rac-grid">
               {filtered.map((c) => (
-                <GridCard
+                <CategoryCard
                   key={c.id}
                   category={c}
+                  copied={copiedId === c.id}
+                  toggling={togglingId === c.id}
                   onEdit={() => openEditForm(c)}
-                  onToggle={() => handleToggleStatus(c.id)}
+                  onToggle={() => handleToggleStatus(c)}
+                  onCopy={() => handleCopySlug(c)}
                 />
               ))}
             </div>
           ) : (
-            <div className="ac-list">
+            <div className="rac-list">
+              <div className="rac-list-head" aria-hidden="true">
+                <span>Category</span>
+                <span>Slug</span>
+                <span>Order</span>
+                <span>Status</span>
+                <span>Actions</span>
+              </div>
               {filtered.map((c) => (
-                <ListRow
+                <CategoryRow
                   key={c.id}
                   category={c}
+                  copied={copiedId === c.id}
+                  toggling={togglingId === c.id}
                   onEdit={() => openEditForm(c)}
-                  onToggle={() => handleToggleStatus(c.id)}
+                  onToggle={() => handleToggleStatus(c)}
+                  onCopy={() => handleCopySlug(c)}
                 />
               ))}
             </div>
           )}
-        </div>
+        </section>
       </div>
 
-      {/* ── Modal ── */}
+      {/* ══ CREATE / EDIT MODAL ══ */}
       {showForm && (
-        <div className="ac-modal-backdrop" onClick={() => setShowForm(false)}>
-          <div className="ac-modal" onClick={(e) => e.stopPropagation()}>
-            {/* header */}
-            <div className="ac-modal-header">
-              <div className="ac-modal-title">
-                <div className="ac-modal-title-icon">
-                  {editing ? <Edit size={18} /> : <Plus size={18} />}
+        <div className="rac-backdrop" onClick={closeModal}>
+          <div
+            className="rac-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="rac-modal-title"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="rac-modal-header">
+              <div className="rac-modal-heading">
+                <span className="rac-modal-icon">
+                  {editing ? <Edit3 size={18} /> : <Plus size={18} />}
+                </span>
+                <div>
+                  <h2 id="rac-modal-title">
+                    {editing ? "Edit Category" : "Create New Category"}
+                  </h2>
+                  <p>
+                    {editing
+                      ? `Updating "${editing.name}"`
+                      : "Add a fresh aisle to the RAJBHOG storefront"}
+                  </p>
                 </div>
-                <h2>{editing ? "Edit Category" : "Create New Category"}</h2>
               </div>
               <button
-                className="ac-modal-close"
-                onClick={() => setShowForm(false)}>
-                <X size={16} />
+                type="button"
+                className="rac-modal-close"
+                onClick={closeModal}
+                aria-label="Close modal"
+              >
+                <X size={18} />
               </button>
             </div>
 
-            {/* body */}
-            <div className="ac-modal-body">
-              {/* Name */}
-              <div className="ac-field">
-                <label className="ac-label">Category Name</label>
-                <div className="ac-input-wrap">
-                  <span className="ac-input-icon">
-                    <Tag size={15} />
-                  </span>
-                  <input
-                    type="text"
-                    className={`ac-input ${errors.name ? "has-error" : ""}`}
-                    value={form.name}
-                    onChange={handleNameChange}
-                    placeholder="e.g. Electronics, Fashion, Home & Garden"
-                  />
-                </div>
-                {errors.name && (
-                  <span className="ac-field-error">
-                    <AlertCircle size={13} /> {errors.name}
-                  </span>
-                )}
-              </div>
-
-              {/* Slug */}
-              <div className="ac-field">
-                <label className="ac-label">URL Slug</label>
-                <div className="ac-input-wrap">
-                  <span className="ac-input-icon">
-                    <Link size={15} />
-                  </span>
-                  <input
-                    type="text"
-                    className={`ac-input ${errors.slug ? "has-error" : ""}`}
-                    value={form.slug}
-                    onChange={(e) =>
-                      setForm({ ...form, slug: e.target.value.toLowerCase() })
-                    }
-                    placeholder="electronics-gadgets"
-                  />
-                </div>
-                {errors.slug && (
-                  <span className="ac-field-error">
-                    <AlertCircle size={13} /> {errors.slug}
-                  </span>
-                )}
-              </div>
-
-              {/* Image URL */}
-              <div className="ac-field">
-                <label className="ac-label">Image URL</label>
-                <div className="ac-input-wrap">
-                  <span className="ac-input-icon">
-                    <Image size={15} />
-                  </span>
-                  <input
-                    type="text"
-                    className="ac-input"
-                    value={form.imageUrl}
-                    onChange={(e) =>
-                      setForm({ ...form, imageUrl: e.target.value })
-                    }
-                    placeholder="https://example.com/image.jpg"
-                  />
-                </div>
-                {form.imageUrl && (
-                  <div className="ac-img-preview">
-                    <img src={form.imageUrl} alt="Preview" />
+            <form className="rac-modal-body" onSubmit={handleSubmit} noValidate>
+              <div className="rac-modal-grid">
+                {/* LEFT: Form Fields */}
+                <div className="rac-form-col">
+                  {/* Name */}
+                  <div className="rac-field">
+                    <label className="rac-label" htmlFor="rac-name">
+                      Category Name <span>*</span>
+                    </label>
+                    <div className="rac-input-wrap">
+                      <Tag size={15} className="rac-input-icon" />
+                      <input
+                        id="rac-name"
+                        type="text"
+                        className={`rac-input ${errors.name ? "has-error" : ""}`}
+                        value={form.name}
+                        onChange={handleNameChange}
+                        placeholder="e.g. Spices & Masalas"
+                        autoFocus
+                      />
+                    </div>
+                    {errors.name && (
+                      <span className="rac-error">
+                        <AlertCircle size={13} /> {errors.name}
+                      </span>
+                    )}
                   </div>
-                )}
-              </div>
 
-              {/* Description */}
-              <div className="ac-field">
-                <label className="ac-label">Description</label>
-                <div className="ac-input-wrap">
-                  <span className="ac-input-icon ac-input-textarea-icon">
-                    <FileText size={15} />
-                  </span>
-                  <textarea
-                    className="ac-textarea"
-                    rows={3}
-                    value={form.description}
-                    onChange={(e) =>
-                      setForm({ ...form, description: e.target.value })
-                    }
-                    placeholder="Brief description of this category…"
-                  />
-                </div>
-              </div>
+                  {/* Slug */}
+                  <div className="rac-field">
+                    <div className="rac-label-row">
+                      <label className="rac-label" htmlFor="rac-slug">
+                        URL Slug <span>*</span>
+                      </label>
+                      <button
+                        type="button"
+                        className="rac-inline-btn"
+                        onClick={() => {
+                          setForm((prev) => ({
+                            ...prev,
+                            slug: toSlug(prev.name),
+                          }));
+                          setErrors((prev) => ({ ...prev, slug: undefined }));
+                        }}
+                        disabled={!form.name.trim()}
+                      >
+                        <RotateCcw size={11} /> Generate from name
+                      </button>
+                    </div>
+                    <div className="rac-input-wrap">
+                      <Link2 size={15} className="rac-input-icon" />
+                      <input
+                        id="rac-slug"
+                        type="text"
+                        className={`rac-input rac-input-mono ${
+                          errors.slug ? "has-error" : ""
+                        }`}
+                        value={form.slug}
+                        onChange={(e) => {
+                          setForm((prev) => ({
+                            ...prev,
+                            slug: e.target.value
+                              .toLowerCase()
+                              .replace(/\s+/g, "-"),
+                          }));
+                          if (errors.slug) {
+                            setErrors((prev) => ({ ...prev, slug: undefined }));
+                          }
+                        }}
+                        placeholder="spices-masalas"
+                      />
+                    </div>
+                    {errors.slug && (
+                      <span className="rac-error">
+                        <AlertCircle size={13} /> {errors.slug}
+                      </span>
+                    )}
+                  </div>
 
-              {/* Order + Status */}
-              <div className="ac-field-row">
-                <div className="ac-field">
-                  <label className="ac-label">Display Order</label>
-                  <div className="ac-input-wrap">
-                    <span className="ac-input-icon">
-                      <ListOrdered size={15} />
-                    </span>
-                    <input
-                      type="number"
-                      className="ac-input"
-                      value={form.displayOrder}
-                      onChange={(e) =>
-                        setForm({
-                          ...form,
-                          displayOrder: Number(e.target.value),
-                        })
-                      }
-                    />
+                  {/* Image URL */}
+                  <div className="rac-field">
+                    <label className="rac-label" htmlFor="rac-image">
+                      Artwork / Image URL
+                    </label>
+                    <div className="rac-input-wrap">
+                      <ImageIcon size={15} className="rac-input-icon" />
+                      <input
+                        id="rac-image"
+                        type="url"
+                        className={`rac-input ${
+                          errors.imageUrl ? "has-error" : ""
+                        }`}
+                        value={form.imageUrl}
+                        onChange={(e) => {
+                          setForm((prev) => ({
+                            ...prev,
+                            imageUrl: e.target.value,
+                          }));
+                          if (errors.imageUrl) {
+                            setErrors((prev) => ({
+                              ...prev,
+                              imageUrl: undefined,
+                            }));
+                          }
+                        }}
+                        placeholder="https://example.com/category.jpg"
+                      />
+                    </div>
+                    {errors.imageUrl && (
+                      <span className="rac-error">
+                        <AlertCircle size={13} /> {errors.imageUrl}
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Description */}
+                  <div className="rac-field">
+                    <div className="rac-label-row">
+                      <label className="rac-label" htmlFor="rac-desc">
+                        Description
+                      </label>
+                      <span className="rac-char-count">
+                        {form.description.length}/200
+                      </span>
+                    </div>
+                    <div className="rac-input-wrap">
+                      <FileText size={15} className="rac-input-icon is-top" />
+                      <textarea
+                        id="rac-desc"
+                        className="rac-textarea"
+                        rows={3}
+                        maxLength={200}
+                        value={form.description}
+                        onChange={(e) =>
+                          setForm((prev) => ({
+                            ...prev,
+                            description: e.target.value,
+                          }))
+                        }
+                        placeholder="Short summary shown to shoppers in this aisle…"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Order & Visibility */}
+                  <div className="rac-field-row">
+                    <div className="rac-field">
+                      <label className="rac-label" htmlFor="rac-order">
+                        Display Order
+                      </label>
+                      <div className="rac-input-wrap">
+                        <ListOrdered size={15} className="rac-input-icon" />
+                        <input
+                          id="rac-order"
+                          type="number"
+                          min={0}
+                          className={`rac-input ${
+                            errors.displayOrder ? "has-error" : ""
+                          }`}
+                          value={form.displayOrder}
+                          onChange={(e) =>
+                            setForm((prev) => ({
+                              ...prev,
+                              displayOrder: e.target.value,
+                            }))
+                          }
+                        />
+                      </div>
+                      {errors.displayOrder && (
+                        <span className="rac-error">
+                          <AlertCircle size={13} /> {errors.displayOrder}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="rac-field">
+                      <span className="rac-label">Storefront Visibility</span>
+                      <button
+                        type="button"
+                        className={`rac-visibility-card ${
+                          form.isActive ? "is-on" : "is-off"
+                        }`}
+                        onClick={() =>
+                          setForm((prev) => ({
+                            ...prev,
+                            isActive: !prev.isActive,
+                          }))
+                        }
+                        aria-pressed={form.isActive}
+                      >
+                        <span
+                          className={`rac-switch ${form.isActive ? "on" : "off"}`}
+                        >
+                          <span className="rac-switch-thumb" />
+                        </span>
+                        <span className="rac-visibility-text">
+                          <strong>{form.isActive ? "Active" : "Hidden"}</strong>
+                          <small>
+                            {form.isActive
+                              ? "Visible to shoppers"
+                              : "Saved as draft"}
+                          </small>
+                        </span>
+                      </button>
+                    </div>
                   </div>
                 </div>
 
-                <div className="ac-field">
-                  <label className="ac-label">Status</label>
-                  <div className="ac-status-toggle-row">
-                    <button
-                      className={`cat-toggle ${form.isActive ? "on" : "off"}`}
-                      onClick={() =>
-                        setForm({ ...form, isActive: !form.isActive })
-                      }
-                      type="button">
-                      <span className="cat-toggle-thumb" />
-                    </button>
-                    <span
-                      className={`ac-status-label-text ${form.isActive ? "on" : "off"}`}>
-                      {form.isActive ? "Active" : "Inactive"}
-                    </span>
+                {/* RIGHT: Live Preview */}
+                <aside className="rac-preview-col" aria-label="Live preview">
+                  <span className="rac-preview-label">Live Card Preview</span>
+                  <div className="rac-card is-preview">
+                    <div className="rac-card-media">
+                      <CategoryThumb
+                        src={form.imageUrl}
+                        alt={form.name || "Preview"}
+                        large
+                      />
+                      <span
+                        className={`rac-status-badge ${
+                          form.isActive ? "is-active" : "is-hidden"
+                        }`}
+                      >
+                        <i className="rac-status-dot" />
+                        {form.isActive ? "Live" : "Hidden"}
+                      </span>
+                      <span className="rac-order-badge">
+                        #{Number(form.displayOrder) || 0}
+                      </span>
+                    </div>
+                    <div className="rac-card-body">
+                      <h3 className="rac-card-name">
+                        {form.name.trim() || "Category Name"}
+                      </h3>
+                      <span className="rac-slug-chip is-static">
+                        <code>/{form.slug.trim() || "category-slug"}</code>
+                      </span>
+                      <p className="rac-card-desc">
+                        {form.description.trim() ||
+                          "Add a concise description so shoppers instantly understand this aisle."}
+                      </p>
+                    </div>
                   </div>
-                </div>
+                </aside>
               </div>
-            </div>
 
-            {/* footer */}
-            <div className="ac-modal-footer">
-              <button
-                className="ac-btn-cancel"
-                onClick={() => setShowForm(false)}>
-                Cancel
-              </button>
-              <button
-                className="ac-btn-save"
-                onClick={submitForm}
-                disabled={submitting}>
-                {submitting ? (
-                  <>
-                    <Loader size={15} className="ac-spin" /> Saving…
-                  </>
-                ) : (
-                  <>
-                    <CheckCircle size={15} />{" "}
-                    {editing ? "Update Category" : "Create Category"}
-                  </>
-                )}
-              </button>
-            </div>
+              <div className="rac-modal-footer">
+                <button
+                  type="button"
+                  className="rac-btn-outline"
+                  onClick={closeModal}
+                  disabled={submitting}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="rac-btn-primary"
+                  disabled={submitting}
+                >
+                  {submitting ? (
+                    <>
+                      <Loader2 size={15} className="rac-spin" />
+                      <span>Saving…</span>
+                    </>
+                  ) : (
+                    <>
+                      <CheckCircle2 size={15} />
+                      <span>
+                        {editing ? "Save Changes" : "Create Category"}
+                      </span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}
     </div>
+  );
+}
+
+/* ============================================================
+   IMAGE THUMBNAIL WITH SAFE BROKEN-URL FALLBACK
+   ============================================================ */
+function CategoryThumb({ src, alt, large = false }) {
+  const [failedSrc, setFailedSrc] = useState(null);
+  const trimmed = typeof src === "string" ? src.trim() : "";
+  const showImg = Boolean(trimmed) && failedSrc !== trimmed;
+
+  if (!showImg) {
+    return (
+      <div className="rac-placeholder">
+        <ImageIcon size={large ? 32 : 20} strokeWidth={1.6} />
+        {large && <span>No image</span>}
+      </div>
+    );
+  }
+
+  return (
+    <img
+      src={trimmed}
+      alt={alt}
+      loading="lazy"
+      onError={() => setFailedSrc(trimmed)}
+    />
   );
 }
 
 /* ============================================================
    GRID CARD
    ============================================================ */
-function GridCard({ category: c, onEdit, onToggle }) {
+function CategoryCard({
+  category: c,
+  copied,
+  toggling,
+  onEdit,
+  onToggle,
+  onCopy,
+}) {
   return (
-    <div className="cat-card">
-      {/* image */}
-      <div className="cat-card-img">
-        {c.imageUrl ? (
-          <img src={c.imageUrl} alt={c.name} />
-        ) : (
-          <div className="cat-card-placeholder">
-            <Image size={36} />
-          </div>
-        )}
+    <article className={`rac-card ${!c.isActive ? "is-muted" : ""}`}>
+      <div className="rac-card-media">
+        <CategoryThumb src={c.imageUrl} alt={c.name} large />
         <span
-          className={`cat-status-badge ${c.isActive ? "active" : "inactive"}`}>
-          {c.isActive ? "Active" : "Inactive"}
+          className={`rac-status-badge ${
+            c.isActive ? "is-active" : "is-hidden"
+          }`}
+        >
+          <i className="rac-status-dot" />
+          {c.isActive ? "Live" : "Hidden"}
         </span>
-        <span className="cat-order-badge">
-          <ListOrdered size={12} /> {c.displayOrder}
+        <span className="rac-order-badge" title="Display order">
+          #{c.displayOrder ?? 0}
         </span>
       </div>
 
-      {/* body */}
-      <div className="cat-card-body">
-        <h3 className="cat-card-name" title={c.name}>
+      <div className="rac-card-body">
+        <h3 className="rac-card-name" title={c.name}>
           {c.name}
         </h3>
-        <span className="cat-card-slug">
-          <Tag size={11} />
+
+        <button
+          type="button"
+          className="rac-slug-chip"
+          onClick={onCopy}
+          title="Copy slug"
+        >
           <code>/{c.slug}</code>
-        </span>
-        {c.description && <p className="cat-card-desc">{c.description}</p>}
+          {copied ? <Check size={11} /> : <Copy size={11} />}
+        </button>
+
+        {c.description ? (
+          <p className="rac-card-desc">{c.description}</p>
+        ) : (
+          <p className="rac-card-desc is-empty">No description added yet.</p>
+        )}
       </div>
 
-      {/* actions */}
-      <div className="cat-card-actions">
-        <button className="cat-edit-btn" onClick={onEdit}>
-          <Edit size={14} /> Edit
-        </button>
+      <div className="rac-card-footer">
+        <div className="rac-card-btns">
+          <button
+            type="button"
+            className="rac-btn-edit"
+            onClick={onEdit}
+            aria-label={`Edit ${c.name}`}
+          >
+            <Edit3 size={14} />
+            <span>Edit</span>
+          </button>
+          <a
+            href={`/products/${c.slug}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="rac-btn-icon"
+            title="Preview storefront aisle"
+            aria-label={`Preview ${c.name}`}
+          >
+            <ExternalLink size={14} />
+          </a>
+        </div>
+
         <button
-          className={`cat-toggle ${c.isActive ? "on" : "off"}`}
+          type="button"
+          className={`rac-switch ${c.isActive ? "on" : "off"}`}
           onClick={onToggle}
-          title={c.isActive ? "Deactivate" : "Activate"}>
-          <span className="cat-toggle-thumb" />
+          disabled={toggling}
+          title={c.isActive ? "Hide category" : "Activate category"}
+          aria-label={`Toggle ${c.name} status`}
+          aria-pressed={Boolean(c.isActive)}
+        >
+          <span className="rac-switch-thumb">
+            {toggling && <Loader2 size={9} className="rac-spin" />}
+          </span>
         </button>
       </div>
-    </div>
+    </article>
   );
 }
 
 /* ============================================================
    LIST ROW
    ============================================================ */
-function ListRow({ category: c, onEdit, onToggle }) {
+function CategoryRow({
+  category: c,
+  copied,
+  toggling,
+  onEdit,
+  onToggle,
+  onCopy,
+}) {
   return (
-    <div className="cat-list-row">
-      {/* thumbnail */}
-      <div className="cat-list-thumb">
-        {c.imageUrl ? (
-          <img src={c.imageUrl} alt={c.name} />
-        ) : (
-          <Image size={20} />
-        )}
+    <div className={`rac-row ${!c.isActive ? "is-muted" : ""}`}>
+      <div className="rac-row-main">
+        <div className="rac-row-thumb">
+          <CategoryThumb src={c.imageUrl} alt={c.name} />
+        </div>
+        <div className="rac-row-text">
+          <span className="rac-row-name">{c.name}</span>
+          <span className="rac-row-desc">
+            {c.description || "No description added yet."}
+          </span>
+        </div>
       </div>
 
-      {/* info */}
-      <div className="cat-list-info">
-        <span className="cat-list-name">{c.name}</span>
-        <span className="cat-list-slug">
-          <Tag size={11} />
-          <code>/{c.slug}</code>
-        </span>
-        {c.description && (
-          <span className="cat-list-desc">{c.description}</span>
-        )}
-      </div>
-
-      {/* order */}
-      <div className="cat-list-order">
-        <ListOrdered size={13} /> {c.displayOrder}
-      </div>
-
-      {/* status */}
-      <div className="cat-list-status">
-        <span
-          className={`cat-status-badge ${c.isActive ? "active" : "inactive"}`}>
-          {c.isActive ? "Active" : "Inactive"}
-        </span>
-      </div>
-
-      {/* actions */}
-      <div className="cat-list-actions">
-        <button className="cat-list-edit-btn" onClick={onEdit}>
-          <Edit size={13} /> Edit
-        </button>
+      <div className="rac-row-slug">
         <button
-          className={`cat-toggle ${c.isActive ? "on" : "off"}`}
+          type="button"
+          className="rac-slug-chip"
+          onClick={onCopy}
+          title="Copy slug"
+        >
+          <code>/{c.slug}</code>
+          {copied ? <Check size={11} /> : <Copy size={11} />}
+        </button>
+      </div>
+
+      <div className="rac-row-order">
+        <span className="rac-order-pill">#{c.displayOrder ?? 0}</span>
+      </div>
+
+      <div className="rac-row-status">
+        <span
+          className={`rac-status-badge is-inline ${
+            c.isActive ? "is-active" : "is-hidden"
+          }`}
+        >
+          <i className="rac-status-dot" />
+          {c.isActive ? "Live" : "Hidden"}
+        </span>
+      </div>
+
+      <div className="rac-row-actions">
+        <button
+          type="button"
+          className="rac-btn-edit is-compact"
+          onClick={onEdit}
+        >
+          <Edit3 size={13} />
+          <span>Edit</span>
+        </button>
+        <a
+          href={`/products/${c.slug}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="rac-btn-icon is-compact"
+          title="Preview storefront"
+          aria-label={`Preview ${c.name}`}
+        >
+          <ExternalLink size={13} />
+        </a>
+        <button
+          type="button"
+          className={`rac-switch ${c.isActive ? "on" : "off"}`}
           onClick={onToggle}
-          title={c.isActive ? "Deactivate" : "Activate"}>
-          <span className="cat-toggle-thumb" />
+          disabled={toggling}
+          title={c.isActive ? "Hide category" : "Activate category"}
+          aria-label={`Toggle ${c.name} status`}
+          aria-pressed={Boolean(c.isActive)}
+        >
+          <span className="rac-switch-thumb">
+            {toggling && <Loader2 size={9} className="rac-spin" />}
+          </span>
         </button>
       </div>
     </div>

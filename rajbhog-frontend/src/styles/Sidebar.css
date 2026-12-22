@@ -1,9 +1,8 @@
 /* ============================================================
    RAJBHOG — Royal Heritage Sidebar  |  Admin & Customer
-   Palette: Deep Maroon (#1B040C / #340816 / #4A0D21)
-            + Antique Gold (#F4C430 / #C88F19) + Ivory (#FFF7EB)
-   Fonts: Cinzel (wordmark) + Manrope (UI)
-   Width: 72px collapsed | 260px expanded (desktop)
+   Hover to expand / leave to collapse on desktop (>768px)
+   Shows compact section names below icons when collapsed
+   Width: 84px collapsed | 260px expanded (desktop)
    Header: 74px desktop | 64px mobile (matches Navbar)
    ============================================================ */
 
@@ -15,7 +14,7 @@
   --sb-gold-soft: rgba(244, 196, 48, 0.16);
   --sb-gold-border: rgba(244, 196, 48, 0.28);
   --sb-ivory: #fff7eb;
-  --sb-muted: rgba(255, 243, 224, 0.68);
+  --sb-muted: rgba(255, 243, 224, 0.72);
   --sb-border: rgba(244, 196, 48, 0.12);
 
   position: fixed;
@@ -23,7 +22,7 @@
   left: 0;
   height: 100vh;
   height: 100dvh;
-  width: 72px;
+  width: 84px;
   background: linear-gradient(
     176deg,
     var(--sb-maroon-950) 0%,
@@ -57,7 +56,7 @@
 
 /* DESKTOP STATES */
 .sidebar.collapsed {
-  width: 72px;
+  width: 84px;
 }
 
 .sidebar.expanded {
@@ -78,7 +77,7 @@
 
 .sidebar.collapsed .sidebar-header {
   justify-content: center;
-  padding: 0 12px;
+  padding: 0 10px;
 }
 
 .sidebar-toggle,
@@ -161,14 +160,19 @@
 /* ================= MENU ================= */
 .sidebar-menu {
   flex: 1;
-  padding: 14px 12px;
+  padding: 12px 10px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
   overflow-y: auto;
   overflow-x: hidden;
   scrollbar-width: thin;
   scrollbar-color: rgba(244, 196, 48, 0.2) transparent;
+}
+
+.sidebar.collapsed .sidebar-menu {
+  padding: 10px 6px;
+  gap: 4px;
 }
 
 .sidebar-menu::-webkit-scrollbar {
@@ -206,6 +210,7 @@
     background 0.2s ease,
     border-color 0.2s ease,
     color 0.2s ease,
+    padding 0.25s ease,
     transform 0.2s ease;
 }
 
@@ -238,6 +243,7 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  transition: font-size 0.2s ease, opacity 0.2s ease;
 }
 
 .sidebar-item:hover {
@@ -275,26 +281,50 @@
   transform: scale(0.98);
 }
 
-/* Collapsed state: crisp centered square buttons */
+/* Collapsed state: crisp vertical icon + section name rail */
 .sidebar.collapsed .sidebar-item {
-  width: 44px;
-  height: 44px;
-  margin: 0 auto;
-  padding: 0;
+  width: 100%;
+  min-height: 54px;
+  padding: 7px 3px 6px;
+  flex-direction: column;
   justify-content: center;
+  align-items: center;
+  gap: 5px;
+  text-align: center;
+  border-radius: 12px;
+}
+
+.sidebar.collapsed .sidebar-item .sidebar-item-icon {
+  font-size: 15px;
+}
+
+.sidebar.collapsed .sidebar-item .sidebar-item-text {
+  width: 100%;
+  font-size: 9.5px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: 0.01em;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .sidebar.collapsed .sidebar-item.is-active::before {
-  left: -14px;
+  left: -6px;
   height: 52%;
 }
 
 /* ================= FOOTER ================= */
 .sidebar-footer {
   flex-shrink: 0;
-  padding: 12px;
+  padding: 10px 10px 12px;
   border-top: 1px solid var(--sb-border);
   background: rgba(20, 3, 9, 0.42);
+}
+
+.sidebar.collapsed .sidebar-footer {
+  padding: 8px 6px 10px;
 }
 
 .sidebar-logout {
@@ -330,11 +360,19 @@
 }
 
 .sidebar.collapsed .sidebar-logout {
-  width: 44px;
-  height: 44px;
-  margin: 0 auto;
-  padding: 0;
+  min-height: 50px;
+  padding: 6px 3px;
+  flex-direction: column;
   justify-content: center;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+}
+
+.sidebar.collapsed .sidebar-logout .sidebar-item-text {
+  font-size: 9.5px;
+  font-weight: 600;
+  line-height: 1.1;
 }
 
 /* ================= OVERLAY (MOBILE) ================= */
@@ -383,12 +421,34 @@
     font-size: 1.18rem;
   }
 
-  .sidebar-item {
+  .sidebar-item,
+  .sidebar.collapsed .sidebar-item {
     min-height: 46px;
+    padding: 0 13px;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 12px;
+    text-align: left;
   }
 
-  .sidebar-logout {
+  .sidebar-item .sidebar-item-text,
+  .sidebar.collapsed .sidebar-item .sidebar-item-text {
+    font-size: 0.875rem;
+    text-align: left;
+  }
+
+  .sidebar-logout,
+  .sidebar.collapsed .sidebar-logout {
     min-height: 46px;
+    padding: 0 13px;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 12px;
+    text-align: left;
+  }
+
+  .sidebar.collapsed .sidebar-logout .sidebar-item-text {
+    font-size: 0.875rem;
   }
 }
 
