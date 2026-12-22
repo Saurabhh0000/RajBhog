@@ -1,119 +1,21 @@
-// src/pages/UserWallet.jsx
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  LayoutGrid,
+  List,
+  Loader2,
+  Search,
+  Sparkles,
+  Wallet,
+  X,
+} from "lucide-react";
 import { fetchWallet, fetchWalletTransactions } from "../api/user/walletApi";
-import "../styles/UserWallet.css";
+import "../styles/UserPortal.css";
 
-/* ── Inline SVG icons (no external deps) ── */
-const IcoWallet = () => (
-  <svg
-    width="22"
-    height="22"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round">
-    <rect x="1" y="4" width="22" height="16" rx="2" />
-    <line x1="1" y1="10" x2="23" y2="10" />
-    <circle cx="17" cy="15" r="1.5" fill="currentColor" stroke="none" />
-  </svg>
-);
-const IcoArrowDown = () => (
-  <svg
-    width="15"
-    height="15"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2.5"
-    strokeLinecap="round"
-    strokeLinejoin="round">
-    <line x1="12" y1="5" x2="12" y2="19" />
-    <polyline points="19 12 12 19 5 12" />
-  </svg>
-);
-const IcoArrowUp = () => (
-  <svg
-    width="15"
-    height="15"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2.5"
-    strokeLinecap="round"
-    strokeLinejoin="round">
-    <line x1="12" y1="19" x2="12" y2="5" />
-    <polyline points="5 12 12 5 19 12" />
-  </svg>
-);
-const IcoSearch = () => (
-  <svg
-    width="14"
-    height="14"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round">
-    <circle cx="11" cy="11" r="8" />
-    <line x1="21" y1="21" x2="16.65" y2="16.65" />
-  </svg>
-);
-const IcoList = () => (
-  <svg
-    width="14"
-    height="14"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round">
-    <line x1="8" y1="6" x2="21" y2="6" />
-    <line x1="8" y1="12" x2="21" y2="12" />
-    <line x1="8" y1="18" x2="21" y2="18" />
-    <line x1="3" y1="6" x2="3.01" y2="6" />
-    <line x1="3" y1="12" x2="3.01" y2="12" />
-    <line x1="3" y1="18" x2="3.01" y2="18" />
-  </svg>
-);
-const IcoGrid = () => (
-  <svg
-    width="14"
-    height="14"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round">
-    <rect x="3" y="3" width="7" height="7" />
-    <rect x="14" y="3" width="7" height="7" />
-    <rect x="14" y="14" width="7" height="7" />
-    <rect x="3" y="14" width="7" height="7" />
-  </svg>
-);
-const IcoEmpty = () => (
-  <svg
-    width="32"
-    height="32"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.5"
-    strokeLinecap="round"
-    strokeLinejoin="round">
-    <rect x="1" y="4" width="22" height="16" rx="2" />
-    <line x1="1" y1="10" x2="23" y2="10" />
-    <path d="M8 15h4M15 15h1" strokeDasharray="2 1" />
-  </svg>
-);
-
-/* ── format date helper ── */
 function fmtDate(str) {
+  if (!str) return "—";
   return new Date(str).toLocaleString("en-IN", {
     day: "2-digit",
     month: "short",
@@ -123,286 +25,290 @@ function fmtDate(str) {
   });
 }
 
-/* ============================================================
-   MAIN COMPONENT — ALL ORIGINAL LOGIC PRESERVED
-   ============================================================ */
-const UserWallet = () => {
+export default function UserWallet() {
   const [wallet, setWallet] = useState(null);
-  const [loading, setLoading] = useState(true);
   const [transactions, setTransactions] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("ALL");
   const [viewMode, setViewMode] = useState("list");
 
-  /* ── LOAD DATA — original logic ── */
   useEffect(() => {
+    let active = true;
     Promise.all([fetchWallet(), fetchWalletTransactions()])
       .then(([walletRes, txRes]) => {
+        if (!active) return;
         setWallet(walletRes.data);
-        setTransactions(txRes.data);
+        setTransactions(Array.isArray(txRes.data) ? txRes.data : []);
       })
       .catch((e) => {
-        toast.error(
-          e?.response?.data?.message ||
-            "Failed to load wallet. Please try again.",
-        );
+        if (active) {
+          toast.error(e?.response?.data?.message || "Failed to load wallet");
+        }
       })
-      .finally(() => setLoading(false));
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
-  /* ── FILTER — original logic ── */
   const filtered = transactions.filter((tx) => {
-    const matchesFilter = filter === "ALL" || tx.type === filter;
-    const query = search.toLowerCase();
-    const matchesSearch =
-      !query ||
-      tx.description?.toLowerCase().includes(query) ||
-      tx.reference?.toLowerCase().includes(query) ||
-      String(tx.amount).includes(query);
-    return matchesFilter && matchesSearch;
+    const matchType = filter === "ALL" || tx.type === filter;
+    const q = search.trim().toLowerCase();
+    const matchSearch =
+      !q ||
+      (tx.description || "").toLowerCase().includes(q) ||
+      (tx.reference || "").toLowerCase().includes(q) ||
+      String(tx.amount || "").includes(q);
+    return matchType && matchSearch;
   });
 
-  /* ── TOTALS — original logic ── */
   const totalCredit = transactions
     .filter((t) => t.type === "CREDIT")
-    .reduce((s, t) => s + t.amount, 0);
+    .reduce((s, t) => s + Number(t.amount || 0), 0);
   const totalDebit = transactions
     .filter((t) => t.type === "DEBIT")
-    .reduce((s, t) => s + t.amount, 0);
+    .reduce((s, t) => s + Number(t.amount || 0), 0);
 
-  /* ── LOADING ── */
   if (loading) {
     return (
-      <div className="uwt__loading">
-        <div className="uwt__spinner" />
-        <p>Loading your wallet…</p>
+      <div className="rup-page">
+        <div className="rup-loading">
+          <Loader2 size={28} className="rup-spin" />
+          <span>Loading your wallet…</span>
+        </div>
       </div>
     );
   }
 
-  /* ── RENDER ── */
   return (
-    <div className="uwt__page">
-      <div className="uwt__inner">
-        {/* ════════════ HERO HEADER ════════════ */}
-        <div className="uwt__header">
-          <div className="uwt__header-inner">
-            <div className="uwt__header-icon">
-              <IcoWallet />
-            </div>
-            <div>
-              <h2 className="uwt__header-title">My Wallet</h2>
-              <p className="uwt__header-sub">
-                Manage your balance &amp; transactions
-              </p>
-            </div>
+    <div className="rup-page">
+      <section className="rup-hero">
+        <div className="rup-hero-left">
+          <span className="rup-eyebrow">
+            <Sparkles size={11} /> Store Credits &amp; Refunds
+          </span>
+          <h1 className="rup-title">
+            My <em>Wallet</em>
+          </h1>
+          <p className="rup-sub">
+            Instant refunds, order payments, and live balance tracked in one
+            place.
+          </p>
+        </div>
+      </section>
+
+      <section className="rup-stats">
+        <div className="rup-stat is-highlight">
+          <span className="rup-stat-ico tone-gold">
+            <Wallet size={20} />
+          </span>
+          <div className="rup-stat-body">
+            <span className="rup-stat-label">Available Balance</span>
+            <strong className="rup-stat-value">
+              ₹{Number(wallet?.balance || 0).toLocaleString("en-IN")}
+            </strong>
           </div>
         </div>
 
-        {/* ════════════ SUMMARY GRID ════════════ */}
-        <div className="uwt__summary">
-          {/* Balance card */}
-          <div className="uwt__balance-card">
-            <p className="uwt__balance-lbl">Available Balance</p>
-            <h1 className="uwt__balance-amt">
-              ₹{(wallet?.balance || 0).toLocaleString("en-IN")}
-            </h1>
-            <span className="uwt__balance-badge">
-              <span className="uwt__balance-dot" /> Active
+        <div className="rup-stat">
+          <span className="rup-stat-ico tone-green">
+            <ArrowDownLeft size={20} />
+          </span>
+          <div className="rup-stat-body">
+            <span className="rup-stat-label">Total Received</span>
+            <strong className="rup-stat-value">
+              +₹{totalCredit.toLocaleString("en-IN")}
+            </strong>
+          </div>
+        </div>
+
+        <div className="rup-stat">
+          <span className="rup-stat-ico tone-rose">
+            <ArrowUpRight size={20} />
+          </span>
+          <div className="rup-stat-body">
+            <span className="rup-stat-label">Total Spent</span>
+            <strong className="rup-stat-value">
+              −₹{totalDebit.toLocaleString("en-IN")}
+            </strong>
+          </div>
+        </div>
+      </section>
+
+      <section className="rup-panel">
+        <div className="rup-section-head">
+          <div className="rup-section-title">
+            <span className="rup-section-ico">
+              <Wallet size={18} />
             </span>
+            <h2>Transaction History</h2>
           </div>
 
-          {/* Credit stat */}
-          <div className="uwt__stat-card uwt__stat-card--credit">
-            <div className="uwt__stat-ico">
-              <IcoArrowDown />
-            </div>
-            <div className="uwt__stat-info">
-              <span className="uwt__stat-lbl">Total Received</span>
-              <span className="uwt__stat-val">
-                +₹{totalCredit.toLocaleString("en-IN")}
-              </span>
-            </div>
-          </div>
-
-          {/* Debit stat */}
-          <div className="uwt__stat-card uwt__stat-card--debit">
-            <div className="uwt__stat-ico">
-              <IcoArrowUp />
-            </div>
-            <div className="uwt__stat-info">
-              <span className="uwt__stat-lbl">Total Spent</span>
-              <span className="uwt__stat-val">
-                −₹{totalDebit.toLocaleString("en-IN")}
-              </span>
-            </div>
+          <div className="rup-view-toggle">
+            <button
+              type="button"
+              className={`rup-view-btn ${viewMode === "list" ? "is-active" : ""}`}
+              onClick={() => setViewMode("list")}
+            >
+              <List size={15} />
+            </button>
+            <button
+              type="button"
+              className={`rup-view-btn ${viewMode === "grid" ? "is-active" : ""}`}
+              onClick={() => setViewMode("grid")}
+            >
+              <LayoutGrid size={15} />
+            </button>
           </div>
         </div>
 
-        {/* ════════════ TRANSACTIONS PANEL ════════════ */}
-        <div className="uwt__panel">
-          {/* toolbar */}
-          <div className="uwt__toolbar">
-            <span className="uwt__panel-title">Transaction History</span>
-
-            <div className="uwt__toolbar-right">
-              {/* search */}
-              <div className="uwt__search-wrap">
-                <span className="uwt__search-ico">
-                  <IcoSearch />
-                </span>
-                <input
-                  className="uwt__search-input"
-                  type="text"
-                  placeholder="Search transactions…"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                />
-              </div>
-
-              {/* filter pills */}
-              <div className="uwt__filter-pills">
-                {[
-                  { key: "ALL", label: "All" },
-                  { key: "CREDIT", label: "Received" },
-                  { key: "DEBIT", label: "Spent" },
-                ].map(({ key, label }) => (
-                  <button
-                    key={key}
-                    className={[
-                      "uwt__pill",
-                      filter === key ? "uwt__pill--on" : "",
-                      key === "CREDIT" ? "uwt__pill--credit" : "",
-                      key === "DEBIT" ? "uwt__pill--debit" : "",
-                    ].join(" ")}
-                    onClick={() => setFilter(key)}>
-                    {label}
-                  </button>
-                ))}
-              </div>
-
-              {/* view toggle */}
-              <div className="uwt__view-toggle">
-                <button
-                  className={`uwt__view-btn ${viewMode === "list" ? "uwt__view-btn--on" : ""}`}
-                  onClick={() => setViewMode("list")}
-                  title="List view">
-                  <IcoList />
-                </button>
-                <button
-                  className={`uwt__view-btn ${viewMode === "grid" ? "uwt__view-btn--on" : ""}`}
-                  onClick={() => setViewMode("grid")}
-                  title="Grid view">
-                  <IcoGrid />
-                </button>
-              </div>
-            </div>
+        <div className="rup-toolbar" style={{ padding: "10px 12px" }}>
+          <div className="rup-search">
+            <Search size={15} className="rup-search-ico" />
+            <input
+              type="text"
+              placeholder="Search description, ref or amount…"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+            {search && (
+              <button
+                type="button"
+                className="rup-search-clear"
+                onClick={() => setSearch("")}
+              >
+                <X size={12} />
+              </button>
+            )}
           </div>
 
-          {/* result count */}
-          {filtered.length > 0 && (
-            <p className="uwt__count">
-              {filtered.length} transaction{filtered.length !== 1 ? "s" : ""}
+          <div className="rup-pills">
+            {[
+              { key: "ALL", label: "All" },
+              { key: "CREDIT", label: "Received" },
+              { key: "DEBIT", label: "Spent" },
+            ].map((t) => (
+              <button
+                key={t.key}
+                type="button"
+                className={`rup-pill ${filter === t.key ? "is-active" : ""}`}
+                onClick={() => setFilter(t.key)}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {filtered.length === 0 ? (
+          <div className="rup-empty" style={{ border: "none", padding: "36px 12px" }}>
+            <span className="rup-empty-ico">
+              <Wallet size={24} />
+            </span>
+            <h3>No transactions found</h3>
+            <p>
+              {search || filter !== "ALL"
+                ? "Try clearing your search or filter."
+                : "Wallet refunds and payments will appear here."}
             </p>
-          )}
-
-          {/* ── EMPTY STATE ── */}
-          {filtered.length === 0 ? (
-            <div className="uwt__empty">
-              <div className="uwt__empty-ico">
-                <IcoEmpty />
-              </div>
-              <h4>No transactions found</h4>
-              <p>
-                {search || filter !== "ALL"
-                  ? "Try adjusting your search or filter."
-                  : "Your transaction history will appear here once you make or receive a payment."}
-              </p>
-              {(search || filter !== "ALL") && (
-                <button
-                  className="uwt__empty-reset"
-                  onClick={() => {
-                    setSearch("");
-                    setFilter("ALL");
-                  }}>
-                  Clear filters
-                </button>
-              )}
-            </div>
-          ) : viewMode === "list" ? (
-            /* ── LIST VIEW ── */
-            <div className="uwt__list">
-              {filtered.map((tx) => (
-                <div className="uwt__row" key={tx.transactionRef}>
-                  <div
-                    className={`uwt__row-badge uwt__row-badge--${tx.type === "CREDIT" ? "credit" : "debit"}`}>
-                    {tx.type === "CREDIT" ? <IcoArrowDown /> : <IcoArrowUp />}
-                  </div>
-
-                  <div className="uwt__row-info">
-                    <p className="uwt__row-title">
-                      {tx.type === "CREDIT"
-                        ? "Refund Received"
-                        : "Payment Made"}
-                    </p>
-                    <p className="uwt__row-desc">{tx.description}</p>
-                    {tx.reference && (
-                      <p className="uwt__row-ref">
-                        Order #{tx.reference.replace("ORDER_", "")}
-                      </p>
+          </div>
+        ) : viewMode === "list" ? (
+          <div className="rup-list">
+            {filtered.map((tx) => {
+              const credit = tx.type === "CREDIT";
+              return (
+                <div className="rup-row" key={tx.transactionRef}>
+                  <span
+                    className={`rup-stat-ico ${
+                      credit ? "tone-green" : "tone-rose"
+                    }`}
+                  >
+                    {credit ? (
+                      <ArrowDownLeft size={18} />
+                    ) : (
+                      <ArrowUpRight size={18} />
                     )}
-                  </div>
-
-                  <div className="uwt__row-right">
-                    <span
-                      className={`uwt__row-amt uwt__row-amt--${tx.type === "CREDIT" ? "credit" : "debit"}`}>
-                      {tx.type === "CREDIT" ? "+" : "−"}₹
-                      {tx.amount.toLocaleString("en-IN")}
-                    </span>
-                    <span className="uwt__row-date">
-                      {fmtDate(tx.createdAt)}
-                    </span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            /* ── GRID VIEW ── */
-            <div className="uwt__grid">
-              {filtered.map((tx) => (
-                <div
-                  className={`uwt__gcard uwt__gcard--${tx.type === "CREDIT" ? "credit" : "debit"}`}
-                  key={tx.transactionRef}>
-                  <div className="uwt__gcard-top">
-                    <div
-                      className={`uwt__gcard-badge uwt__gcard-badge--${tx.type === "CREDIT" ? "credit" : "debit"}`}>
-                      {tx.type === "CREDIT" ? <IcoArrowDown /> : <IcoArrowUp />}
+                  </span>
+                  <div className="rup-row-main">
+                    <div className="rup-row-title">
+                      {credit ? "Refund / Credit" : "Wallet Payment"}
                     </div>
+                    <div className="rup-row-sub">
+                      {tx.description || "Wallet transaction"}
+                      {tx.reference ? ` · #${tx.reference.replace("ORDER_", "")}` : ""}
+                    </div>
+                  </div>
+                  <div style={{ textAlign: "right" }}>
+                    <div
+                      className={`rup-row-amt ${
+                        credit ? "is-credit" : "is-debit"
+                      }`}
+                    >
+                      {credit ? "+" : "−"}₹
+                      {Number(tx.amount || 0).toLocaleString("en-IN")}
+                    </div>
+                    <small style={{ color: "#766267", fontSize: 11 }}>
+                      {fmtDate(tx.createdAt)}
+                    </small>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="rup-grid">
+            {filtered.map((tx) => {
+              const credit = tx.type === "CREDIT";
+              return (
+                <article className="rup-card" key={tx.transactionRef}>
+                  <div className="rup-card-head">
                     <span
-                      className={`uwt__gcard-amt uwt__gcard-amt--${tx.type === "CREDIT" ? "credit" : "debit"}`}>
-                      {tx.type === "CREDIT" ? "+" : "−"}₹
-                      {tx.amount.toLocaleString("en-IN")}
+                      className={`rup-stat-ico ${
+                        credit ? "tone-green" : "tone-rose"
+                      }`}
+                      style={{ width: 38, height: 38 }}
+                    >
+                      {credit ? (
+                        <ArrowDownLeft size={17} />
+                      ) : (
+                        <ArrowUpRight size={17} />
+                      )}
+                    </span>
+                    <span
+                      className={`rup-row-amt ${
+                        credit ? "is-credit" : "is-debit"
+                      }`}
+                    >
+                      {credit ? "+" : "−"}₹
+                      {Number(tx.amount || 0).toLocaleString("en-IN")}
                     </span>
                   </div>
-
-                  <p className="uwt__gcard-title">
-                    {tx.type === "CREDIT" ? "Refund Received" : "Payment Made"}
-                  </p>
-                  <p className="uwt__gcard-desc">{tx.description}</p>
-                  {tx.reference && (
-                    <p className="uwt__gcard-ref">
-                      Order #{tx.reference.replace("ORDER_", "")}
+                  <div>
+                    <strong style={{ fontSize: "0.9rem" }}>
+                      {credit ? "Refund / Credit" : "Wallet Payment"}
+                    </strong>
+                    <p
+                      style={{
+                        fontSize: "0.8rem",
+                        color: "#766267",
+                        marginTop: 4,
+                      }}
+                    >
+                      {tx.description}
                     </p>
-                  )}
-                  <p className="uwt__gcard-date">{fmtDate(tx.createdAt)}</p>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
+                  </div>
+                  <small style={{ color: "#8b767c", fontSize: 11 }}>
+                    {fmtDate(tx.createdAt)}
+                  </small>
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </section>
     </div>
   );
-};
-
-export default UserWallet;
+}

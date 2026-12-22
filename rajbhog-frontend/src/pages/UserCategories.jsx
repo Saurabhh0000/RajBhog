@@ -1,242 +1,232 @@
-// src/pages/UserCategories.jsx
-import { useEffect, useState, useMemo } from "react";
-import { getCategories } from "../api/public/categoryApi";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import "../styles/UserCategories.css";
-
 import {
-  Search,
-  X,
+  ArrowRight,
   ArrowUpDown,
   LayoutGrid,
   List,
-  ArrowRight,
+  Loader2,
+  Search,
   ShoppingBasket,
-  Tag,
+  Sparkles,
+  X,
 } from "lucide-react";
+import { getCategories } from "../api/public/categoryApi";
+import "../styles/UserPortal.css";
 
-/* ============================================================
-   MAIN COMPONENT — original logic (getCategories) unchanged
-   ============================================================ */
 export default function UserCategories() {
+  const navigate = useNavigate();
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
-  const [sort, setSort] = useState("default"); // "az" | "za" | "default"
-  const [viewMode, setViewMode] = useState("grid"); // "grid" | "list"
-  const navigate = useNavigate();
+  const [sort, setSort] = useState("default");
+  const [viewMode, setViewMode] = useState("grid");
 
-  /* ── FETCH CATEGORIES — original logic ── */
   useEffect(() => {
+    let active = true;
     getCategories()
-      .then((res) => setCategories(res.data || []))
-      .catch(() => setCategories([]))
-      .finally(() => setLoading(false));
+      .then((res) => {
+        if (active) setCategories(Array.isArray(res.data) ? res.data : []);
+      })
+      .catch(() => {
+        if (active) setCategories([]);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
-  /* ── FILTER + SORT (derived, no backend call) ── */
   const filtered = useMemo(() => {
-    let list = [...categories];
-
-    /* search */
-    if (search.trim()) {
-      const kw = search.toLowerCase();
-      list = list.filter((c) => c.name.toLowerCase().includes(kw));
-    }
-
-    /* sort */
-    if (sort === "az") list.sort((a, b) => a.name.localeCompare(b.name));
-    if (sort === "za") list.sort((a, b) => b.name.localeCompare(a.name));
-
+    const kw = search.trim().toLowerCase();
+    let list = categories.filter(
+      (c) => !kw || (c.name || "").toLowerCase().includes(kw),
+    );
+    if (sort === "az") list = [...list].sort((a, b) => a.name.localeCompare(b.name));
+    if (sort === "za") list = [...list].sort((a, b) => b.name.localeCompare(a.name));
     return list;
   }, [categories, search, sort]);
 
-  /* ============================================================ */
   return (
-    <div className="ucat__page">
-      <div className="ucat__inner">
-        {/* ══════════ HERO HEADER ══════════ */}
-        <div className="ucat__header">
-          <div className="ucat__header-inner">
-            <h1 className="ucat__title">
-              All <span>Categories</span>
-            </h1>
-            <p className="ucat__subtitle">
-              Browse everything RAJBHOG has to offer — fresh groceries, staples,
-              oils &amp; more
-            </p>
-          </div>
+    <div className="rup-page">
+      <section className="rup-hero">
+        <div className="rup-hero-left">
+          <span className="rup-eyebrow">
+            <Sparkles size={11} /> Fresh Daily Aisles
+          </span>
+          <h1 className="rup-title">
+            All <em>Categories</em>
+          </h1>
+          <p className="rup-sub">
+            Browse spices, edible oils, grains, dairy, snacks, and everyday
+            essentials curated for your kitchen.
+          </p>
+        </div>
+      </section>
+
+      <section className="rup-toolbar">
+        <div className="rup-search">
+          <Search size={15} className="rup-search-ico" />
+          <input
+            type="text"
+            placeholder="Search categories…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+          {search && (
+            <button
+              type="button"
+              className="rup-search-clear"
+              onClick={() => setSearch("")}
+              aria-label="Clear search"
+            >
+              <X size={12} />
+            </button>
+          )}
         </div>
 
-        {/* ══════════ CONTROLS ══════════ */}
-        <div className="ucat__controls">
-          {/* search */}
-          <div className="ucat__search">
-            <span className="ucat__search-ico">
-              <Search size={15} />
-            </span>
-            <input
-              type="text"
-              className="ucat__search-input"
-              placeholder="Search categories…"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-            {search && (
-              <button
-                className="ucat__search-clear"
-                onClick={() => setSearch("")}>
-                <X size={11} />
-              </button>
-            )}
-          </div>
-
-          <div className="ucat__ctrl-div" />
-
-          {/* sort */}
-          <div className="ucat__sort-wrap">
-            <ArrowUpDown size={14} className="ucat__sort-ico" />
-            <select
-              className="ucat__sort-sel"
-              value={sort}
-              onChange={(e) => setSort(e.target.value)}>
-              <option value="default">Default</option>
-              <option value="az">A → Z</option>
-              <option value="za">Z → A</option>
-            </select>
-          </div>
-
-          <div className="ucat__ctrl-div" />
-
-          {/* view toggle */}
-          <div className="ucat__view-toggle">
+        <div className="rup-pills">
+          {[
+            { value: "default", label: "Featured" },
+            { value: "az", label: "A → Z" },
+            { value: "za", label: "Z → A" },
+          ].map((opt) => (
             <button
-              className={`ucat__view-btn ${viewMode === "grid" ? "ucat__view-btn--on" : ""}`}
-              onClick={() => setViewMode("grid")}
-              title="Grid view">
-              <LayoutGrid size={15} />
+              key={opt.value}
+              type="button"
+              className={`rup-pill ${sort === opt.value ? "is-active" : ""}`}
+              onClick={() => setSort(opt.value)}
+            >
+              <ArrowUpDown size={11} />
+              <span>{opt.label}</span>
             </button>
-            <button
-              className={`ucat__view-btn ${viewMode === "list" ? "ucat__view-btn--on" : ""}`}
-              onClick={() => setViewMode("list")}
-              title="List view">
-              <List size={15} />
-            </button>
-          </div>
+          ))}
         </div>
 
-        {/* ══════════ RESULTS META ══════════ */}
-        {!loading && (
-          <div className="ucat__meta">
-            <span className="ucat__meta-count">
-              Showing <strong>{filtered.length}</strong> of {categories.length}{" "}
-              categories
-            </span>
-          </div>
-        )}
+        <div className="rup-view-toggle">
+          <button
+            type="button"
+            className={`rup-view-btn ${viewMode === "grid" ? "is-active" : ""}`}
+            onClick={() => setViewMode("grid")}
+            title="Grid view"
+          >
+            <LayoutGrid size={15} />
+          </button>
+          <button
+            type="button"
+            className={`rup-view-btn ${viewMode === "list" ? "is-active" : ""}`}
+            onClick={() => setViewMode("list")}
+            title="List view"
+          >
+            <List size={15} />
+          </button>
+        </div>
+      </section>
 
-        {/* ══════════ CONTENT ══════════ */}
-        {loading ? (
-          <div className="ucat__loading">
-            <div className="ucat__spinner" />
-            <p>Loading categories…</p>
-          </div>
-        ) : filtered.length === 0 ? (
-          <div className="ucat__empty">
-            <div className="ucat__empty-icon">
-              <ShoppingBasket size={30} />
-            </div>
-            <h3>{search ? "No results found" : "No Categories Yet"}</h3>
-            <p>
-              {search
-                ? `We couldn't find any categories matching "${search}". Try a different keyword.`
-                : "Categories will appear here once they are available."}
-            </p>
-            {search && (
-              <button className="ucat__empty-btn" onClick={() => setSearch("")}>
-                <X size={13} /> Clear Search
-              </button>
-            )}
-          </div>
-        ) : viewMode === "grid" ? (
-          /* ── GRID VIEW — glassy premium cards ── */
-          <div className="ucat__grid">
-            {filtered.map((cat) => (
-              <GlassCard
-                key={cat.id}
-                cat={cat}
-                onClick={() => navigate(`/user/category/${cat.slug}`)}
-              />
-            ))}
-          </div>
-        ) : (
-          /* ── LIST VIEW ── */
-          <div className="ucat__list">
-            {filtered.map((cat) => (
-              <div
-                key={cat.id}
-                className="ucat__lrow"
-                onClick={() => navigate(`/user/category/${cat.slug}`)}>
-                {/* thumbnail */}
-                <div className="ucat__lrow-thumb">
-                  {cat.imageUrl ? (
-                    <img src={cat.imageUrl} alt={cat.name} />
-                  ) : (
-                    <div className="ucat__lrow-thumb-placeholder">
-                      {cat.name.charAt(0)}
-                    </div>
-                  )}
-                </div>
-
-                {/* info */}
-                <div className="ucat__lrow-info">
-                  <div className="ucat__lrow-name">{cat.name}</div>
-                  <div className="ucat__lrow-sub">
-                    <Tag size={10} style={{ marginRight: 4 }} />
-                    RAJBHOG Collection
-                  </div>
-                </div>
-
-                {/* arrow */}
-                <ArrowRight size={14} className="ucat__lrow-arrow" />
+      {loading ? (
+        <div className="rup-loading">
+          <Loader2 size={28} className="rup-spin" />
+          <span>Loading categories…</span>
+        </div>
+      ) : filtered.length === 0 ? (
+        <div className="rup-empty">
+          <span className="rup-empty-ico">
+            <ShoppingBasket size={26} />
+          </span>
+          <h3>{search ? "No matching categories" : "No categories yet"}</h3>
+          <p>
+            {search
+              ? `We couldn't find any aisle matching "${search}".`
+              : "Categories will appear here once added."}
+          </p>
+          {search && (
+            <button
+              type="button"
+              className="rup-btn-outline"
+              onClick={() => setSearch("")}
+            >
+              Clear Search
+            </button>
+          )}
+        </div>
+      ) : viewMode === "grid" ? (
+        <div className="rup-cat-grid">
+          {filtered.map((cat) => (
+            <button
+              key={cat.id}
+              type="button"
+              className="rup-cat-card"
+              onClick={() => navigate(`/user/category/${cat.slug}`)}
+            >
+              <div className="rup-cat-media">
+                {cat.imageUrl ? (
+                  <img src={cat.imageUrl} alt={cat.name} loading="lazy" />
+                ) : (
+                  <span className="rup-cat-fallback">
+                    {(cat.name || "R").charAt(0)}
+                  </span>
+                )}
               </div>
-            ))}
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
-
-/* ============================================================
-   GLASS CARD — grid view component
-   ============================================================ */
-function GlassCard({ cat, onClick }) {
-  return (
-    <div className="ucat__gcard" onClick={onClick}>
-      {/* image strip */}
-      <div className="ucat__gcard-img-strip">
-        {cat.imageUrl ? (
-          <>
-            <img
-              src={cat.imageUrl}
-              alt={cat.name}
-              className="ucat__gcard-img"
-            />
-            <div className="ucat__gcard-overlay" />
-          </>
-        ) : (
-          <div className="ucat__gcard-placeholder">{cat.name.charAt(0)}</div>
-        )}
-      </div>
-
-      {/* category name */}
-      <div className="ucat__gcard-name">{cat.name}</div>
-
-      {/* explore chip */}
-      <div className="ucat__gcard-chip">
-        Explore <ArrowRight size={10} />
-      </div>
+              <div className="rup-cat-body">
+                <strong>{cat.name}</strong>
+                <span>
+                  <ArrowRight size={13} />
+                </span>
+              </div>
+            </button>
+          ))}
+        </div>
+      ) : (
+        <div className="rup-list">
+          {filtered.map((cat) => (
+            <div
+              key={cat.id}
+              role="button"
+              tabIndex={0}
+              className="rup-row is-clickable"
+              onClick={() => navigate(`/user/category/${cat.slug}`)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") navigate(`/user/category/${cat.slug}`);
+              }}
+            >
+              <div
+                style={{
+                  width: 48,
+                  height: 48,
+                  borderRadius: 12,
+                  overflow: "hidden",
+                  background: "#f8f2e8",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  flexShrink: 0,
+                }}
+              >
+                {cat.imageUrl ? (
+                  <img
+                    src={cat.imageUrl}
+                    alt={cat.name}
+                    style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                  />
+                ) : (
+                  <span className="rup-cat-fallback" style={{ fontSize: "1.4rem" }}>
+                    {(cat.name || "R").charAt(0)}
+                  </span>
+                )}
+              </div>
+              <div className="rup-row-main">
+                <div className="rup-row-title">{cat.name}</div>
+                <div className="rup-row-sub">
+                  {cat.description || "RAJBHOG curated collection"}
+                </div>
+              </div>
+              <ArrowRight size={16} color="#8b1e3f" />
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

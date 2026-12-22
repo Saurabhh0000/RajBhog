@@ -1,23 +1,23 @@
-// src/pages/ContactUs.jsx  — zero logic changes
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import {
-  Mail,
-  Phone,
-  User,
-  Send,
-  MessageSquare,
-  CheckCircle2,
-  MapPin,
   Clock,
-  ShieldCheck,
   Headphones,
+  Loader2,
+  Mail,
+  MapPin,
+  MessageSquare,
+  Phone,
+  Send,
+  ShieldCheck,
+  Sparkles,
+  User,
 } from "lucide-react";
 import { submitContact } from "../api/public/contactApi";
 import { getMyProfile } from "../api/user/profileApi";
-import "../styles/UserContactUs.css";
+import "../styles/UserPortal.css";
 
-export default function ContactUs() {
+export default function UserContactUs() {
   const [loading, setLoading] = useState(false);
   const [profile, setProfile] = useState(null);
   const [form, setForm] = useState({
@@ -29,9 +29,10 @@ export default function ContactUs() {
   });
 
   useEffect(() => {
-    const fetchProfile = async () => {
-      try {
-        const res = await getMyProfile();
+    let active = true;
+    getMyProfile()
+      .then((res) => {
+        if (!active || !res.data) return;
         const data = res.data;
         setProfile(data);
         setForm((prev) => ({
@@ -39,273 +40,234 @@ export default function ContactUs() {
           name: data.fullName || "",
           email: data.email || "",
         }));
-      } catch (err) {
-        console.error("Profile load failed", err);
-      }
+      })
+      .catch(() => {
+        // Keep form usable even if profile prefill fails
+      });
+    return () => {
+      active = false;
     };
-    fetchProfile();
   }, []);
 
   const onChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
   const submit = async (e) => {
     e.preventDefault();
-    if (!form.name.trim()) {
-      toast.error("Please enter your full name.");
-      return;
-    }
-    if (!form.email.trim()) {
-      toast.error("Please enter a valid email address.");
-      return;
-    }
-    if (!form.subject.trim()) {
-      toast.error("Please enter a subject for your request.");
-      return;
-    }
-    if (!form.message.trim()) {
-      toast.error("Please write a message before submitting.");
-      return;
-    }
+    if (!form.name.trim()) return toast.error("Please enter your full name");
+    if (!form.email.trim()) return toast.error("Please enter a valid email");
+    if (!form.subject.trim()) return toast.error("Please enter a subject");
+    if (!form.message.trim()) return toast.error("Please write your message");
+
     try {
       setLoading(true);
       await submitContact(form);
-      toast.success(
-        "Your message has been sent! We'll get back to you within 24 hours.",
-      );
-      setForm({ ...form, subject: "", message: "" });
+      toast.success("Message sent! We'll reply within 24 hours");
+      setForm((prev) => ({ ...prev, subject: "", message: "" }));
     } catch {
-      toast.error(
-        "Something went wrong. Please try again or email us directly.",
-      );
+      toast.error("Something went wrong. Please try again.");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="ucu__page">
-      <div className="ucu__container">
-        {/* ══ LEFT PANEL ══ */}
-        <aside className="ucu__left">
-          <div className="ucu__brand-intro">
-            <div className="ucu__brand-icon">
-              <Headphones size={26} />
-            </div>
-            <div>
-              <h1 className="ucu__heading">We're here to help</h1>
-              <p className="ucu__subheading">
-                Have a question or concern? Reach out to the RAJBHOG support
-                team — we respond within 24 hours.
-              </p>
-            </div>
+    <div className="rup-page">
+      <section className="rup-hero">
+        <div className="rup-hero-left">
+          <span className="rup-eyebrow">
+            <Sparkles size={11} /> Local Store Care
+          </span>
+          <h1 className="rup-title">
+            Customer <em>Support</em>
+          </h1>
+          <p className="rup-sub">
+            Have a question about an order, delivery, or product? Reach our
+            Nokha team directly — we reply within 24 hours.
+          </p>
+        </div>
+      </section>
+
+      <div className="rup-split">
+        {/* LEFT INFO */}
+        <aside className="rup-panel">
+          <div className="rup-section-title">
+            <span className="rup-section-ico">
+              <Headphones size={18} />
+            </span>
+            <h2>Contact Details</h2>
           </div>
 
-          {profile && (
-            <div className="ucu__user-card">
-              <div className="ucu__user-avatar">
-                {profile.fullName?.charAt(0)?.toUpperCase() || (
-                  <User size={18} />
-                )}
-              </div>
-              <div className="ucu__user-info">
-                <span className="ucu__user-tag">Submitting as</span>
-                <strong className="ucu__user-name">{profile.fullName}</strong>
-                <span className="ucu__user-email">{profile.email}</span>
-              </div>
-              <div className="ucu__verified-badge">
-                <CheckCircle2 size={15} /> Verified
-              </div>
-            </div>
-          )}
-
-          <div className="ucu__methods">
-            <h3 className="ucu__methods-title">Contact Details</h3>
-
-            <a href="mailto:support@rajbhog.com" className="ucu__method-card">
-              <div className="ucu__method-icon ucu__method-icon--mail">
-                <Mail size={19} />
-              </div>
-              <div className="ucu__method-body">
-                <span className="ucu__method-label">Email Support</span>
-                <span className="ucu__method-value">support@rajbhog.com</span>
+          <div className="rup-list">
+            <a
+              href="mailto:rajbhogstore@gmail.com"
+              className="rup-row"
+              style={{ textDecoration: "none" }}
+            >
+              <span className="rup-stat-ico tone-maroon">
+                <Mail size={17} />
+              </span>
+              <div className="rup-row-main">
+                <div className="rup-row-sub">Email Support</div>
+                <div className="rup-row-title">rajbhogstore@gmail.com</div>
               </div>
             </a>
 
-            <a href="tel:+919876543210" className="ucu__method-card">
-              <div className="ucu__method-icon ucu__method-icon--phone">
-                <Phone size={19} />
-              </div>
-              <div className="ucu__method-body">
-                <span className="ucu__method-label">Call Us</span>
-                <span className="ucu__method-value">+91 98765 43210</span>
+            <a
+              href="tel:+919876543210"
+              className="rup-row"
+              style={{ textDecoration: "none" }}
+            >
+              <span className="rup-stat-ico tone-gold">
+                <Phone size={17} />
+              </span>
+              <div className="rup-row-main">
+                <div className="rup-row-sub">Call Us</div>
+                <div className="rup-row-title">+91 98765 43210</div>
               </div>
             </a>
 
-            <div className="ucu__method-card ucu__method-card--static">
-              <div className="ucu__method-icon ucu__method-icon--map">
-                <MapPin size={19} />
-              </div>
-              <div className="ucu__method-body">
-                <span className="ucu__method-label">Store Address</span>
-                <span className="ucu__method-value">
-                  Nokha, Sasaram, Rohtas
-                  <br />
-                  Bihar — 802215
-                </span>
+            <div className="rup-row">
+              <span className="rup-stat-ico tone-green">
+                <MapPin size={17} />
+              </span>
+              <div className="rup-row-main">
+                <div className="rup-row-sub">Store Address</div>
+                <div className="rup-row-title">
+                  Nokha, Sasaram, Rohtas, Bihar — 802215
+                </div>
               </div>
             </div>
           </div>
 
-          <div className="ucu__trust-row">
-            <div className="ucu__trust-pill">
-              <Clock size={13} />
-              <span>24-hr response</span>
-            </div>
-            <div className="ucu__trust-pill">
-              <ShieldCheck size={13} />
-              <span>Secure &amp; private</span>
-            </div>
-            <div className="ucu__trust-pill">
-              <CheckCircle2 size={13} />
-              <span>Expert support</span>
-            </div>
+          <div className="rup-mini-grid">
+            <span className="rup-badge tone-amber">
+              <Clock size={11} /> 24-hr reply
+            </span>
+            <span className="rup-badge tone-green">
+              <ShieldCheck size={11} /> Secure &amp; private
+            </span>
           </div>
         </aside>
 
-        {/* ══ RIGHT PANEL — FORM ══ */}
-        <section className="ucu__form-panel">
-          <div className="ucu__form-header">
-            <div className="ucu__form-header-text">
-              <h2 className="ucu__form-title">Send us a message</h2>
-              <p className="ucu__form-subtitle">
-                Fill in the details below and our team will get back to you
-                shortly.
-              </p>
-            </div>
-            <div className="ucu__form-badge">
-              <MessageSquare size={14} /> Support Request
-            </div>
+        {/* RIGHT FORM */}
+        <section className="rup-panel">
+          <div className="rup-section-title">
+            <span className="rup-section-ico">
+              <MessageSquare size={18} />
+            </span>
+            <h2>Send Us a Message</h2>
           </div>
 
-          <form className="ucu__form" onSubmit={submit} noValidate>
-            {/* Name + Email */}
-            <div className="ucu__row-2">
-              <div className="ucu__field">
-                <label className="ucu__label" htmlFor="ucu-name">
-                  Full Name <span className="ucu__req">*</span>
+          <form
+            onSubmit={submit}
+            noValidate
+            style={{ display: "flex", flexDirection: "column", gap: 14 }}
+          >
+            <div className="rup-row-2">
+              <div className="rup-field">
+                <label className="rup-label" htmlFor="uc-name">
+                  Full Name
                 </label>
-                <div className="ucu__input-wrap">
-                  <User size={16} className="ucu__input-icon" />
+                <div className="rup-input-wrap">
+                  <User size={15} className="rup-input-ico" />
                   <input
-                    id="ucu-name"
+                    id="uc-name"
                     name="name"
                     type="text"
-                    className="ucu__input"
+                    className="rup-input has-ico"
                     value={form.name}
                     onChange={onChange}
                     placeholder="Your full name"
-                    readOnly={!!profile}
+                    readOnly={Boolean(profile)}
                   />
-                  {!!profile && (
-                    <span className="ucu__locked-tag">Auto-filled</span>
-                  )}
                 </div>
               </div>
 
-              <div className="ucu__field">
-                <label className="ucu__label" htmlFor="ucu-email">
-                  Email Address <span className="ucu__req">*</span>
+              <div className="rup-field">
+                <label className="rup-label" htmlFor="uc-email">
+                  Email Address
                 </label>
-                <div className="ucu__input-wrap">
-                  <Mail size={16} className="ucu__input-icon" />
+                <div className="rup-input-wrap">
+                  <Mail size={15} className="rup-input-ico" />
                   <input
-                    id="ucu-email"
+                    id="uc-email"
                     name="email"
                     type="email"
-                    className="ucu__input"
+                    className="rup-input has-ico"
                     value={form.email}
                     onChange={onChange}
                     placeholder="you@example.com"
-                    readOnly={!!profile}
+                    readOnly={Boolean(profile)}
                   />
-                  {!!profile && (
-                    <span className="ucu__locked-tag">Auto-filled</span>
-                  )}
                 </div>
               </div>
             </div>
 
-            {/* Phone */}
-            <div className="ucu__field">
-              <label className="ucu__label" htmlFor="ucu-phone">
-                Phone Number <span className="ucu__optional">optional</span>
-              </label>
-              <div className="ucu__input-wrap">
-                <Phone size={16} className="ucu__input-icon" />
-                <input
-                  id="ucu-phone"
-                  name="phone"
-                  type="tel"
-                  className="ucu__input"
-                  value={form.phone}
-                  onChange={onChange}
-                  placeholder="+91 XXXXX XXXXX"
-                />
+            <div className="rup-row-2">
+              <div className="rup-field">
+                <label className="rup-label" htmlFor="uc-phone">
+                  Phone (Optional)
+                </label>
+                <div className="rup-input-wrap">
+                  <Phone size={15} className="rup-input-ico" />
+                  <input
+                    id="uc-phone"
+                    name="phone"
+                    type="tel"
+                    className="rup-input has-ico"
+                    value={form.phone}
+                    onChange={onChange}
+                    placeholder="+91 XXXXX XXXXX"
+                  />
+                </div>
               </div>
-            </div>
 
-            {/* Subject */}
-            <div className="ucu__field">
-              <label className="ucu__label" htmlFor="ucu-subject">
-                Subject <span className="ucu__req">*</span>
-              </label>
-              <div className="ucu__input-wrap">
-                <MessageSquare size={16} className="ucu__input-icon" />
+              <div className="rup-field">
+                <label className="rup-label" htmlFor="uc-subject">
+                  Subject
+                </label>
                 <input
-                  id="ucu-subject"
+                  id="uc-subject"
                   name="subject"
                   type="text"
-                  className="ucu__input"
+                  className="rup-input"
                   value={form.subject}
                   onChange={onChange}
-                  placeholder="Brief description of your issue"
+                  placeholder="Order, delivery, or product query"
                 />
               </div>
             </div>
 
-            {/* Message */}
-            <div className="ucu__field">
-              <label className="ucu__label" htmlFor="ucu-message">
-                Message <span className="ucu__req">*</span>
+            <div className="rup-field">
+              <label className="rup-label" htmlFor="uc-msg">
+                Message
               </label>
               <textarea
-                id="ucu-message"
+                id="uc-msg"
                 name="message"
-                className="ucu__textarea"
-                rows={5}
+                className="rup-textarea"
+                rows={4}
                 value={form.message}
                 onChange={onChange}
-                placeholder="Please describe your issue or question in detail…"
+                placeholder="Tell us how we can help…"
               />
-              <div className="ucu__char-hint">
-                {form.message.length > 0
-                  ? `${form.message.length} characters`
-                  : "Be as specific as possible — it helps us resolve faster."}
-              </div>
             </div>
 
-            {/* Submit */}
             <button
               type="submit"
-              className="ucu__submit-btn"
-              disabled={loading}>
+              className="rup-btn-primary"
+              style={{ minHeight: 44, alignSelf: "flex-start", padding: "0 26px" }}
+              disabled={loading}
+            >
               {loading ? (
                 <>
-                  <span className="ucu__spinner" /> Sending your message…
+                  <Loader2 size={15} className="rup-spin" />
+                  <span>Sending…</span>
                 </>
               ) : (
                 <>
-                  <Send size={16} /> Send Message
+                  <Send size={15} />
+                  <span>Send Message</span>
                 </>
               )}
             </button>

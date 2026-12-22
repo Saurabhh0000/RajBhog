@@ -1,6 +1,22 @@
-// src/pages/UserCart.jsx
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
+import {
+  AlertTriangle,
+  ArrowRight,
+  BadgePercent,
+  CheckCircle2,
+  Loader2,
+  MapPin,
+  Minus,
+  Package,
+  Plus,
+  Receipt,
+  ShoppingBag,
+  ShoppingCart,
+  Sparkles,
+  Trash2,
+} from "lucide-react";
 import {
   getMyCart,
   updateQuantity,
@@ -9,31 +25,8 @@ import {
 } from "../api/user/cartApi";
 import { getMyAddresses } from "../api/user/addressApi";
 import { getAvailableCoupons } from "../api/user/couponApi";
-import { useNavigate } from "react-router-dom";
-import "../styles/UserCart.css";
+import "../styles/UserPortal.css";
 
-import {
-  ShoppingCart,
-  Trash2,
-  Minus,
-  Plus,
-  MapPin,
-  ArrowRight,
-  Package,
-  CheckCircle,
-  ShoppingBag,
-  AlertTriangle,
-  Receipt,
-  Tag,
-  Zap,
-  BadgePercent,
-  ChevronRight,
-  Star,
-} from "lucide-react";
-
-/* ============================================================
-   MAIN COMPONENT — ALL ORIGINAL LOGIC PRESERVED
-   ============================================================ */
 export default function UserCart() {
   const navigate = useNavigate();
 
@@ -41,12 +34,12 @@ export default function UserCart() {
   const [coupons, setCoupons] = useState([]);
   const [defaultAddress, setDefaultAddress] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [busyId, setBusyId] = useState(null);
 
-  /* ── Load cart ── */
   const loadCart = async () => {
     try {
       const res = await getMyCart();
-      setItems(res.data || []);
+      setItems(Array.isArray(res.data) ? res.data : []);
     } catch {
       setItems([]);
     } finally {
@@ -54,108 +47,120 @@ export default function UserCart() {
     }
   };
 
-  /* ── Load addresses ── */
-  const loadAddresses = async () => {
-    try {
-      const res = await getMyAddresses();
-      const def = res.data?.find((a) => a.isDefault);
-      if (def) setDefaultAddress(def);
-      else if (res.data?.length > 0) setDefaultAddress(res.data[0]);
-    } catch {
-      setDefaultAddress(null);
-    }
-  };
-
   useEffect(() => {
-    loadCart();
-    loadAddresses();
+    let active = true;
+    Promise.all([getMyCart(), getMyAddresses()])
+      .then(([cartRes, addrRes]) => {
+        if (!active) return;
+        setItems(Array.isArray(cartRes.data) ? cartRes.data : []);
+        const addrs = Array.isArray(addrRes.data) ? addrRes.data : [];
+        setDefaultAddress(addrs.find((a) => a.isDefault) || addrs[0] || null);
+      })
+      .catch(() => {
+        if (active) setItems([]);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
-  /* ── Update quantity ── */
+  const subtotal = items.reduce((s, i) => s + Number(i.totalPrice || 0), 0);
+  const itemCount = items.reduce((s, i) => s + Number(i.quantity || 0), 0);
+
+  useEffect(() => {
+    if (subtotal <= 0) return;
+    let active = true;
+    getAvailableCoupons(subtotal)
+      .then((res) => {
+        if (active) setCoupons(Array.isArray(res.data) ? res.data : []);
+      })
+      .catch(() => {
+        if (active) setCoupons([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [subtotal]);
+
   const handleQtyChange = async (id, qty) => {
     if (qty < 1) return;
     try {
+      setBusyId(id);
       await updateQuantity(id, qty);
-      toast.success("Quantity updated!", { icon: "✅", duration: 2000 });
-      loadCart();
+      await loadCart();
     } catch (e) {
       toast.error(
-        e.response?.data?.message ||
-          "Couldn't update quantity. Please try again.",
-        { icon: "⚠️", duration: 3000 },
+        e.response?.data?.message || "Couldn't update quantity. Please try again.",
       );
+    } finally {
+      setBusyId(null);
     }
   };
 
-  /* ── Remove item ── */
   const handleRemove = async (id) => {
-    await removeItem(id);
-    toast.success("Item removed from cart.", { icon: "🗑️", duration: 2500 });
-    loadCart();
+    try {
+      setBusyId(id);
+      await removeItem(id);
+      toast.success("Item removed from cart");
+      await loadCart();
+    } catch {
+      toast.error("Failed to remove item");
+    } finally {
+      setBusyId(null);
+    }
   };
 
-  /* ── Clear cart ── */
   const handleClear = async () => {
-    await clearCart();
-    toast.success("Your cart has been cleared.", {
-      icon: "🧹",
-      duration: 2500,
-    });
-    setItems([]);
+    try {
+      await clearCart();
+      setItems([]);
+      setCoupons([]);
+      toast.success("Cart cleared");
+    } catch {
+      toast.error("Failed to clear cart");
+    }
   };
 
-  /* ── Proceed to checkout ── */
   const proceedToCheckout = () => {
     if (!defaultAddress) {
-      toast.error("Please add a delivery address before checkout.", {
-        icon: "📍",
-        duration: 3500,
-      });
+      toast.error("Please add a delivery address before checkout");
       navigate("/user/settings");
       return;
     }
     navigate("/user/checkout");
   };
 
-  const subtotal = items.reduce((s, i) => s + Number(i.totalPrice), 0);
-  const itemCount = items.reduce((s, i) => s + i.quantity, 0);
-
-  useEffect(() => {
-    if (subtotal <= 0) return;
-    getAvailableCoupons(subtotal)
-      .then((res) => setCoupons(res.data))
-      .catch(() => setCoupons([]));
-  }, [subtotal]);
-
-  /* ── Loading ── */
   if (loading) {
     return (
-      <div className="ucart__loading-page">
-        <div className="ucart__loading-ring" />
-        <p className="ucart__loading-text">Loading your cart…</p>
+      <div className="rup-page">
+        <div className="rup-loading">
+          <Loader2 size={28} className="rup-spin" />
+          <span>Loading your cart…</span>
+        </div>
       </div>
     );
   }
 
-  /* ── Empty ── */
   if (items.length === 0) {
     return (
-      <div className="ucart__empty-page">
-        <div className="ucart__empty-card">
-          <div className="ucart__empty-icon">
-            <ShoppingCart size={42} />
-          </div>
-          <h3 className="ucart__empty-title">Your cart is empty</h3>
-          <p className="ucart__empty-sub">
-            Looks like you haven't added anything yet. Explore fresh groceries,
-            cooking oils, spices and more from RAJBHOG.
+      <div className="rup-page">
+        <div className="rup-empty" style={{ padding: "68px 22px" }}>
+          <span className="rup-empty-ico">
+            <ShoppingCart size={28} />
+          </span>
+          <h3>Your cart is empty</h3>
+          <p>
+            Explore fresh groceries, spices, cooking oils, and daily essentials
+            from RAJBHOG.
           </p>
-          <div className="ucart__empty-tip">
-            💡 Browse categories or search for products to add them to your cart
-          </div>
           <button
-            className="ucart__shop-btn"
-            onClick={() => navigate("/user/categories")}>
+            type="button"
+            className="rup-btn-primary"
+            onClick={() => navigate("/user/categories")}
+          >
             <ShoppingBag size={15} />
             <span>Start Shopping</span>
           </button>
@@ -164,251 +169,323 @@ export default function UserCart() {
     );
   }
 
-  /* ============================================================
-     CART WITH ITEMS
-     ============================================================ */
   return (
-    <div className="ucart__page">
-      <div className="ucart__inner">
-        {/* ══ HEADER ══ */}
-        <div className="ucart__header">
-          <div className="ucart__header-left">
-            <div className="ucart__header-icon">
-              <ShoppingCart size={22} />
-            </div>
-            <div className="ucart__header-text">
-              <h1 className="ucart__header-title">Shopping Cart</h1>
-              <p className="ucart__header-sub">
-                {itemCount} {itemCount === 1 ? "item" : "items"} in your basket
-              </p>
-            </div>
-          </div>
-          <button className="ucart__clear-btn" onClick={handleClear}>
-            <Trash2 size={13} />
+    <div className="rup-page">
+      <section className="rup-hero">
+        <div className="rup-hero-left">
+          <span className="rup-eyebrow">
+            <Sparkles size={11} /> Basket Review
+          </span>
+          <h1 className="rup-title">
+            Shopping <em>Cart</em>
+          </h1>
+          <p className="rup-sub">
+            {itemCount} {itemCount === 1 ? "item" : "items"} ready for checkout.
+          </p>
+        </div>
+
+        <div className="rup-hero-actions">
+          <button
+            type="button"
+            className="rup-btn-ghost"
+            onClick={handleClear}
+          >
+            <Trash2 size={14} />
             <span>Clear Cart</span>
           </button>
         </div>
+      </section>
 
-        {/* ══ BODY GRID ══ */}
-        <div className="ucart__body">
-          {/* ─── ITEM LIST ─── */}
-          <div className="ucart__items-col">
-            <div className="ucart__items-list">
-              {items.map((item, idx) => (
-                <div key={item.id} className="ucart__item">
-                  {/* Colored top accent */}
-                  <div className="ucart__item-accent" />
-
-                  {/* Item head: icon + name/unit + remove btn */}
-                  <div className="ucart__item-head">
-                    <div className="ucart__item-icon-wrap">
-                      <Package size={20} />
-                    </div>
-
-                    <div className="ucart__item-details">
-                      <p className="ucart__item-name" title={item.productName}>
-                        {item.productName}
-                      </p>
-                      <div className="ucart__item-tags">
-                        <span className="ucart__unit-tag">{item.unit}</span>
-                        <span className="ucart__unit-price-tag">
-                          <Tag size={10} /> ₹{item.price} each
-                        </span>
-                      </div>
-                    </div>
-
-                    <button
-                      className="ucart__remove-btn"
-                      onClick={() => handleRemove(item.id)}
-                      aria-label={`Remove ${item.productName}`}
-                      title="Remove item">
-                      <Trash2 size={14} />
-                    </button>
+      <div className="rup-cart-layout">
+        {/* ITEMS */}
+        <div className="rup-list">
+          {items.map((item) => (
+            <div key={item.id} className="rup-cart-item">
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "flex-start",
+                  gap: 12,
+                }}
+              >
+                <span className="rup-stat-ico tone-maroon">
+                  <Package size={19} />
+                </span>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div
+                    style={{
+                      fontWeight: 800,
+                      fontSize: "0.96rem",
+                      color: "#1e0d12",
+                    }}
+                  >
+                    {item.productName}
                   </div>
+                  <div
+                    style={{
+                      display: "flex",
+                      flexWrap: "wrap",
+                      gap: 6,
+                      marginTop: 5,
+                    }}
+                  >
+                    <span className="rup-badge tone-gold">{item.unit}</span>
+                    <span className="rup-badge tone-slate">
+                      ₹{Number(item.price || 0).toLocaleString("en-IN")} each
+                    </span>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="rup-btn-danger"
+                  style={{ minHeight: 34, padding: "0 10px" }}
+                  disabled={busyId === item.id}
+                  onClick={() => handleRemove(item.id)}
+                  aria-label={`Remove ${item.productName}`}
+                >
+                  <Trash2 size={14} />
+                </button>
+              </div>
 
-                  {/* Item foot: unit price | qty stepper | total */}
-                  <div className="ucart__item-foot">
-                    <div className="ucart__price-info">
-                      <span className="ucart__price-label">Unit Price</span>
-                      <span className="ucart__price-value">₹{item.price}</span>
-                    </div>
+              <div
+                style={{
+                  paddingTop: 10,
+                  borderTop: "1px solid #f2e8da",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 12,
+                }}
+              >
+                <div className="rup-qty">
+                  <button
+                    type="button"
+                    disabled={item.quantity <= 1 || busyId === item.id}
+                    onClick={() => handleQtyChange(item.id, item.quantity - 1)}
+                    aria-label="Decrease quantity"
+                  >
+                    <Minus size={14} />
+                  </button>
+                  <span>{item.quantity}</span>
+                  <button
+                    type="button"
+                    disabled={busyId === item.id}
+                    onClick={() => handleQtyChange(item.id, item.quantity + 1)}
+                    aria-label="Increase quantity"
+                  >
+                    <Plus size={14} />
+                  </button>
+                </div>
 
-                    <div className="ucart__qty-ctrl">
-                      <button
-                        className="ucart__qty-btn ucart__qty-minus"
-                        disabled={item.quantity === 1}
-                        onClick={() =>
-                          handleQtyChange(item.id, item.quantity - 1)
-                        }
-                        aria-label="Decrease quantity">
-                        <Minus size={13} />
-                      </button>
-                      <input
-                        className="ucart__qty-display"
-                        type="number"
-                        value={item.quantity}
-                        readOnly
-                        aria-label="Quantity"
-                      />
-                      <button
-                        className="ucart__qty-btn ucart__qty-plus"
-                        onClick={() =>
-                          handleQtyChange(item.id, item.quantity + 1)
-                        }
-                        aria-label="Increase quantity">
-                        <Plus size={13} />
-                      </button>
-                    </div>
+                <div style={{ textAlign: "right" }}>
+                  <div
+                    style={{
+                      fontSize: 10.5,
+                      fontWeight: 700,
+                      textTransform: "uppercase",
+                      color: "#766267",
+                    }}
+                  >
+                    Line Total
+                  </div>
+                  <strong style={{ fontSize: "1.08rem", color: "#1e0d12" }}>
+                    ₹{Number(item.totalPrice || 0).toLocaleString("en-IN")}
+                  </strong>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
 
-                    <div className="ucart__item-total">
-                      <span className="ucart__total-label">Total</span>
-                      <span className="ucart__total-value">
-                        ₹{item.totalPrice}
+        {/* SUMMARY */}
+        <aside className="rup-summary-card">
+          <div className="rup-summary-head">
+            <Receipt size={18} />
+            <span>Order Summary</span>
+          </div>
+
+          <div className="rup-summary-body">
+            {coupons.length > 0 && (
+              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                <div
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 5,
+                    fontSize: 11.5,
+                    fontWeight: 800,
+                    color: "#6d1431",
+                    textTransform: "uppercase",
+                    letterSpacing: "0.06em",
+                  }}
+                >
+                  <BadgePercent size={14} /> Available Offers
+                </div>
+                {coupons.slice(0, 2).map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    style={{
+                      width: "100%",
+                      textAlign: "left",
+                      padding: "10px 12px",
+                      borderRadius: 12,
+                      border: "1px dashed rgba(139,30,63,0.3)",
+                      background: "#faedf1",
+                      cursor: "pointer",
+                      fontFamily: "inherit",
+                    }}
+                    onClick={() =>
+                      navigate("/user/checkout", {
+                        state: { couponCode: c.code },
+                      })
+                    }
+                  >
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        gap: 8,
+                      }}
+                    >
+                      <strong
+                        style={{
+                          fontFamily: "ui-monospace, monospace",
+                          color: "#6d1431",
+                          fontSize: "0.84rem",
+                        }}
+                      >
+                        {c.code}
+                      </strong>
+                      <span style={{ fontSize: 11, color: "#8b1e3f", fontWeight: 700 }}>
+                        Tap to apply →
                       </span>
                     </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
+                    {c.bannerText && (
+                      <div style={{ fontSize: 11.5, color: "#5a494e", marginTop: 3 }}>
+                        {c.bannerText}
+                      </div>
+                    )}
+                  </button>
+                ))}
+              </div>
+            )}
 
-          {/* ─── ORDER SUMMARY SIDEBAR ─── */}
-          <div className="ucart__summary-col">
-            <div className="ucart__summary-card">
-              {/* Summary header */}
-              <div className="ucart__sum-head">
-                <div className="ucart__sum-head-icon">
-                  <Receipt size={15} />
+            <div className="rup-kv">
+              <span>Subtotal ({itemCount} items)</span>
+              <strong>₹{subtotal.toFixed(2)}</strong>
+            </div>
+            <div className="rup-kv">
+              <span>Delivery Fee</span>
+              <span className="rup-badge tone-green">FREE</span>
+            </div>
+
+            <div className="rup-total-box">
+              <div>
+                <div style={{ fontSize: 12, fontWeight: 800, color: "#4a3a3f" }}>
+                  Total Payable
                 </div>
-                <span className="ucart__sum-head-title">Order Summary</span>
+                <small style={{ fontSize: 11, color: "#766267" }}>
+                  Inclusive of all taxes
+                </small>
+              </div>
+              <strong>₹{subtotal.toFixed(2)}</strong>
+            </div>
+
+            {/* Address */}
+            <div
+              style={{
+                padding: 12,
+                borderRadius: 14,
+                border: "1px solid #eadfce",
+                background: "#fcfaf6",
+                display: "flex",
+                flexDirection: "column",
+                gap: 6,
+              }}
+            >
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 8,
+                }}
+              >
+                <span
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 5,
+                    fontSize: 11,
+                    fontWeight: 800,
+                    textTransform: "uppercase",
+                    color: "#6d1431",
+                  }}
+                >
+                  <MapPin size={13} /> Delivery Address
+                </span>
+                <button
+                  type="button"
+                  style={{
+                    background: "none",
+                    border: "none",
+                    color: "#8b1e3f",
+                    fontSize: 11.5,
+                    fontWeight: 700,
+                    cursor: "pointer",
+                  }}
+                  onClick={() => navigate("/user/settings")}
+                >
+                  {defaultAddress ? "Change" : "Add"}
+                </button>
               </div>
 
-              <div className="ucart__sum-body">
-                {/* Available offers / coupons */}
-                {coupons.length > 0 && (
-                  <div className="ucart__offers-block">
-                    <div className="ucart__offers-label">
-                      <BadgePercent size={13} />
-                      <span>Available Offers</span>
-                    </div>
-                    <div className="ucart__offers-list">
-                      {coupons.slice(0, 2).map((c, idx) => (
-                        <div
-                          key={c.id}
-                          className={`ucart__offer-card${idx === 0 ? " ucart__offer-card--best" : ""}`}
-                          onClick={() =>
-                            navigate("/user/checkout", {
-                              state: { couponCode: c.code },
-                            })
-                          }
-                          role="button"
-                          tabIndex={0}>
-                          {idx === 0 && (
-                            <span className="ucart__offer-best-badge">
-                              <Star size={9} /> BEST
-                            </span>
-                          )}
-                          <p className="ucart__offer-desc">{c.bannerText}</p>
-                          <div className="ucart__offer-row">
-                            <span className="ucart__offer-hint">
-                              Tap to apply at checkout
-                            </span>
-                            <span className="ucart__offer-code">{c.code}</span>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
+              {defaultAddress ? (
+                <div style={{ fontSize: 12.5, color: "#4a3a3f", lineHeight: 1.45 }}>
+                  <div style={{ fontWeight: 700, color: "#1e0d12" }}>
+                    {defaultAddress.addressLine1}
                   </div>
-                )}
-
-                {/* Price rows */}
-                <div className="ucart__price-rows">
-                  <div className="ucart__price-row">
-                    <span>
-                      Subtotal ({itemCount} {itemCount === 1 ? "item" : "items"}
-                      )
-                    </span>
-                    <span className="ucart__price-row-val">
-                      ₹{subtotal.toFixed(2)}
-                    </span>
-                  </div>
-                  <div className="ucart__price-row">
-                    <span>Delivery Fee</span>
-                    <span className="ucart__price-row-free">
-                      <Zap size={11} /> FREE
-                    </span>
-                  </div>
-                </div>
-
-                <div className="ucart__dashed-hr" />
-
-                {/* Total payable */}
-                <div className="ucart__total-box">
                   <div>
-                    <p className="ucart__total-box-label">Total Payable</p>
-                    <p className="ucart__total-box-note">All taxes included</p>
+                    {defaultAddress.city}, {defaultAddress.state} —{" "}
+                    {defaultAddress.pincode}
                   </div>
-                  <span className="ucart__total-box-amount">
-                    ₹{subtotal.toFixed(2)}
+                  <span
+                    className="rup-badge tone-green"
+                    style={{ marginTop: 6 }}
+                  >
+                    <CheckCircle2 size={10} /> Default
                   </span>
                 </div>
-
-                {/* Delivery address */}
-                <div className="ucart__addr-block">
-                  <div className="ucart__addr-block-label">
-                    <MapPin size={13} /> Delivery Address
-                  </div>
-
-                  {defaultAddress ? (
-                    <div className="ucart__addr-content">
-                      <p className="ucart__addr-line1">
-                        {defaultAddress.addressLine1}
-                      </p>
-                      <p className="ucart__addr-city">
-                        {defaultAddress.city}, {defaultAddress.state}
-                      </p>
-                      <div className="ucart__addr-footer">
-                        <span className="ucart__addr-default-badge">
-                          <CheckCircle size={10} /> Default
-                        </span>
-                        <button
-                          className="ucart__addr-change-btn"
-                          onClick={() => navigate("/user/settings")}>
-                          Change <ChevronRight size={11} />
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="ucart__addr-missing">
-                      <AlertTriangle size={24} />
-                      <p>No delivery address set</p>
-                      <button
-                        className="ucart__add-addr-btn"
-                        onClick={() => navigate("/user/settings")}>
-                        <MapPin size={12} /> Add Address
-                      </button>
-                    </div>
-                  )}
+              ) : (
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 7,
+                    fontSize: 12,
+                    color: "#be123c",
+                    fontWeight: 600,
+                  }}
+                >
+                  <AlertTriangle size={15} /> No delivery address saved yet.
                 </div>
-
-                {/* Checkout CTA */}
-                <button
-                  className="ucart__checkout-btn"
-                  disabled={!defaultAddress}
-                  onClick={proceedToCheckout}>
-                  <span>Proceed to Checkout</span>
-                  <ArrowRight size={17} />
-                </button>
-
-                {!defaultAddress && (
-                  <p className="ucart__checkout-disabled-note">
-                    Add a delivery address to enable checkout
-                  </p>
-                )}
-              </div>
+              )}
             </div>
+
+            <button
+              type="button"
+              className="rup-btn-primary"
+              style={{ width: "100%", minHeight: 46 }}
+              disabled={!defaultAddress}
+              onClick={proceedToCheckout}
+            >
+              <span>Proceed to Checkout</span>
+              <ArrowRight size={16} />
+            </button>
           </div>
-        </div>
+        </aside>
       </div>
     </div>
   );
