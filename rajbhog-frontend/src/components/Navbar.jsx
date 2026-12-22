@@ -15,6 +15,7 @@ import {
   UserCircle2,
   X,
 } from "lucide-react";
+import NotificationBell from "./NotificationBell";
 import "../styles/Navbar.css";
 
 const QUICK_CATEGORIES = [
@@ -190,6 +191,8 @@ export default function Navbar({
 
             {role && (
               <>
+                <NotificationBell />
+
                 <div className="rb-profile">
                   <UserCircle2 size={19} className="rb-profile-icon" />
                   <span className="rb-profile-name">

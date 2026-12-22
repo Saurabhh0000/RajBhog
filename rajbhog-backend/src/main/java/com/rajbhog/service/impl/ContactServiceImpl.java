@@ -11,11 +11,14 @@ import com.rajbhog.dto.request.ContactRequest;
 import com.rajbhog.dto.response.ContactResponse;
 import com.rajbhog.entity.Contact;
 import com.rajbhog.entity.User;
+import com.rajbhog.dto.response.StoreSettingResponse;
 import com.rajbhog.enums.ContactStatus;
 import com.rajbhog.exception.ResourceNotFoundException;
 import com.rajbhog.repository.ContactRepository;
 import com.rajbhog.repository.UserRepository;
 import com.rajbhog.service.ContactService;
+import com.rajbhog.service.NotificationService;
+import com.rajbhog.service.StoreSettingService;
 
 import lombok.RequiredArgsConstructor;
 
@@ -26,6 +29,8 @@ public class ContactServiceImpl implements ContactService {
 
     private final ContactRepository contactRepository;
     private final UserRepository userRepository;
+    private final NotificationService notificationService;
+    private final StoreSettingService storeSettingService;
 
     @Override
     public ContactResponse submitContact(ContactRequest request) {
@@ -43,6 +48,16 @@ public class ContactServiceImpl implements ContactService {
                         .status(ContactStatus.OPEN)
                         .build()
         );
+
+        StoreSettingResponse settings = storeSettingService.getAdminSettings();
+        if (settings.isNotifyContacts()) {
+            notificationService.notifyAdmins(
+                    "CONTACT_SUBMITTED",
+                    "New Inquiry · " + request.getSubject(),
+                    request.getName() + " (" + request.getEmail() + ") submitted a contact message.",
+                    "/admin/contacts"
+            );
+        }
 
         return map(contact);
     }

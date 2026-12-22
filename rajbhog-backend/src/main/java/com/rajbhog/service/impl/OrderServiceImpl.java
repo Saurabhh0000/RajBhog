@@ -20,9 +20,11 @@ import com.rajbhog.entity.Payment;
 import com.rajbhog.entity.ProductVariant;
 import com.rajbhog.entity.User;
 import com.rajbhog.entity.UserAddress;
+import com.rajbhog.dto.response.StoreSettingResponse;
 import com.rajbhog.enums.OrderStatus;
 import com.rajbhog.enums.PaymentMethod;
 import com.rajbhog.enums.PaymentStatus;
+import com.rajbhog.enums.Role;
 import com.rajbhog.exception.OrderException;
 import com.rajbhog.repository.CartItemRepository;
 import com.rajbhog.repository.CartRepository;
@@ -35,7 +37,9 @@ import com.rajbhog.repository.UserRepository;
 import com.rajbhog.service.CouponService;
 import com.rajbhog.service.DeliveryRadiusService;
 import com.rajbhog.service.EmailService;
+import com.rajbhog.service.NotificationService;
 import com.rajbhog.service.OrderService;
+import com.rajbhog.service.StoreSettingService;
 import com.rajbhog.service.WalletService;
 
 import jakarta.transaction.Transactional;
@@ -57,6 +61,8 @@ public class OrderServiceImpl implements OrderService {
 	private final EmailService emailService;
 	private final WalletService walletService;
 	private final PaymentRepository paymentRepository;
+	private final NotificationService notificationService;
+	private final StoreSettingService storeSettingService;
 	
 	private final ProductVariantRepository productVariantRepository;
 
@@ -234,6 +240,36 @@ public class OrderServiceImpl implements OrderService {
 	    }
 	    BigDecimal remainingWallet = walletService.getWalletBalance(user);
 
+	    // 🔔 Real-time notifications (safe non-blocking)
+	    StoreSettingResponse settings = storeSettingService.getAdminSettings();
+	    notificationService.notifyUser(
+	            user.getEmail(),
+	            Role.CUSTOMER,
+	            "ORDER_PLACED",
+	            "Order Placed · #" + order.getOrderNumber(),
+	            "Your order of ₹" + finalAmount + " has been placed successfully.",
+	            "/user/orders/" + order.getOrderNumber()
+	    );
+	    if (settings.isNotifyOrders()) {
+	        notificationService.notifyAdmins(
+	                "ORDER_PLACED",
+	                "New Order · #" + order.getOrderNumber(),
+	                user.getEmail() + " placed an order worth ₹" + finalAmount + ".",
+	                "/admin/orders"
+	        );
+	    }
+	    int threshold = settings.getLowStockThreshold() != null ? settings.getLowStockThreshold() : 5;
+	    for (CartItem ci : cartItems) {
+	        ProductVariant v = ci.getVariant();
+	        if (v.getStock() <= threshold) {
+	            notificationService.notifyAdmins(
+	                    "LOW_STOCK",
+	                    "Low Stock · " + v.getProduct().getName(),
+	                    v.getProduct().getName() + " (" + v.getUnit() + ") has only " + v.getStock() + " left.",
+	                    "/admin/products"
+	            );
+	        }
+	    }
 
 	    return PlaceOrderResponse.builder()
 	            .orderNumber(order.getOrderNumber())
@@ -296,6 +332,21 @@ public class OrderServiceImpl implements OrderService {
 		}
 
 		orderRepository.save(order);
+
+		notificationService.notifyUser(
+				order.getUser().getEmail(),
+				Role.CUSTOMER,
+				"ORDER_STATUS",
+				"Order Cancelled · #" + order.getOrderNumber(),
+				"Your order has been cancelled." + (refundAmount.compareTo(BigDecimal.ZERO) > 0 && order.getPaymentStatus() == PaymentStatus.REFUNDED ? " ₹" + refundAmount + " refunded to wallet." : ""),
+				"/user/orders/" + order.getOrderNumber()
+		);
+		notificationService.notifyAdmins(
+				"ORDER_STATUS",
+				"Order Cancelled · #" + order.getOrderNumber(),
+				order.getUser().getEmail() + " cancelled order #" + order.getOrderNumber() + ".",
+				"/admin/orders"
+		);
 	}
 
 	@Override
@@ -350,6 +401,24 @@ public class OrderServiceImpl implements OrderService {
 	    order.setReturnRequestedAt(LocalDateTime.now());
 
 	    orderRepository.save(order);
+
+	    StoreSettingResponse settings = storeSettingService.getAdminSettings();
+	    notificationService.notifyUser(
+	            user.getEmail(),
+	            Role.CUSTOMER,
+	            "RETURN_REQUESTED",
+	            "Return Requested · #" + order.getOrderNumber(),
+	            "Your return request is under review by our team.",
+	            "/user/orders/" + order.getOrderNumber()
+	    );
+	    if (settings.isNotifyReturns()) {
+	        notificationService.notifyAdmins(
+	                "RETURN_REQUESTED",
+	                "Return Request · #" + order.getOrderNumber(),
+	                user.getEmail() + " requested a return: " + (reason != null ? reason : "No reason provided"),
+	                "/admin/orders"
+	        );
+	    }
 	}
 	
 	@Override

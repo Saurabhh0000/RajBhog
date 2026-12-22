@@ -12,10 +12,12 @@ import com.rajbhog.entity.Order;
 import com.rajbhog.entity.Payment;
 import com.rajbhog.enums.OrderStatus;
 import com.rajbhog.enums.PaymentStatus;
+import com.rajbhog.enums.Role;
 import com.rajbhog.exception.OrderException;
 import com.rajbhog.repository.OrderRepository;
 import com.rajbhog.repository.PaymentRepository;
 import com.rajbhog.service.AdminPaymentService;
+import com.rajbhog.service.NotificationService;
 import com.rajbhog.service.WalletService;
 
 import lombok.RequiredArgsConstructor;
@@ -28,6 +30,7 @@ public class AdminPaymentServiceImpl implements AdminPaymentService {
     private final PaymentRepository paymentRepository;
     private final OrderRepository orderRepository;
     private final WalletService walletService;
+    private final NotificationService notificationService;
 
     @Override
     public List<AdminPaymentResponse> getAllPayments() {
@@ -111,6 +114,15 @@ public class AdminPaymentServiceImpl implements AdminPaymentService {
 
         paymentRepository.save(payment);
         orderRepository.save(order);
+
+        notificationService.notifyUser(
+                order.getUser().getEmail(),
+                Role.CUSTOMER,
+                "PAYMENT_UPDATED",
+                "Payment " + newStatus.name() + " · #" + order.getOrderNumber(),
+                "Payment status for your order has been updated to " + newStatus.name() + ".",
+                "/user/orders/" + order.getOrderNumber()
+        );
     }
 
     // 🔁 Mapper

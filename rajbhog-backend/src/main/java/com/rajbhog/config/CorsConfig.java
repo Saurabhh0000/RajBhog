@@ -24,11 +24,12 @@ public class CorsConfig {
                 config.setAllowedMethods(List.of(
                                 "GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
 
-                // 👇 ALLOW HEADERS (VERY IMPORTANT FOR JWT)
+                // 👇 ALLOW HEADERS (VERY IMPORTANT FOR JWT & SSE)
                 config.setAllowedHeaders(List.of(
                                 "Authorization",
                                 "Content-Type",
-                                "Accept"));
+                                "Accept",
+                                "Cache-Control"));
 
                 config.setAllowCredentials(true);
 

@@ -14,11 +14,13 @@ import com.rajbhog.entity.Order;
 import com.rajbhog.entity.OrderItem;
 import com.rajbhog.enums.OrderStatus;
 import com.rajbhog.enums.PaymentStatus;
+import com.rajbhog.enums.Role;
 import com.rajbhog.exception.OrderException;
 import com.rajbhog.repository.OrderItemRepository;
 import com.rajbhog.repository.OrderRepository;
 import com.rajbhog.service.AdminOrderService;
 import com.rajbhog.service.EmailService;
+import com.rajbhog.service.NotificationService;
 import com.rajbhog.service.WalletService;
 
 import lombok.RequiredArgsConstructor;
@@ -32,6 +34,7 @@ public class AdminOrderServiceImpl implements AdminOrderService {
     private final OrderItemRepository orderItemRepository;
     private final EmailService emailService;
     private final WalletService walletService;
+    private final NotificationService notificationService;
 
     @Override
     public List<AdminOrderResponse> getAllOrders() {
@@ -81,6 +84,18 @@ public class AdminOrderServiceImpl implements AdminOrderService {
         }
 
         orderRepository.save(order);
+
+        String returnMsg = status == OrderStatus.RETURN_APPROVED
+                ? "Your return was approved and the refund has been credited to your wallet."
+                : "Your return request could not be approved. Contact support for details.";
+        notificationService.notifyUser(
+                order.getUser().getEmail(),
+                Role.CUSTOMER,
+                "ORDER_STATUS",
+                (status == OrderStatus.RETURN_APPROVED ? "Return Approved" : "Return Rejected") + " · #" + order.getOrderNumber(),
+                returnMsg,
+                "/user/orders/" + order.getOrderNumber()
+        );
     }
 
     @Override
@@ -131,6 +146,15 @@ public class AdminOrderServiceImpl implements AdminOrderService {
          emailService.sendOrderDeliveredEmail(dto);
      }
      orderRepository.save(order);
+
+     notificationService.notifyUser(
+             order.getUser().getEmail(),
+             Role.CUSTOMER,
+             "ORDER_STATUS",
+             "Order Update · #" + order.getOrderNumber(),
+             "Your order status is now " + newStatus.name().replace('_', ' ') + ".",
+             "/user/orders/" + order.getOrderNumber()
+     );
     }
 
     // 🔁 Mapper

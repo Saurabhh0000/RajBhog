@@ -9,10 +9,12 @@ import com.rajbhog.dto.request.UpdateContactStatusRequest;
 import com.rajbhog.dto.response.AdminContactResponse;
 import com.rajbhog.entity.Contact;
 import com.rajbhog.enums.ContactStatus;
+import com.rajbhog.enums.Role;
 import com.rajbhog.exception.ResourceNotFoundException;
 import com.rajbhog.repository.ContactRepository;
 import com.rajbhog.service.AdminContactService;
 import com.rajbhog.service.EmailService;
+import com.rajbhog.service.NotificationService;
 
 import lombok.RequiredArgsConstructor;
 
@@ -23,6 +25,7 @@ public class AdminContactServiceImpl implements AdminContactService {
 
     private final ContactRepository contactRepository;
     private final EmailService emailService;
+    private final NotificationService notificationService;
 
     @Override
     public List<AdminContactResponse> getAllContacts() {
@@ -58,6 +61,17 @@ public class AdminContactServiceImpl implements AdminContactService {
 
         // ✅ save first
         contactRepository.save(contact);
+
+        if (contact.getUser() != null) {
+            notificationService.notifyUser(
+                    contact.getUser().getEmail(),
+                    Role.CUSTOMER,
+                    "CONTACT_RESOLVED",
+                    "Support Update · " + contact.getSubject(),
+                    "Your inquiry status is now " + request.getStatus().name().replace('_', ' ') + ".",
+                    "/user/my-contacts"
+            );
+        }
 
         // 🔥 send email
         if (contact.getEmail() != null &&

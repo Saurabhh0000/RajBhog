@@ -12,6 +12,7 @@ import com.rajbhog.entity.*;
 import com.rajbhog.enums.OrderStatus;
 import com.rajbhog.exception.OrderException;
 import com.rajbhog.repository.*;
+import com.rajbhog.service.NotificationService;
 import com.rajbhog.service.ReviewService;
 
 import lombok.RequiredArgsConstructor;
@@ -24,6 +25,7 @@ public class ReviewServiceImpl implements ReviewService {
     private final ReviewRepository reviewRepository;
     private final OrderItemRepository orderItemRepository;
     private final UserRepository userRepository;
+    private final NotificationService notificationService;
 
     @Override
     public ReviewResponse addReview(AddReviewRequest request) {
@@ -57,6 +59,13 @@ public class ReviewServiceImpl implements ReviewService {
                         .comment(request.getComment())
                         .isApproved(false) // admin approval later
                         .build()
+        );
+
+        notificationService.notifyAdmins(
+                "REVIEW_SUBMITTED",
+                "New Review · " + orderItem.getProductVariant().getProduct().getName(),
+                user.getEmail() + " rated " + request.getRating() + "★ — pending moderation.",
+                "/admin/reviews"
         );
 
         return map(review);

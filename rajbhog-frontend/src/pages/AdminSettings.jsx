@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import {
   Bell,
-  Info,
+  CloudCheck,
+  Loader2,
   LogOut,
   RotateCcw,
   Save,
@@ -12,9 +13,11 @@ import {
   Store,
   Truck,
 } from "lucide-react";
+import {
+  fetchAdminSettings,
+  updateAdminSettings,
+} from "../api/admin/adminSettingsApi";
 import "../styles/AdminConsole.css";
-
-const STORAGE_KEY = "rajbhog_admin_settings";
 
 const DEFAULT_SETTINGS = {
   storeName: "RAJBHOG",
@@ -37,16 +40,6 @@ const DEFAULT_SETTINGS = {
   lowStockThreshold: 5,
 };
 
-function loadInitialSettings() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return DEFAULT_SETTINGS;
-    return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
-  } catch {
-    return DEFAULT_SETTINGS;
-  }
-}
-
 const TABS = [
   { key: "store", label: "Store Profile", icon: Store },
   { key: "delivery", label: "Delivery & Payments", icon: Truck },
@@ -57,30 +50,97 @@ const TABS = [
 export default function AdminSettings() {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("store");
-  const [settings, setSettings] = useState(loadInitialSettings);
+  const [settings, setSettings] = useState(DEFAULT_SETTINGS);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
+  const [meta, setMeta] = useState({ updatedAt: null, updatedBy: null });
   const role = localStorage.getItem("role") || "ADMIN";
+
+  useEffect(() => {
+    let active = true;
+    fetchAdminSettings()
+      .then((res) => {
+        if (!active || !res.data) return;
+        const d = res.data;
+        setSettings({
+          storeName: d.storeName ?? DEFAULT_SETTINGS.storeName,
+          tagline: d.tagline ?? DEFAULT_SETTINGS.tagline,
+          supportEmail: d.supportEmail ?? DEFAULT_SETTINGS.supportEmail,
+          phone: d.phone ?? DEFAULT_SETTINGS.phone,
+          address: d.address ?? DEFAULT_SETTINGS.address,
+          hours: d.hours ?? DEFAULT_SETTINGS.hours,
+          freeDeliveryThreshold:
+            d.freeDeliveryThreshold ?? DEFAULT_SETTINGS.freeDeliveryThreshold,
+          deliveryFee: d.deliveryFee ?? DEFAULT_SETTINGS.deliveryFee,
+          deliveryWindow: d.deliveryWindow ?? DEFAULT_SETTINGS.deliveryWindow,
+          enableCod: Boolean(d.enableCod),
+          enableOnline: Boolean(d.enableOnline),
+          maintenanceMode: Boolean(d.maintenanceMode),
+          notifyOrders: Boolean(d.notifyOrders),
+          notifyReturns: Boolean(d.notifyReturns),
+          notifyContacts: Boolean(d.notifyContacts),
+          lowStockThreshold:
+            d.lowStockThreshold ?? DEFAULT_SETTINGS.lowStockThreshold,
+        });
+        setMeta({
+          updatedAt: d.updatedAt || null,
+          updatedBy: d.updatedBy || null,
+        });
+      })
+      .catch(() => {
+        if (active) toast.error("Failed to load settings from server");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const update = (patch) => {
     setSettings((prev) => ({ ...prev, ...patch }));
     setDirty(true);
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
+    if (!settings.storeName.trim() || !settings.supportEmail.trim()) {
+      toast.error("Store name and support email are required");
+      return;
+    }
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+      setSaving(true);
+      const res = await updateAdminSettings({
+        ...settings,
+        freeDeliveryThreshold: Math.max(
+          0,
+          Number(settings.freeDeliveryThreshold) || 0,
+        ),
+        deliveryFee: Math.max(0, Number(settings.deliveryFee) || 0),
+        lowStockThreshold: Math.max(
+          1,
+          Number(settings.lowStockThreshold) || 1,
+        ),
+      });
+      const d = res.data || {};
+      setMeta({
+        updatedAt: d.updatedAt || null,
+        updatedBy: d.updatedBy || null,
+      });
       setDirty(false);
-      toast.success("Settings saved locally");
-    } catch {
-      toast.error("Could not save settings");
+      toast.success("Settings synced across all devices");
+    } catch (e) {
+      toast.error(e?.response?.data?.message || "Failed to save settings");
+    } finally {
+      setSaving(false);
     }
   };
 
   const handleReset = () => {
     setSettings(DEFAULT_SETTINGS);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(DEFAULT_SETTINGS));
-    setDirty(false);
-    toast.success("Default settings restored");
+    setDirty(true);
+    toast("Defaults loaded — click Save Changes to sync globally");
   };
 
   const handleLogout = () => {
@@ -96,14 +156,14 @@ export default function AdminSettings() {
         <section className="radx-hero">
           <div className="radx-hero-left">
             <span className="radx-eyebrow">
-              <Sparkles size={11} /> Store Configuration
+              <Sparkles size={11} /> Global Store Configuration
             </span>
             <h1 className="radx-title">
               Admin <em>Settings</em>
             </h1>
             <p className="radx-sub">
-              Manage RAJBHOG store details, local delivery rules, payment
-              toggles, alert thresholds, and your admin session.
+              Manage RAJBHOG store details, delivery rules, payment toggles, and
+              real-time notification thresholds synced across all devices.
             </p>
           </div>
           <div className="radx-hero-actions">
@@ -111,33 +171,43 @@ export default function AdminSettings() {
               type="button"
               className="radx-btn-ghost"
               onClick={handleReset}
+              disabled={saving || loading}
             >
               <RotateCcw size={14} />
-              <span>Restore Defaults</span>
+              <span>Defaults</span>
             </button>
             <button
               type="button"
               className="radx-btn-gold"
               onClick={handleSave}
+              disabled={saving || loading}
             >
-              <Save size={15} />
-              <span>{dirty ? "Save Changes" : "Saved"}</span>
+              {saving ? (
+                <Loader2 size={15} className="radx-spin" />
+              ) : (
+                <Save size={15} />
+              )}
+              <span>
+                {saving ? "Syncing…" : dirty ? "Save Changes" : "Synced"}
+              </span>
             </button>
           </div>
         </section>
 
         <div className="radx-note-banner">
-          <Info size={16} style={{ flexShrink: 0 }} />
+          <CloudCheck size={16} style={{ flexShrink: 0 }} />
           <span>
-            Store preferences are currently saved in this browser. Connect a
-            backend settings endpoint whenever you want changes synced globally
-            for all devices.
+            Connected to backend settings API (<code>/api/admin/settings</code>)
+            {meta.updatedAt
+              ? ` · Last synced ${new Date(meta.updatedAt).toLocaleString("en-IN")}${
+                  meta.updatedBy ? ` by ${meta.updatedBy}` : ""
+                }`
+              : " · Ready to sync globally across all devices."}
           </span>
         </div>
 
         {/* LAYOUT */}
         <div className="radx-settings-layout">
-          {/* Nav */}
           <nav className="radx-settings-nav" aria-label="Settings sections">
             {TABS.map((t) => {
               const Icon = t.icon;
@@ -157,244 +227,275 @@ export default function AdminSettings() {
             })}
           </nav>
 
-          {/* Content Panel */}
           <section className="radx-settings-panel">
-            {activeTab === "store" && (
+            {loading ? (
+              <div className="radx-skel-card" style={{ height: 280 }} />
+            ) : (
               <>
-                <div className="radx-panel-title">
-                  <h2>Store Profile</h2>
-                  <p>Identity, contact information, and storefront hours.</p>
-                </div>
+                {activeTab === "store" && (
+                  <>
+                    <div className="radx-panel-title">
+                      <h2>Store Profile</h2>
+                      <p>Identity, contact information, and storefront hours.</p>
+                    </div>
 
-                <div className="radx-row-2">
-                  <div className="radx-field">
-                    <label className="radx-label">Store Name</label>
-                    <input
-                      type="text"
-                      className="radx-input"
-                      value={settings.storeName}
-                      onChange={(e) => update({ storeName: e.target.value })}
-                    />
-                  </div>
-                  <div className="radx-field">
-                    <label className="radx-label">Tagline</label>
-                    <input
-                      type="text"
-                      className="radx-input"
-                      value={settings.tagline}
-                      onChange={(e) => update({ tagline: e.target.value })}
-                    />
-                  </div>
-                </div>
+                    <div className="radx-row-2">
+                      <div className="radx-field">
+                        <label className="radx-label">Store Name</label>
+                        <input
+                          type="text"
+                          className="radx-input"
+                          value={settings.storeName}
+                          onChange={(e) => update({ storeName: e.target.value })}
+                        />
+                      </div>
+                      <div className="radx-field">
+                        <label className="radx-label">Tagline</label>
+                        <input
+                          type="text"
+                          className="radx-input"
+                          value={settings.tagline}
+                          onChange={(e) => update({ tagline: e.target.value })}
+                        />
+                      </div>
+                    </div>
 
-                <div className="radx-row-2">
-                  <div className="radx-field">
-                    <label className="radx-label">Support Email</label>
-                    <input
-                      type="email"
-                      className="radx-input"
-                      value={settings.supportEmail}
-                      onChange={(e) => update({ supportEmail: e.target.value })}
-                    />
-                  </div>
-                  <div className="radx-field">
-                    <label className="radx-label">Contact Phone</label>
-                    <input
-                      type="tel"
-                      className="radx-input"
-                      value={settings.phone}
-                      onChange={(e) => update({ phone: e.target.value })}
-                    />
-                  </div>
-                </div>
+                    <div className="radx-row-2">
+                      <div className="radx-field">
+                        <label className="radx-label">Support Email</label>
+                        <input
+                          type="email"
+                          className="radx-input"
+                          value={settings.supportEmail}
+                          onChange={(e) =>
+                            update({ supportEmail: e.target.value })
+                          }
+                        />
+                      </div>
+                      <div className="radx-field">
+                        <label className="radx-label">Contact Phone</label>
+                        <input
+                          type="tel"
+                          className="radx-input"
+                          value={settings.phone}
+                          onChange={(e) => update({ phone: e.target.value })}
+                        />
+                      </div>
+                    </div>
 
-                <div className="radx-field">
-                  <label className="radx-label">Store Address</label>
-                  <textarea
-                    className="radx-textarea"
-                    rows={2}
-                    value={settings.address}
-                    onChange={(e) => update({ address: e.target.value })}
-                  />
-                </div>
+                    <div className="radx-field">
+                      <label className="radx-label">Store Address</label>
+                      <textarea
+                        className="radx-textarea"
+                        rows={2}
+                        value={settings.address}
+                        onChange={(e) => update({ address: e.target.value })}
+                      />
+                    </div>
 
-                <div className="radx-field">
-                  <label className="radx-label">Operating Hours</label>
-                  <input
-                    type="text"
-                    className="radx-input"
-                    value={settings.hours}
-                    onChange={(e) => update({ hours: e.target.value })}
-                  />
-                </div>
-              </>
-            )}
+                    <div className="radx-field">
+                      <label className="radx-label">Operating Hours</label>
+                      <input
+                        type="text"
+                        className="radx-input"
+                        value={settings.hours}
+                        onChange={(e) => update({ hours: e.target.value })}
+                      />
+                    </div>
+                  </>
+                )}
 
-            {activeTab === "delivery" && (
-              <>
-                <div className="radx-panel-title">
-                  <h2>Delivery &amp; Payments</h2>
-                  <p>Configure local delivery charges and accepted payment modes.</p>
-                </div>
+                {activeTab === "delivery" && (
+                  <>
+                    <div className="radx-panel-title">
+                      <h2>Delivery &amp; Payments</h2>
+                      <p>
+                        Configure local delivery charges and accepted payment
+                        modes.
+                      </p>
+                    </div>
 
-                <div className="radx-row-2">
-                  <div className="radx-field">
-                    <label className="radx-label">
-                      Free Delivery Above (₹)
-                    </label>
-                    <input
-                      type="number"
-                      min="0"
-                      className="radx-input"
-                      value={settings.freeDeliveryThreshold}
-                      onChange={(e) =>
-                        update({
-                          freeDeliveryThreshold: Number(e.target.value) || 0,
-                        })
+                    <div className="radx-row-2">
+                      <div className="radx-field">
+                        <label className="radx-label">
+                          Free Delivery Above (₹)
+                        </label>
+                        <input
+                          type="number"
+                          min="0"
+                          className="radx-input"
+                          value={settings.freeDeliveryThreshold}
+                          onChange={(e) =>
+                            update({
+                              freeDeliveryThreshold:
+                                Number(e.target.value) || 0,
+                            })
+                          }
+                        />
+                      </div>
+                      <div className="radx-field">
+                        <label className="radx-label">
+                          Standard Delivery Fee (₹)
+                        </label>
+                        <input
+                          type="number"
+                          min="0"
+                          className="radx-input"
+                          value={settings.deliveryFee}
+                          onChange={(e) =>
+                            update({ deliveryFee: Number(e.target.value) || 0 })
+                          }
+                        />
+                      </div>
+                    </div>
+
+                    <div className="radx-field">
+                      <label className="radx-label">
+                        Estimated Delivery Window
+                      </label>
+                      <input
+                        type="text"
+                        className="radx-input"
+                        value={settings.deliveryWindow}
+                        onChange={(e) =>
+                          update({ deliveryWindow: e.target.value })
+                        }
+                      />
+                    </div>
+
+                    <ToggleRow
+                      title="Cash on Delivery (COD)"
+                      desc="Allow local shoppers to pay upon delivery"
+                      checked={settings.enableCod}
+                      onToggle={() =>
+                        update({ enableCod: !settings.enableCod })
                       }
                     />
-                  </div>
-                  <div className="radx-field">
-                    <label className="radx-label">Standard Delivery Fee (₹)</label>
-                    <input
-                      type="number"
-                      min="0"
-                      className="radx-input"
-                      value={settings.deliveryFee}
-                      onChange={(e) =>
-                        update({ deliveryFee: Number(e.target.value) || 0 })
+                    <ToggleRow
+                      title="Online Payments (UPI / Card)"
+                      desc="Accept instant prepaid orders through gateway"
+                      checked={settings.enableOnline}
+                      onToggle={() =>
+                        update({ enableOnline: !settings.enableOnline })
                       }
                     />
-                  </div>
-                </div>
+                    <ToggleRow
+                      title="Maintenance Mode Banner"
+                      desc="Show a temporary store pause notice to visitors"
+                      checked={settings.maintenanceMode}
+                      onToggle={() =>
+                        update({ maintenanceMode: !settings.maintenanceMode })
+                      }
+                    />
+                  </>
+                )}
 
-                <div className="radx-field">
-                  <label className="radx-label">Estimated Delivery Window</label>
-                  <input
-                    type="text"
-                    className="radx-input"
-                    value={settings.deliveryWindow}
-                    onChange={(e) => update({ deliveryWindow: e.target.value })}
-                  />
-                </div>
+                {activeTab === "alerts" && (
+                  <>
+                    <div className="radx-panel-title">
+                      <h2>Alerts &amp; Inventory</h2>
+                      <p>
+                        Control which real-time notifications are pushed to
+                        admins.
+                      </p>
+                    </div>
 
-                <ToggleRow
-                  title="Cash on Delivery (COD)"
-                  desc="Allow local shoppers to pay upon delivery"
-                  checked={settings.enableCod}
-                  onToggle={() => update({ enableCod: !settings.enableCod })}
-                />
-                <ToggleRow
-                  title="Online Payments (UPI / Card)"
-                  desc="Accept instant prepaid orders through gateway"
-                  checked={settings.enableOnline}
-                  onToggle={() =>
-                    update({ enableOnline: !settings.enableOnline })
-                  }
-                />
-                <ToggleRow
-                  title="Maintenance Mode Banner"
-                  desc="Show a temporary store pause notice to visitors"
-                  checked={settings.maintenanceMode}
-                  onToggle={() =>
-                    update({ maintenanceMode: !settings.maintenanceMode })
-                  }
-                />
-              </>
-            )}
+                    <div className="radx-field" style={{ maxWidth: 260 }}>
+                      <label className="radx-label">
+                        Low Stock Threshold (qty)
+                      </label>
+                      <input
+                        type="number"
+                        min="1"
+                        className="radx-input"
+                        value={settings.lowStockThreshold}
+                        onChange={(e) =>
+                          update({
+                            lowStockThreshold: Math.max(
+                              1,
+                              Number(e.target.value) || 1,
+                            ),
+                          })
+                        }
+                      />
+                    </div>
 
-            {activeTab === "alerts" && (
-              <>
-                <div className="radx-panel-title">
-                  <h2>Alerts &amp; Inventory</h2>
-                  <p>Stay informed about orders, returns, and low-stock packs.</p>
-                </div>
+                    <ToggleRow
+                      title="New Order Alerts"
+                      desc="Push live notification when a customer places an order"
+                      checked={settings.notifyOrders}
+                      onToggle={() =>
+                        update({ notifyOrders: !settings.notifyOrders })
+                      }
+                    />
+                    <ToggleRow
+                      title="Return Request Alerts"
+                      desc="Push live notification for pending return requests"
+                      checked={settings.notifyReturns}
+                      onToggle={() =>
+                        update({ notifyReturns: !settings.notifyReturns })
+                      }
+                    />
+                    <ToggleRow
+                      title="Customer Inquiry Alerts"
+                      desc="Push live notification for new contact form messages"
+                      checked={settings.notifyContacts}
+                      onToggle={() =>
+                        update({ notifyContacts: !settings.notifyContacts })
+                      }
+                    />
+                  </>
+                )}
 
-                <div className="radx-field" style={{ maxWidth: 260 }}>
-                  <label className="radx-label">Low Stock Threshold (qty)</label>
-                  <input
-                    type="number"
-                    min="1"
-                    className="radx-input"
-                    value={settings.lowStockThreshold}
-                    onChange={(e) =>
-                      update({
-                        lowStockThreshold: Math.max(1, Number(e.target.value) || 1),
-                      })
-                    }
-                  />
-                </div>
+                {activeTab === "security" && (
+                  <>
+                    <div className="radx-panel-title">
+                      <h2>Admin Session</h2>
+                      <p>Review your active administrator session and controls.</p>
+                    </div>
 
-                <ToggleRow
-                  title="New Order Alerts"
-                  desc="Highlight new incoming orders in the admin console"
-                  checked={settings.notifyOrders}
-                  onToggle={() =>
-                    update({ notifyOrders: !settings.notifyOrders })
-                  }
-                />
-                <ToggleRow
-                  title="Return Request Alerts"
-                  desc="Flag pending customer return requests for quick review"
-                  checked={settings.notifyReturns}
-                  onToggle={() =>
-                    update({ notifyReturns: !settings.notifyReturns })
-                  }
-                />
-                <ToggleRow
-                  title="Customer Inquiry Alerts"
-                  desc="Surface unread contact form submissions"
-                  checked={settings.notifyContacts}
-                  onToggle={() =>
-                    update({ notifyContacts: !settings.notifyContacts })
-                  }
-                />
-              </>
-            )}
+                    <div className="radx-setting-row">
+                      <div>
+                        <strong>Active Role</strong>
+                        <small>Signed into the RAJBHOG Admin Console</small>
+                      </div>
+                      <span className="radx-badge tone-maroon">{role}</span>
+                    </div>
 
-            {activeTab === "security" && (
-              <>
-                <div className="radx-panel-title">
-                  <h2>Admin Session</h2>
-                  <p>Review your active administrator session and controls.</p>
-                </div>
+                    <div className="radx-setting-row">
+                      <div>
+                        <strong>Load Default Values</strong>
+                        <small>
+                          Load factory defaults into the form (Save to apply)
+                        </small>
+                      </div>
+                      <button
+                        type="button"
+                        className="radx-btn-outline"
+                        onClick={handleReset}
+                      >
+                        <RotateCcw size={14} /> Reset
+                      </button>
+                    </div>
 
-                <div className="radx-setting-row">
-                  <div>
-                    <strong>Active Role</strong>
-                    <small>Signed into the RAJBHOG Admin Console</small>
-                  </div>
-                  <span className="radx-badge tone-maroon">{role}</span>
-                </div>
-
-                <div className="radx-setting-row">
-                  <div>
-                    <strong>Clear Saved Preferences</strong>
-                    <small>Reset local admin dashboard preferences to default</small>
-                  </div>
-                  <button
-                    type="button"
-                    className="radx-btn-outline"
-                    onClick={handleReset}
-                  >
-                    <RotateCcw size={14} /> Reset
-                  </button>
-                </div>
-
-                <div className="radx-setting-row">
-                  <div>
-                    <strong>Sign Out</strong>
-                    <small>End this session and return to the login screen</small>
-                  </div>
-                  <button
-                    type="button"
-                    className="radx-action-btn is-reject"
-                    style={{ height: 38, padding: "0 16px" }}
-                    onClick={handleLogout}
-                  >
-                    <LogOut size={14} /> Sign Out
-                  </button>
-                </div>
+                    <div className="radx-setting-row">
+                      <div>
+                        <strong>Sign Out</strong>
+                        <small>
+                          End this session and return to the login screen
+                        </small>
+                      </div>
+                      <button
+                        type="button"
+                        className="radx-action-btn is-reject"
+                        style={{ height: 38, padding: "0 16px" }}
+                        onClick={handleLogout}
+                      >
+                        <LogOut size={14} /> Sign Out
+                      </button>
+                    </div>
+                  </>
+                )}
               </>
             )}
           </section>
