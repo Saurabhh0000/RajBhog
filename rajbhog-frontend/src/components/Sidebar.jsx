@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import "../styles/Sidebar.css";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
@@ -21,17 +21,58 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import toast from "react-hot-toast";
 
+const ADMIN_ITEMS = [
+  { icon: faChartLine, label: "Dashboard", path: "/admin/dashboard" },
+  { icon: faLayerGroup, label: "Categories", path: "/admin/categories" },
+  { icon: faBox, label: "Products", path: "/admin/products" },
+  { icon: faShoppingCart, label: "Orders", path: "/admin/orders" },
+  { icon: faCreditCard, label: "Payments", path: "/admin/payments" },
+  { icon: faTicket, label: "Coupons", path: "/admin/coupons" },
+  { icon: faStar, label: "Reviews", path: "/admin/reviews" },
+  { icon: faEnvelope, label: "Contacts", path: "/admin/contacts" },
+  { icon: faGear, label: "Settings", path: "/admin/settings" },
+];
+
+const CUSTOMER_ITEMS = [
+  { icon: faHome, label: "Dashboard", path: "/user/dashboard" },
+  {
+    icon: faLayerGroup,
+    label: "Categories",
+    path: "/user/categories",
+    matchPrefixes: ["/user/category/", "/user/product/"],
+  },
+  {
+    icon: faShoppingCart,
+    label: "My Cart",
+    path: "/user/cart",
+    matchPrefixes: ["/user/checkout"],
+  },
+  { icon: faBox, label: "My Orders", path: "/user/orders" },
+  { icon: faWallet, label: "Wallet", path: "/user/wallet" },
+  { icon: faTicket, label: "My Contacts", path: "/user/my-contacts" },
+  { icon: faHeadset, label: "Support", path: "/user/support" },
+  { icon: faGear, label: "Settings", path: "/user/settings" },
+];
+
 export default function Sidebar({ expanded, setExpanded }) {
   const ref = useRef(null);
   const navigate = useNavigate();
+  const location = useLocation();
   const role = localStorage.getItem("role");
 
-  /* CLICK OUTSIDE (DESKTOP) */
+  const items =
+    role === "ADMIN"
+      ? ADMIN_ITEMS
+      : role === "CUSTOMER"
+        ? CUSTOMER_ITEMS
+        : [];
+
+  /* Click outside (desktop) */
   useEffect(() => {
     const handler = (e) => {
       if (
         expanded &&
-        window.innerWidth >= 768 &&
+        window.innerWidth > 768 &&
         ref.current &&
         !ref.current.contains(e.target)
       ) {
@@ -42,15 +83,54 @@ export default function Sidebar({ expanded, setExpanded }) {
     return () => document.removeEventListener("mousedown", handler);
   }, [expanded, setExpanded]);
 
+  /* Escape key closes sidebar */
+  useEffect(() => {
+    if (!expanded) return;
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") setExpanded(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [expanded, setExpanded]);
+
+  /* Lock body scroll while mobile drawer is open */
+  useEffect(() => {
+    if (!expanded || window.innerWidth > 768) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [expanded]);
+
   const logout = () => {
     localStorage.clear();
-    toast.success("Logout Sucessfully !🎉");
+    toast.success("Logged out successfully");
     navigate("/login");
   };
 
   const go = (path) => {
     navigate(path);
-    if (window.innerWidth < 768) setExpanded(false);
+    if (window.innerWidth <= 768) {
+      setExpanded(false);
+    }
+  };
+
+  const isActive = (item) => {
+    const current = location.pathname;
+    if (current === item.path || current.startsWith(`${item.path}/`)) {
+      return true;
+    }
+    if (item.matchPrefixes) {
+      return item.matchPrefixes.some((prefix) => current.startsWith(prefix));
+    }
+    return false;
+  };
+
+  const handleBrandClick = () => {
+    if (role === "ADMIN") go("/admin/dashboard");
+    else if (role === "CUSTOMER") go("/user/dashboard");
+    else go("/");
   };
 
   return (
@@ -59,164 +139,83 @@ export default function Sidebar({ expanded, setExpanded }) {
       <div
         className={`sidebar-overlay ${expanded ? "show" : ""}`}
         onClick={() => setExpanded(false)}
+        aria-hidden="true"
       />
 
       <aside
         ref={ref}
         className={`sidebar ${expanded ? "expanded" : "collapsed"}`}
-        role="navigation">
+        aria-label={role === "ADMIN" ? "Admin navigation" : "User navigation"}
+      >
         {/* HEADER */}
         <div className="sidebar-header">
-          {!expanded && (
+          {!expanded ? (
             <button
+              type="button"
               className="sidebar-toggle"
-              onClick={() => setExpanded(true)}>
+              onClick={() => setExpanded(true)}
+              aria-label="Expand sidebar"
+              title="Expand menu"
+            >
               <FontAwesomeIcon icon={faBars} />
             </button>
-          )}
+          ) : (
+            <>
+              <button
+                type="button"
+                className="sidebar-brand-btn"
+                onClick={handleBrandClick}
+                aria-label="RAJBHOG Dashboard"
+              >
+                <span className="sidebar-brand">
+                  <span className="sidebar-word-raj">RAJ</span>
+                  <span className="sidebar-word-bhog">BHOG</span>
+                </span>
+                <span className="sidebar-role-label">
+                  {role === "ADMIN" ? "Admin Console" : "Member Account"}
+                </span>
+              </button>
 
-          {expanded && (
-            <div className="sidebar-brand">
-              <span>RAJ</span>
-              <span className="accent">BHOG</span>
-            </div>
-          )}
-
-          {expanded && (
-            <button
-              className="sidebar-close"
-              onClick={() => setExpanded(false)}>
-              <FontAwesomeIcon icon={faXmark} />
-            </button>
+              <button
+                type="button"
+                className="sidebar-close"
+                onClick={() => setExpanded(false)}
+                aria-label="Collapse sidebar"
+                title="Close menu"
+              >
+                <FontAwesomeIcon icon={faXmark} />
+              </button>
+            </>
           )}
         </div>
 
         {/* MENU */}
-        <nav className="sidebar-menu">
-          {role === "ADMIN" && (
-            <>
-              <Item
-                icon={faChartLine}
-                label="Dashboard"
-                expanded={expanded}
-                onClick={() => go("/admin/dashboard")}
-              />
-
-              <Item
-                icon={faLayerGroup}
-                label="Categories"
-                expanded={expanded}
-                onClick={() => go("/admin/categories")}
-              />
-
-              <Item
-                icon={faBox}
-                label="Products"
-                expanded={expanded}
-                onClick={() => go("/admin/products")}
-              />
-
-              <Item
-                icon={faShoppingCart}
-                label="Orders"
-                expanded={expanded}
-                onClick={() => go("/admin/orders")}
-              />
-              <Item
-                icon={faCreditCard}
-                label="Payments"
-                expanded={expanded}
-                onClick={() => go("/admin/payments")}
-              />
-              <Item
-                icon={faTicket}
-                label="Coupons"
-                expanded={expanded}
-                onClick={() => go("/admin/coupons")}
-              />
-
-              <Item
-                icon={faStar}
-                label="Reviews"
-                expanded={expanded}
-                onClick={() => go("/admin/reviews")}
-              />
-              <Item
-                icon={faEnvelope}
-                label="Contacts"
-                expanded={expanded}
-                onClick={() => go("/admin/contacts")}
-              />
-
-              <Item
-                icon={faGear}
-                label="Settings"
-                expanded={expanded}
-                onClick={() => go("/admin/settings")}
-              />
-            </>
-          )}
-
-          {role === "CUSTOMER" && (
-            <>
-              <Item
-                icon={faHome}
-                label="Dashboard"
-                expanded={expanded}
-                onClick={() => go("/user/dashboard")}
-              />
-              <Item
-                icon={faLayerGroup}
-                label="Categories"
-                expanded={expanded}
-                onClick={() => go("/user/categories")}
-              />
-              <Item
-                icon={faShoppingCart}
-                label="My Cart"
-                expanded={expanded}
-                onClick={() => go("/user/cart")}
-              />
-              <Item
-                icon={faBox}
-                label="My Orders"
-                expanded={expanded}
-                onClick={() => go("/user/orders")}
-              />
-              <Item
-                icon={faWallet}
-                label="Wallet"
-                expanded={expanded}
-                onClick={() => go("/user/wallet")}
-              />
-              <Item
-                icon={faTicket}
-                label="My Contacts"
-                expanded={expanded}
-                onClick={() => go("/user/my-contacts")}
-              />
-              <Item
-                icon={faHeadset}
-                label="Support"
-                expanded={expanded}
-                onClick={() => go("/user/support")}
-              />
-
-              <Item
-                icon={faGear}
-                label="Settings"
-                expanded={expanded}
-                onClick={() => go("/user/settings")}
-              />
-            </>
-          )}
+        <nav className="sidebar-menu" aria-label="Sidebar menu">
+          {items.map((item) => (
+            <Item
+              key={item.path}
+              icon={item.icon}
+              label={item.label}
+              expanded={expanded}
+              active={isActive(item)}
+              onClick={() => go(item.path)}
+            />
+          ))}
         </nav>
 
         {/* FOOTER */}
         <div className="sidebar-footer">
-          <button className="logout" onClick={logout}>
-            <FontAwesomeIcon icon={faRightFromBracket} />
-            {expanded && <span>Logout</span>}
+          <button
+            type="button"
+            className="sidebar-logout"
+            onClick={logout}
+            title={!expanded ? "Logout" : undefined}
+            aria-label="Logout"
+          >
+            <span className="sidebar-item-icon">
+              <FontAwesomeIcon icon={faRightFromBracket} />
+            </span>
+            {expanded && <span className="sidebar-item-text">Logout</span>}
           </button>
         </div>
       </aside>
@@ -224,17 +223,20 @@ export default function Sidebar({ expanded, setExpanded }) {
   );
 }
 
-function Item({ icon, label, expanded, onClick }) {
+function Item({ icon, label, expanded, active, onClick }) {
   return (
-    <div
-      className="sidebar-item"
-      title={!expanded ? label : ""}
-      role="button"
-      tabIndex={0}
+    <button
+      type="button"
+      className={`sidebar-item ${active ? "is-active" : ""}`}
+      title={!expanded ? label : undefined}
+      aria-label={label}
+      aria-current={active ? "page" : undefined}
       onClick={onClick}
-      onKeyDown={(e) => e.key === "Enter" && onClick()}>
-      <FontAwesomeIcon icon={icon} />
-      {expanded && <span>{label}</span>}
-    </div>
+    >
+      <span className="sidebar-item-icon">
+        <FontAwesomeIcon icon={icon} />
+      </span>
+      {expanded && <span className="sidebar-item-text">{label}</span>}
+    </button>
   );
 }

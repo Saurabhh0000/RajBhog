@@ -99,11 +99,11 @@ export default function Navbar({
     <>
       <header
         className={`rb-navbar ${role ? "with-sidebar" : "full"} ${
-          scrolled ? "rb-navbar--scrolled" : ""
-        }`}
+          role && expanded ? "is-expanded" : ""
+        } ${scrolled ? "rb-navbar--scrolled" : ""}`}
       >
         <div className="rb-navbar-inner">
-          {/* LEFT: Logged-in hamburger + Premium Logo & Company Name */}
+          {/* LEFT: Logged-in hamburger + Premium Wordmark */}
           <div className="rb-navbar-left">
             {role && (
               <button
@@ -116,24 +116,24 @@ export default function Navbar({
               </button>
             )}
 
-            {!expanded && (
-              <button
-                type="button"
-                className="rb-brand-btn"
-                onClick={handleBrandClick}
-                aria-label="RAJBHOG Home"
-              >
-                <span className="rb-brand-text">
-                  <span className="rb-brand-word">
-                    <span className="rb-word-raj">RAJ</span>
-                    <span className="rb-word-bhog">BHOG</span>
-                  </span>
-                  <span className="rb-brand-tagline">
-                    जो भी खाए, दोस्त बन जाए
-                  </span>
+            <button
+              type="button"
+              className={`rb-brand-btn ${
+                role && expanded ? "rb-brand-btn--hide-desktop" : ""
+              }`}
+              onClick={handleBrandClick}
+              aria-label="RAJBHOG Home"
+            >
+              <span className="rb-brand-text">
+                <span className="rb-brand-word">
+                  <span className="rb-word-raj">RAJ</span>
+                  <span className="rb-word-bhog">BHOG</span>
                 </span>
-              </button>
-            )}
+                <span className="rb-brand-tagline">
+                  जो भी खाए, दोस्त बन जाए
+                </span>
+              </span>
+            </button>
           </div>
 
           {/* CENTER — guest desktop nav */}
@@ -192,8 +192,15 @@ export default function Navbar({
               <>
                 <div className="rb-profile">
                   <UserCircle2 size={19} className="rb-profile-icon" />
-                  <span>
-                    {loadingProfile ? "..." : profile?.fullName || role}
+                  <span className="rb-profile-name">
+                    {loadingProfile ? "..." : profile?.fullName || (role === "ADMIN" ? "Administrator" : "Customer")}
+                  </span>
+                  <span
+                    className={`rb-role-badge ${
+                      role === "ADMIN" ? "is-admin" : "is-user"
+                    }`}
+                  >
+                    {role === "ADMIN" ? "Admin" : "Member"}
                   </span>
                 </div>
 

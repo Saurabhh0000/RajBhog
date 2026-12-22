@@ -25,7 +25,11 @@
   -webkit-backdrop-filter: blur(18px);
   border-bottom: 1px solid var(--rbn-border);
   box-shadow: 0 2px 14px rgba(38, 7, 17, 0.04);
-  transition: background 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+  transition:
+    left 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+    background 0.25s ease,
+    box-shadow 0.25s ease,
+    border-color 0.25s ease;
   font-family: "Manrope", system-ui, -apple-system, sans-serif;
 }
 
@@ -61,6 +65,10 @@
 
 .rb-navbar.with-sidebar {
   left: 72px;
+}
+
+.rb-navbar.with-sidebar.is-expanded {
+  left: 260px;
 }
 
 .rb-navbar.full {
@@ -115,6 +123,12 @@
 
 .rb-brand-btn:hover {
   transform: translateY(-1px);
+}
+
+@media (min-width: 769px) {
+  .rb-brand-btn--hide-desktop {
+    display: none;
+  }
 }
 
 .rb-brand-text {
@@ -283,14 +297,46 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 14px;
+  max-width: 280px;
+  padding: 6px 10px 6px 12px;
   border-radius: 999px;
   background: #ffffff;
   border: 1px solid rgba(139, 30, 63, 0.14);
   color: var(--rbn-ink);
-  font-size: 0.85rem;
-  font-weight: 600;
+  font-size: 0.84rem;
+  font-weight: 700;
   box-shadow: 0 2px 8px rgba(38, 7, 17, 0.05);
+}
+
+.rb-profile-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 150px;
+}
+
+.rb-role-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  flex-shrink: 0;
+}
+
+.rb-role-badge.is-admin {
+  background: rgba(139, 30, 63, 0.1);
+  color: #7a1836;
+  border: 1px solid rgba(139, 30, 63, 0.18);
+}
+
+.rb-role-badge.is-user {
+  background: rgba(193, 133, 20, 0.12);
+  color: #8a5c08;
+  border: 1px solid rgba(193, 133, 20, 0.24);
 }
 
 .rb-profile-icon {
@@ -520,7 +566,8 @@
     top: 72px;
   }
 
-  .rb-navbar.with-sidebar {
+  .rb-navbar.with-sidebar,
+  .rb-navbar.with-sidebar.is-expanded {
     left: 0;
   }
 
@@ -549,7 +596,8 @@
     justify-content: center;
   }
 
-  .rb-profile span {
+  .rb-profile-name,
+  .rb-role-badge {
     display: none;
   }
 
