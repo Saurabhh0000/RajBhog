@@ -38,6 +38,22 @@ function fmtDate(str) {
   });
 }
 
+function formatCouponValue(c) {
+  if (!c || c.discountValue == null) return { value: "DEAL", unit: "OFFER" };
+  const num = Number(c.discountValue);
+  if (c.discountType === "PERCENTAGE") {
+    return { value: `${num}%`, unit: "OFF" };
+  }
+  return { value: `₹${num}`, unit: "OFF" };
+}
+
+function formatExpiryShort(iso) {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  return d.toLocaleDateString("en-IN", { day: "2-digit", month: "short" });
+}
+
 export default function UserDashboard() {
   const navigate = useNavigate();
   const { profile } = useOutletContext() || {};
@@ -217,28 +233,60 @@ export default function UserDashboard() {
               </span>
               <h2>Exclusive Offers</h2>
             </div>
+            <span className="rup-badge tone-gold">
+              <Sparkles size={11} /> {coupons.length}{" "}
+              {coupons.length === 1 ? "offer" : "offers"} available
+            </span>
           </div>
           <div className="rup-coupon-strip">
-            {coupons.map((c) => (
-              <div key={c.id} className="rup-coupon-card">
-                <div className="rup-coupon-info">
-                  <small>RAJBHOG Offer</small>
-                  <p>{c.bannerText || `Use code ${c.code} at checkout`}</p>
-                </div>
-                <button
-                  type="button"
-                  className="rup-coupon-btn"
-                  onClick={() => handleCopyCoupon(c.code)}
-                >
-                  <span>{c.code}</span>
-                  {copiedCode === c.code ? (
-                    <Check size={13} />
-                  ) : (
-                    <Copy size={12} />
-                  )}
-                </button>
-              </div>
-            ))}
+            {coupons.map((c) => {
+              const badge = formatCouponValue(c);
+              const exp = formatExpiryShort(c.expiryAt);
+              const isCopied = copiedCode === c.code;
+              return (
+                <article key={c.id} className="rup-ticket">
+                  <div className="rup-ticket-stub">
+                    <span className="rup-ticket-val">{badge.value}</span>
+                    <span className="rup-ticket-off">{badge.unit}</span>
+                  </div>
+                  <div className="rup-ticket-body">
+                    <div>
+                      <span className="rup-ticket-kicker">
+                        <Sparkles size={10} /> RAJBHOG Exclusive
+                      </span>
+                      <p className="rup-ticket-title">
+                        {c.bannerText || `Save big with code ${c.code} at checkout`}
+                      </p>
+                      {(Number(c.minOrderAmount) > 0 || exp) && (
+                        <div className="rup-ticket-meta">
+                          {Number(c.minOrderAmount) > 0 && (
+                            <span className="rup-ticket-chip">
+                              Min. ₹{Number(c.minOrderAmount).toLocaleString("en-IN")}
+                            </span>
+                          )}
+                          {exp && (
+                            <span className="rup-ticket-chip">Valid till {exp}</span>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                    <div className="rup-ticket-foot">
+                      <button
+                        type="button"
+                        className={`rup-ticket-code ${isCopied ? "is-copied" : ""}`}
+                        onClick={() => handleCopyCoupon(c.code)}
+                      >
+                        <span>{isCopied ? "COPIED" : c.code}</span>
+                        {isCopied ? <Check size={13} /> : <Copy size={12} />}
+                      </button>
+                      <span className="rup-ticket-hint">
+                        {isCopied ? "Apply at checkout" : "Tap to copy"}
+                      </span>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
           </div>
         </section>
       )}

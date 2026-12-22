@@ -28,8 +28,8 @@ import { applyCoupon } from "../api/user/couponApi";
 import { placeOrder } from "../api/user/orderApi";
 import {
   createPayment,
-  createRazorpayOrder,
-  verifyPayment,
+  initiateRazorpayCheckout,
+  verifyAndPlaceOrder,
 } from "../api/user/paymentApi";
 import { fetchWallet } from "../api/user/walletApi";
 import PageLoader from "../components/PageLoader";
@@ -188,67 +188,163 @@ export default function Checkout() {
     setDiscount(0);
   };
 
+  const extractErrorMessage = (e, fallback = "Something went wrong.") => {
+    let message =
+      e?.response?.data?.message ||
+      (typeof e?.response?.data === "string" ? e.response.data : "") ||
+      e?.message ||
+      fallback;
+    const msg = String(message).toLowerCase();
+    if (msg.includes("minimum order")) {
+      return "Order amount is below the minimum required for this coupon.";
+    }
+    if (msg.includes("already used")) {
+      return "You've already used this coupon before.";
+    }
+    return message;
+  };
+
   const handlePlaceOrder = async () => {
     setLoading(true);
+    const activeCouponCode = appliedCoupon || coupon.trim() || null;
+
     try {
-      const orderRes = await placeOrder({
-        couponCode: coupon || null,
-        useWallet: useWallet || false,
-      });
-      const orderNumber = orderRes.data.orderNumber;
-      const finalAmount = orderRes.data.finalAmount;
+      // ── CASE 1: Fully covered by Wallet OR Cash on Delivery ──
+      if (isFullyPaid || paymentMethod === "COD") {
+        const orderRes = await placeOrder({
+          couponCode: activeCouponCode,
+          useWallet: useWallet || false,
+        });
+        const orderNumber = orderRes.data.orderNumber;
+        const finalAmount = Number(orderRes.data.finalAmount || 0);
 
-      if (finalAmount === 0) {
-        toast.success("Order placed using wallet balance!", { duration: 3000 });
-        navigate("/user/orders");
-        return;
-      }
+        if (finalAmount === 0) {
+          toast.success("Order placed successfully using wallet balance!", {
+            duration: 3500,
+          });
+          navigate("/user/orders");
+          return;
+        }
 
-      await createPayment(orderNumber, { paymentMethod });
-
-      if (paymentMethod === "COD") {
+        await createPayment(orderNumber, { paymentMethod: "COD" });
         toast.success(
-          "Order placed successfully! Cash on delivery selected.",
-          { duration: 3000 },
+          "Order placed successfully! Cash on Delivery selected.",
+          { duration: 3500 },
         );
         navigate("/user/orders");
         return;
       }
 
-      const res = await createRazorpayOrder(orderNumber);
+      // ── CASE 2: Online Payment (UPI / CARD / NET_BANKING) ──
+      // Order is NOT placed until Razorpay payment succeeds AND is verified on server.
+      if (!window.Razorpay) {
+        toast.error(
+          "Payment gateway could not load. Please refresh and try again.",
+          { duration: 4000 },
+        );
+        setLoading(false);
+        return;
+      }
+
+      const initRes = await initiateRazorpayCheckout({
+        couponCode: activeCouponCode,
+        useWallet: useWallet || false,
+        paymentMethod,
+      });
+
+      if (initRes.data?.walletCovered) {
+        const orderRes = await placeOrder({
+          couponCode: activeCouponCode,
+          useWallet: true,
+        });
+        toast.success(
+          `Order #${orderRes.data.orderNumber} placed using wallet balance!`,
+          { duration: 3500 },
+        );
+        navigate("/user/orders");
+        return;
+      }
+
+      let paymentFinished = false;
+      let paymentFailed = false;
+
       const options = {
         key: "rzp_test_SdPjHhxR9DivA1",
-        amount: res.data.amount,
-        currency: "INR",
-        order_id: res.data.gatewayOrderId,
+        amount: initRes.data.amount,
+        currency: initRes.data.currency || "INR",
+        name: "RAJBHOG",
+        description: `Order payment (${itemCount} ${itemCount === 1 ? "item" : "items"})`,
+        order_id: initRes.data.gatewayOrderId,
         handler: async function (response) {
-          await verifyPayment({
-            razorpayOrderId: response.razorpay_order_id,
-            razorpayPaymentId: response.razorpay_payment_id,
-            razorpaySignature: response.razorpay_signature,
-          });
-          toast.success("Payment successful! Your order is confirmed.", {
-            duration: 3000,
-          });
-          navigate("/user/orders");
+          paymentFinished = true;
+          const toastId = toast.loading("Verifying payment & placing order…");
+          try {
+            const placedRes = await verifyAndPlaceOrder({
+              razorpayOrderId: response.razorpay_order_id,
+              razorpayPaymentId: response.razorpay_payment_id,
+              razorpaySignature: response.razorpay_signature,
+              couponCode: activeCouponCode,
+              useWallet: useWallet || false,
+              paymentMethod,
+            });
+            toast.dismiss(toastId);
+            toast.success(
+              `Payment successful! Order #${placedRes.data.orderNumber} confirmed.`,
+              { duration: 4000 },
+            );
+            navigate("/user/orders");
+          } catch (err) {
+            toast.dismiss(toastId);
+            toast.error(
+              extractErrorMessage(
+                err,
+                "Payment verification failed. Your order was not placed.",
+              ),
+              { duration: 5000 },
+            );
+            setLoading(false);
+          }
+        },
+        modal: {
+          ondismiss: function () {
+            if (!paymentFinished && !paymentFailed) {
+              toast.error(
+                "Payment cancelled. Your order was not placed and your cart is safe.",
+                { duration: 4000 },
+              );
+            }
+            setLoading(false);
+          },
+        },
+        theme: {
+          color: "#6d1431",
         },
       };
+
       const rzp = new window.Razorpay(options);
+
+      rzp.on("payment.failed", function (resp) {
+        paymentFailed = true;
+        const reason =
+          resp?.error?.description ||
+          resp?.error?.reason ||
+          "Transaction was declined.";
+        toast.error(
+          `Payment failed: ${reason} Your order was not placed.`,
+          { duration: 5000 },
+        );
+        setLoading(false);
+      });
+
       rzp.open();
     } catch (e) {
-      let message =
-        e.response?.data?.message ||
-        e.response?.data ||
-        e.message ||
-        "Something went wrong.";
-      const msg = String(message).toLowerCase();
-      if (msg.includes("minimum order")) {
-        message = "Order amount is below the minimum required for this coupon.";
-      } else if (msg.includes("already used")) {
-        message = "You've already used this coupon before.";
-      }
-      toast.error(message, { duration: 4000 });
-    } finally {
+      toast.error(
+        extractErrorMessage(
+          e,
+          "Unable to process checkout. Your order was not placed.",
+        ),
+        { duration: 4500 },
+      );
       setLoading(false);
     }
   };
@@ -650,10 +746,14 @@ export default function Checkout() {
               >
                 <CheckCircle size={17} />
                 {loading
-                  ? "Processing…"
+                  ? isFullyPaid || paymentMethod === "COD"
+                    ? "Placing Order…"
+                    : "Waiting for Payment…"
                   : isFullyPaid
                     ? "Place Order with Wallet"
-                    : `Place Order · ₹${finalPayable.toFixed(2)}`}
+                    : paymentMethod === "COD"
+                      ? `Place Order (COD) · ₹${finalPayable.toFixed(2)}`
+                      : `Pay & Place Order · ₹${finalPayable.toFixed(2)}`}
               </button>
 
               <p

@@ -1,7 +1,11 @@
 package com.rajbhog.service;
 
 import com.rajbhog.dto.request.CreatePaymentRequest;
+import com.rajbhog.dto.request.InitiateRazorpayRequest;
+import com.rajbhog.dto.request.VerifyAndPlaceOrderRequest;
 import com.rajbhog.dto.response.PaymentResponse;
+import com.rajbhog.dto.response.PlaceOrderResponse;
+import com.rajbhog.dto.response.RazorpayInitiateResponse;
 
 public interface PaymentService {
 
@@ -30,8 +34,8 @@ public interface PaymentService {
     void markPaymentAsPaid(
             String orderNumber
     );
-    
- // Phase 2
+
+    // Phase 2 (legacy order-first)
     PaymentResponse createRazorpayOrder(String orderNumber);
 
     void verifyRazorpayPayment(
@@ -40,5 +44,8 @@ public interface PaymentService {
             String razorpaySignature
     );
 
- 
+    // Phase 3 (payment-first online checkout: order is NOT created until payment succeeds)
+    RazorpayInitiateResponse initiateRazorpayCheckout(InitiateRazorpayRequest request);
+
+    PlaceOrderResponse verifyAndPlaceOrder(VerifyAndPlaceOrderRequest request);
 }

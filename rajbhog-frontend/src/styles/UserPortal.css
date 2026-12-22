@@ -595,61 +595,263 @@
   flex-shrink: 0;
 }
 
-/* ══ COUPON STRIP ══ */
+/* ══ COUPON BANNERS (Perforated Royal Tickets) ══ */
 .rup-coupon-strip {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: minmax(290px, 360px);
-  gap: 14px;
+  grid-auto-columns: minmax(300px, 370px);
+  gap: 16px;
   overflow-x: auto;
-  padding-bottom: 4px;
+  padding: 4px 2px 10px;
   scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
 }
 
-.rup-coupon-card {
+.rup-ticket {
+  position: relative;
   scroll-snap-align: start;
-  border-radius: 18px;
-  padding: 16px 18px;
-  background:
-    radial-gradient(circle at 100% 0%, rgba(244, 196, 48, 0.25), transparent 55%),
-    linear-gradient(135deg, #4c0d21 0%, #8b1e3f 100%);
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  border-radius: 20px;
+  overflow: hidden;
   border: 1px solid rgba(244, 196, 48, 0.34);
+  background:
+    radial-gradient(ellipse 80% 100% at 100% 0%, rgba(244, 196, 48, 0.24) 0%, transparent 56%),
+    linear-gradient(135deg, #1b040c 0%, #4c0d21 55%, #7c1737 100%);
   color: #fffaf0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
+  box-shadow: 0 14px 30px -18px rgba(27, 4, 12, 0.52);
+  transition: transform 0.22s ease, box-shadow 0.22s ease;
 }
 
-.rup-coupon-info small {
-  font-size: 10px;
+.rup-ticket:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 18px 34px -16px rgba(27, 4, 12, 0.62);
+}
+
+.rup-ticket-stub {
+  position: relative;
+  padding: 16px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 2px;
+  background: linear-gradient(160deg, rgba(244, 196, 48, 0.24) 0%, rgba(184, 123, 14, 0.14) 100%);
+  border-right: 1.5px dashed rgba(253, 230, 138, 0.42);
+}
+
+.rup-ticket-stub::before,
+.rup-ticket-stub::after {
+  content: "";
+  position: absolute;
+  right: -8px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--up-white);
+}
+
+.rup-ticket-stub::before {
+  top: -8px;
+}
+
+.rup-ticket-stub::after {
+  bottom: -8px;
+}
+
+.rup-ticket-val {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 1.85rem;
+  font-weight: 700;
+  line-height: 0.98;
+  color: #fde68a;
+}
+
+.rup-ticket-off {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(255, 244, 224, 0.84);
+}
+
+.rup-ticket-body {
+  padding: 15px 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+
+.rup-ticket-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 9.5px;
   font-weight: 800;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: #fde68a;
 }
 
-.rup-coupon-info p {
-  font-size: 0.86rem;
-  font-weight: 600;
-  margin-top: 4px;
-  color: #fff8ec;
+.rup-ticket-title {
+  font-size: 0.88rem;
+  font-weight: 700;
+  line-height: 1.38;
+  color: #fffaf0;
+  margin-top: 3px;
 }
 
-.rup-coupon-btn {
-  padding: 8px 12px;
+.rup-ticket-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 5px;
+}
+
+.rup-ticket-chip {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 248, 236, 0.12);
+  color: rgba(255, 244, 224, 0.88);
+  border: 1px solid rgba(255, 248, 236, 0.18);
+}
+
+.rup-ticket-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.rup-ticket-code {
+  padding: 7px 12px;
   border-radius: 10px;
   border: 1px dashed #fde68a;
   background: rgba(244, 196, 48, 0.16);
   color: #fef08a;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   font-weight: 800;
+  letter-spacing: 0.06em;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  flex-shrink: 0;
+  transition: background 0.18s ease, transform 0.15s ease;
+}
+
+.rup-ticket-code:hover {
+  background: rgba(244, 196, 48, 0.28);
+  transform: translateY(-1px);
+}
+
+.rup-ticket-code.is-copied {
+  background: #15803d;
+  border-color: #86efac;
+  border-style: solid;
+  color: #ffffff;
+}
+
+.rup-ticket-hint {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: rgba(255, 244, 224, 0.72);
+}
+
+/* Compact Cart Coupon Banner */
+.rup-cart-coupons {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.rup-cart-coupon {
+  width: 100%;
+  text-align: left;
+  padding: 0;
+  border-radius: 14px;
+  border: 1px solid rgba(139, 30, 63, 0.22);
+  background: linear-gradient(135deg, #fffaf3 0%, #faedf1 100%);
+  cursor: pointer;
+  font-family: inherit;
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr);
+  overflow: hidden;
+  transition: border-color 0.18s ease, transform 0.15s ease, box-shadow 0.18s ease;
+}
+
+.rup-cart-coupon:hover {
+  border-color: #8b1e3f;
+  transform: translateY(-1px);
+  box-shadow: 0 8px 18px -14px rgba(109, 20, 49, 0.35);
+}
+
+.rup-cart-coupon-stub {
+  background: linear-gradient(145deg, #4c0d21 0%, #8b1e3f 100%);
+  color: #fde68a;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 6px;
+  border-right: 1.5px dashed rgba(253, 230, 138, 0.55);
+  text-align: center;
+}
+
+.rup-cart-coupon-stub strong {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 1.32rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.rup-cart-coupon-stub small {
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 244, 224, 0.85);
+}
+
+.rup-cart-coupon-body {
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.rup-cart-coupon-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.rup-cart-coupon-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: #6d1431;
+}
+
+.rup-cart-coupon-cta {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #8b1e3f;
+  white-space: nowrap;
+}
+
+.rup-cart-coupon-desc {
+  font-size: 11px;
+  color: #5a494e;
+  line-height: 1.35;
 }
 
 /* ══ LIST ROWS & CARDS ══ */
@@ -1711,6 +1913,19 @@
   min-width: 0;
 }
 
+.rup-sidebar-sticky {
+  position: sticky;
+  top: 94px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+
+.rup-sidebar-sticky .rup-summary-card {
+  position: static;
+}
+
 .rup-timeline {
   display: flex;
   flex-direction: column;
@@ -2291,7 +2506,8 @@
     grid-template-columns: 1fr;
   }
 
-  .rup-pdp-stage-wrap {
+  .rup-pdp-stage-wrap,
+  .rup-sidebar-sticky {
     position: static;
   }
 }

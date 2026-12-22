@@ -303,7 +303,7 @@ export default function UserCart() {
 
           <div className="rup-summary-body">
             {coupons.length > 0 && (
-              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              <div className="rup-cart-coupons">
                 <div
                   style={{
                     display: "inline-flex",
@@ -318,54 +318,44 @@ export default function UserCart() {
                 >
                   <BadgePercent size={14} /> Available Offers
                 </div>
-                {coupons.slice(0, 2).map((c) => (
-                  <button
-                    key={c.id}
-                    type="button"
-                    style={{
-                      width: "100%",
-                      textAlign: "left",
-                      padding: "10px 12px",
-                      borderRadius: 12,
-                      border: "1px dashed rgba(139,30,63,0.3)",
-                      background: "#faedf1",
-                      cursor: "pointer",
-                      fontFamily: "inherit",
-                    }}
-                    onClick={() =>
-                      navigate("/user/checkout", {
-                        state: { couponCode: c.code },
-                      })
-                    }
-                  >
-                    <div
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                        gap: 8,
-                      }}
+                {coupons.slice(0, 2).map((c) => {
+                  const isPct = c.discountType === "PERCENTAGE";
+                  const valLabel =
+                    c.discountValue != null
+                      ? isPct
+                        ? `${Number(c.discountValue)}%`
+                        : `₹${Number(c.discountValue)}`
+                      : "SAVE";
+                  return (
+                    <button
+                      key={c.id}
+                      type="button"
+                      className="rup-cart-coupon"
+                      onClick={() =>
+                        navigate("/user/checkout", {
+                          state: { couponCode: c.code },
+                        })
+                      }
                     >
-                      <strong
-                        style={{
-                          fontFamily: "ui-monospace, monospace",
-                          color: "#6d1431",
-                          fontSize: "0.84rem",
-                        }}
-                      >
-                        {c.code}
-                      </strong>
-                      <span style={{ fontSize: 11, color: "#8b1e3f", fontWeight: 700 }}>
-                        Tap to apply →
+                      <span className="rup-cart-coupon-stub">
+                        <strong>{valLabel}</strong>
+                        <small>{c.discountValue != null ? "OFF" : "DEAL"}</small>
                       </span>
-                    </div>
-                    {c.bannerText && (
-                      <div style={{ fontSize: 11.5, color: "#5a494e", marginTop: 3 }}>
-                        {c.bannerText}
-                      </div>
-                    )}
-                  </button>
-                ))}
+                      <span className="rup-cart-coupon-body">
+                        <span className="rup-cart-coupon-top">
+                          <span className="rup-cart-coupon-code">{c.code}</span>
+                          <span className="rup-cart-coupon-cta">Apply →</span>
+                        </span>
+                        <span className="rup-cart-coupon-desc">
+                          {c.bannerText ||
+                            (Number(c.minOrderAmount) > 0
+                              ? `Min. order ₹${Number(c.minOrderAmount).toLocaleString("en-IN")}`
+                              : "Tap to auto-apply at checkout")}
+                        </span>
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             )}
 

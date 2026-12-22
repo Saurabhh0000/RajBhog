@@ -11,10 +11,15 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.rajbhog.dto.request.CreatePaymentRequest;
+import com.rajbhog.dto.request.InitiateRazorpayRequest;
+import com.rajbhog.dto.request.VerifyAndPlaceOrderRequest;
 import com.rajbhog.dto.response.PaymentResponse;
+import com.rajbhog.dto.response.PlaceOrderResponse;
+import com.rajbhog.dto.response.RazorpayInitiateResponse;
 import com.rajbhog.service.PaymentService;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 @RestController
@@ -73,5 +78,24 @@ public class PaymentController {
                 razorpaySignature
         );
         return ResponseEntity.noContent().build();
+    }
+
+    // Phase 3 — Payment-first online checkout (no order created until payment verified)
+    @PostMapping("/razorpay/initiate")
+    public ResponseEntity<RazorpayInitiateResponse> initiateRazorpay(
+            @Valid @RequestBody InitiateRazorpayRequest request) {
+
+        return ResponseEntity.ok(
+                paymentService.initiateRazorpayCheckout(request)
+        );
+    }
+
+    @PostMapping("/razorpay/verify-and-place")
+    public ResponseEntity<PlaceOrderResponse> verifyAndPlace(
+            @Valid @RequestBody VerifyAndPlaceOrderRequest request) {
+
+        return ResponseEntity.ok(
+                paymentService.verifyAndPlaceOrder(request)
+        );
     }
 }

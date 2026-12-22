@@ -12,12 +12,14 @@ import com.rajbhog.dto.response.OrderEmailDto;
 import com.rajbhog.dto.response.OrderItemResponse;
 import com.rajbhog.entity.Order;
 import com.rajbhog.entity.OrderItem;
+import com.rajbhog.entity.Payment;
 import com.rajbhog.enums.OrderStatus;
 import com.rajbhog.enums.PaymentStatus;
 import com.rajbhog.enums.Role;
 import com.rajbhog.exception.OrderException;
 import com.rajbhog.repository.OrderItemRepository;
 import com.rajbhog.repository.OrderRepository;
+import com.rajbhog.repository.PaymentRepository;
 import com.rajbhog.service.AdminOrderService;
 import com.rajbhog.service.EmailService;
 import com.rajbhog.service.NotificationService;
@@ -32,6 +34,7 @@ public class AdminOrderServiceImpl implements AdminOrderService {
 
     private final OrderRepository orderRepository;
     private final OrderItemRepository orderItemRepository;
+    private final PaymentRepository paymentRepository;
     private final EmailService emailService;
     private final WalletService walletService;
     private final NotificationService notificationService;
@@ -125,14 +128,24 @@ public class AdminOrderServiceImpl implements AdminOrderService {
 
          List<OrderItem> items = orderItemRepository.findByOrder(order);
 
+         String txnId = paymentRepository.findByOrder(order)
+                 .map(Payment::getTransactionId)
+                 .filter(id -> id != null && !id.isBlank())
+                 .orElse("N/A");
+
          OrderEmailDto dto = OrderEmailDto.builder()
                  .orderNumber(order.getOrderNumber())
+                 .customerName(order.getUser().getFullName())
                  .customerEmail(order.getUser().getEmail())
+                 .transactionId(txnId)
                  .address(order.getDeliveryAddress())
                  .total(order.getFinalAmount())
                  .subtotal(order.getTotalAmount())
                  .delivery(order.getDeliveryCharge())
                  .discount(order.getDiscount())
+                 .paymentMethod(order.getPaymentMethod())
+                 .paymentStatus(order.getPaymentStatus())
+                 .orderStatus(order.getOrderStatus())
                  .items(items.stream().map(i ->
                          OrderEmailDto.Item.builder()
                                  .name(i.getProductName())

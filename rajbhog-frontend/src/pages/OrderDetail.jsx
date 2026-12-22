@@ -456,8 +456,8 @@ export default function OrderDetail() {
           )}
         </div>
 
-        {/* RIGHT SIDEBAR */}
-        <div className="rup-col">
+        {/* RIGHT SIDEBAR (sticky as a single unit so cards never overlap) */}
+        <aside className="rup-sidebar-sticky">
           {/* Bill Summary */}
           <div className="rup-summary-card">
             <div className="rup-summary-head">
@@ -645,7 +645,7 @@ export default function OrderDetail() {
                 </div>
               </section>
             )}
-        </div>
+        </aside>
       </div>
 
       {/* Return Modal */}
