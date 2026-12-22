@@ -2,6 +2,8 @@ package com.rajbhog.controller.admin;
 
 import java.util.List;
 
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -18,6 +20,8 @@ import com.rajbhog.dto.request.UpdatePaymentStatusRequest;
 import com.rajbhog.dto.response.AdminOrderResponse;
 import com.rajbhog.enums.OrderStatus;
 import com.rajbhog.service.AdminOrderService;
+import com.rajbhog.service.AdminPaymentService;
+import com.rajbhog.service.PackingReceiptService;
 
 import lombok.RequiredArgsConstructor;
 
@@ -27,6 +31,8 @@ import lombok.RequiredArgsConstructor;
 public class AdminOrderController {
 
     private final AdminOrderService adminOrderService;
+    private final AdminPaymentService adminPaymentService;
+    private final PackingReceiptService packingReceiptService;
 
     @GetMapping
     public ResponseEntity<List<AdminOrderResponse>> getAllOrders() {
@@ -41,6 +47,19 @@ public class AdminOrderController {
         );
     }
 
+    @GetMapping("/{orderNumber}/receipt")
+    public ResponseEntity<byte[]> downloadPackingReceipt(
+            @PathVariable String orderNumber) {
+        AdminOrderResponse order = adminOrderService.getOrderByOrderNumber(orderNumber);
+        byte[] pdf = packingReceiptService.generateReceiptPdf(order);
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        "inline; filename=receipt_" + orderNumber + ".pdf")
+                .contentType(MediaType.APPLICATION_PDF)
+                .body(pdf);
+    }
+
     @PutMapping("/{orderNumber}/status")
     public ResponseEntity<Void> updateOrderStatus(
             @PathVariable String orderNumber,
@@ -49,6 +68,7 @@ public class AdminOrderController {
         adminOrderService.updateOrderStatus(orderNumber, request);
         return ResponseEntity.noContent().build();
     }
+
     @PatchMapping("/{orderNumber}/return")
     public ResponseEntity<Void> handleReturn(
             @PathVariable String orderNumber,
@@ -57,13 +77,13 @@ public class AdminOrderController {
         adminOrderService.handleReturn(orderNumber, status);
         return ResponseEntity.noContent().build();
     }
-//
-//    @PutMapping("/{orderNumber}/payment")
-//    public ResponseEntity<Void> updatePaymentStatus(
-//            @PathVariable String orderNumber,
-//            @Validated @RequestBody UpdatePaymentStatusRequest request) {
-//
-//        adminOrderService.updatePaymentStatus(orderNumber, request);
-//        return ResponseEntity.noContent().build();
-//    }
+
+    @PutMapping("/{orderNumber}/payment")
+    public ResponseEntity<Void> updatePaymentStatus(
+            @PathVariable String orderNumber,
+            @Validated @RequestBody UpdatePaymentStatusRequest request) {
+
+        adminPaymentService.updatePaymentStatus(orderNumber, request);
+        return ResponseEntity.noContent().build();
+    }
 }

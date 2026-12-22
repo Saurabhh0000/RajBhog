@@ -19,7 +19,9 @@ import { getMyOrders, cancelOrder, requestReturn } from "../api/user/orderApi";
 import { addReview } from "../api/user/reviewApi";
 import UserReviewModal from "../pages/UserReviewModal";
 import ReturnModal from "../pages/ReturnModal";
+import CancelOrderModal from "../pages/CancelOrderModal";
 import PageLoader from "../components/PageLoader";
+import { getErrorMessage } from "../utils/getErrorMessage";
 import "../styles/UserPortal.css";
 
 const FILTERS = [
@@ -62,6 +64,7 @@ export default function UserOrders() {
   const [viewMode, setViewMode] = useState("list");
   const [reviewItem, setReviewItem] = useState(null);
   const [returnOrder, setReturnOrder] = useState(null);
+  const [cancelTarget, setCancelTarget] = useState(null);
 
   const loadOrders = async () => {
     try {
@@ -91,14 +94,14 @@ export default function UserOrders() {
     };
   }, []);
 
-  const handleCancel = async (orderNumber) => {
-    if (!window.confirm("Cancel this order? This action cannot be undone.")) return;
+  const handleConfirmCancel = async (orderNumber) => {
     try {
       await cancelOrder(orderNumber);
       toast.success(`Order #${orderNumber} cancelled`);
+      setCancelTarget(null);
       await loadOrders();
     } catch (e) {
-      toast.error(e.response?.data?.message || "Unable to cancel this order");
+      toast.error(getErrorMessage(e, "Unable to cancel this order"));
     }
   };
 
@@ -329,7 +332,7 @@ export default function UserOrders() {
                       type="button"
                       className="rup-btn-danger"
                       style={{ minHeight: 34, padding: "0 13px", fontSize: 12 }}
-                      onClick={() => handleCancel(order.orderNumber)}
+                      onClick={() => setCancelTarget(order)}
                     >
                       <Trash2 size={13} />
                       <span>Cancel</span>
@@ -366,6 +369,14 @@ export default function UserOrders() {
         </div>
       )}
 
+      {cancelTarget && (
+        <CancelOrderModal
+          order={cancelTarget}
+          onClose={() => setCancelTarget(null)}
+          onConfirm={handleConfirmCancel}
+        />
+      )}
+
       {returnOrder && (
         <ReturnModal
           orderNumber={returnOrder}
@@ -378,8 +389,9 @@ export default function UserOrders() {
               await loadOrders();
             } catch (e) {
               toast.error(
-                e.response?.data?.message || "Failed to submit return request",
+                getErrorMessage(e, "Failed to submit return request"),
               );
+              throw e;
             }
           }}
         />

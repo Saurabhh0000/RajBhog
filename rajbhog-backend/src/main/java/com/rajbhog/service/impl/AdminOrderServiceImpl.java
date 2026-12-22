@@ -13,6 +13,7 @@ import com.rajbhog.dto.response.OrderItemResponse;
 import com.rajbhog.entity.Order;
 import com.rajbhog.entity.OrderItem;
 import com.rajbhog.entity.Payment;
+import com.rajbhog.entity.UserPhone;
 import com.rajbhog.enums.OrderStatus;
 import com.rajbhog.enums.PaymentStatus;
 import com.rajbhog.enums.Role;
@@ -20,6 +21,7 @@ import com.rajbhog.exception.OrderException;
 import com.rajbhog.repository.OrderItemRepository;
 import com.rajbhog.repository.OrderRepository;
 import com.rajbhog.repository.PaymentRepository;
+import com.rajbhog.repository.UserPhoneRepository;
 import com.rajbhog.service.AdminOrderService;
 import com.rajbhog.service.EmailService;
 import com.rajbhog.service.NotificationService;
@@ -35,6 +37,7 @@ public class AdminOrderServiceImpl implements AdminOrderService {
     private final OrderRepository orderRepository;
     private final OrderItemRepository orderItemRepository;
     private final PaymentRepository paymentRepository;
+    private final UserPhoneRepository userPhoneRepository;
     private final EmailService emailService;
     private final WalletService walletService;
     private final NotificationService notificationService;
@@ -66,20 +69,35 @@ public class AdminOrderServiceImpl implements AdminOrderService {
         }
 
         if (status == OrderStatus.RETURN_APPROVED) {
+            Payment payment = paymentRepository.findByOrder(order).orElse(null);
 
-            if (order.getPaymentStatus() == PaymentStatus.REFUNDED) {
-                throw new OrderException("Already refunded");
+            if (order.getPaymentStatus() == PaymentStatus.REFUNDED
+                    || (payment != null && payment.getPaymentStatus() == PaymentStatus.REFUNDED)) {
+                throw new OrderException("This order has already been refunded.");
             }
 
-            walletService.creditWallet(
-                    order.getUser(),
-                    order.getRefundAmount() != null
+            java.math.BigDecimal refundAmount = (order.getRefundAmount() != null
+                    && order.getRefundAmount().compareTo(java.math.BigDecimal.ZERO) > 0)
                     ? order.getRefundAmount()
-                    : order.getFinalAmount(),
-                    "RETURN_REFUND_" + order.getOrderNumber()
-            );
+                    : order.getFinalAmount();
 
-            order.setPaymentStatus(PaymentStatus.REFUNDED);
+            if (order.getPaymentStatus() == PaymentStatus.PAID
+                    || (payment != null && payment.getPaymentStatus() == PaymentStatus.PAID)) {
+                if (refundAmount != null && refundAmount.compareTo(java.math.BigDecimal.ZERO) > 0) {
+                    walletService.creditWallet(
+                            order.getUser(),
+                            refundAmount,
+                            "RETURN_REFUND_" + order.getOrderNumber()
+                    );
+                }
+                order.setPaymentStatus(PaymentStatus.REFUNDED);
+                order.setRefundAmount(refundAmount);
+                if (payment != null) {
+                    payment.setPaymentStatus(PaymentStatus.REFUNDED);
+                    paymentRepository.save(payment);
+                }
+            }
+
             order.setOrderStatus(OrderStatus.RETURN_APPROVED);
         } else if (status == OrderStatus.RETURN_REJECTED) {
 
@@ -109,10 +127,20 @@ public class AdminOrderServiceImpl implements AdminOrderService {
 
         OrderStatus newStatus = request.getOrderStatus();
 
-        // ❌ Cannot change cancelled/delivered orders
+        // Delegate return approval / rejection so wallet + payment stay in 100% sync
+        if (order.getOrderStatus() == OrderStatus.RETURN_REQUESTED
+                && (newStatus == OrderStatus.RETURN_APPROVED || newStatus == OrderStatus.RETURN_REJECTED)) {
+            handleReturn(orderNumber, newStatus);
+            return;
+        }
+
+        // Cannot change cancelled / already-delivered / already-resolved-return orders
         if (order.getOrderStatus() == OrderStatus.CANCELLED ||
-            order.getOrderStatus() == OrderStatus.DELIVERED) {
-            throw new OrderException("Order status cannot be changed");
+            order.getOrderStatus() == OrderStatus.DELIVERED ||
+            order.getOrderStatus() == OrderStatus.RETURN_APPROVED) {
+            throw new OrderException(
+                "Orders marked as " + order.getOrderStatus().name().replace('_', ' ') + " cannot be changed."
+            );
         }
         
         if (request.getOrderStatus() == OrderStatus.DELIVERED) {
@@ -174,22 +202,39 @@ public class AdminOrderServiceImpl implements AdminOrderService {
     private AdminOrderResponse map(Order order) {
 
         List<OrderItem> items = orderItemRepository.findByOrder(order);
+        Payment payment = paymentRepository.findByOrder(order).orElse(null);
+        String phone = userPhoneRepository.findByUserAndIsPrimaryTrue(order.getUser())
+                .map(UserPhone::getPhoneNumber)
+                .orElseGet(() -> userPhoneRepository.findByUser(order.getUser()).stream()
+                        .findFirst()
+                        .map(UserPhone::getPhoneNumber)
+                        .orElse(null));
 
         return AdminOrderResponse.builder()
                 .orderNumber(order.getOrderNumber())
+                .customerName(order.getUser().getFullName())
                 .customerEmail(order.getUser().getEmail())
+                .customerPhone(phone)
                 .totalAmount(order.getTotalAmount())
                 .deliveryCharge(order.getDeliveryCharge())
+                .discount(order.getDiscount())
+                .couponCode(order.getCoupon() != null ? order.getCoupon().getCode() : null)
                 .finalAmount(order.getFinalAmount())
                 .cancellationCharge(order.getCancellationCharge())
                 .refundAmount(order.getRefundAmount())
                 .orderStatus(order.getOrderStatus())
-                .paymentStatus(order.getPaymentStatus())
+                .paymentStatus(payment != null ? payment.getPaymentStatus() : order.getPaymentStatus())
+                .paymentMethod(order.getPaymentMethod() != null
+                        ? order.getPaymentMethod()
+                        : (payment != null ? payment.getPaymentMethod() : null))
+                .transactionId(payment != null ? payment.getTransactionId() : null)
                 .deliveryAddress(order.getDeliveryAddress())
+                .returnReason(order.getReturnReason())
                 .createdAt(order.getCreatedAt())
                 .items(
                         items.stream()
                                 .map(i -> OrderItemResponse.builder()
+                                        .id(i.getId())
                                         .productName(i.getProductName())
                                         .unit(i.getUnit())
                                         .price(i.getPrice())

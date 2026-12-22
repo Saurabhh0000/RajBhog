@@ -5,6 +5,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import com.rajbhog.enums.OrderStatus;
+import com.rajbhog.enums.PaymentMethod;
 import com.rajbhog.enums.PaymentStatus;
 
 import lombok.Builder;
@@ -15,10 +16,14 @@ import lombok.Getter;
 public class AdminOrderResponse {
 
     private String orderNumber;
+    private String customerName;
     private String customerEmail;
+    private String customerPhone;
 
     private BigDecimal totalAmount;
     private BigDecimal deliveryCharge;
+    private BigDecimal discount;
+    private String couponCode;
     private BigDecimal finalAmount;
 
     private BigDecimal cancellationCharge;
@@ -26,8 +31,11 @@ public class AdminOrderResponse {
 
     private OrderStatus orderStatus;
     private PaymentStatus paymentStatus;
+    private PaymentMethod paymentMethod;
+    private String transactionId;
 
     private String deliveryAddress;
+    private String returnReason;
     private LocalDateTime createdAt;
 
     private List<OrderItemResponse> items;

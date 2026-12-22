@@ -11,26 +11,33 @@ import {
   Clock,
   Copy,
   CreditCard,
+  Download,
   Hash,
   IndianRupee,
   LayoutGrid,
   List,
   Loader2,
   Mail,
+  MapPin,
   Package,
+  Phone,
+  Printer,
   RefreshCw,
   RotateCcw,
   Search,
   Sparkles,
   Truck,
+  User,
   X,
   XCircle,
 } from "lucide-react";
 import {
   fetchAllOrders,
+  fetchOrderReceipt,
   updateOrderStatus,
   updatePaymentStatus,
 } from "../api/admin/adminOrderApi";
+import { getErrorMessage, getErrorMessageAsync } from "../utils/getErrorMessage";
 import "../styles/AdminOrders.css";
 
 const ORDER_STATUSES = [
@@ -101,7 +108,21 @@ export default function AdminOrders() {
 
   const [busyOrder, setBusyOrder] = useState(null);
   const [busyPayment, setBusyPayment] = useState(null);
+  const [busyReceipt, setBusyReceipt] = useState(null);
+  const [receiptModal, setReceiptModal] = useState(null);
   const [copiedId, setCopiedId] = useState(null);
+
+  useEffect(() => {
+    if (!receiptModal) return;
+    const onKey = (e) => {
+      if (e.key === "Escape") {
+        URL.revokeObjectURL(receiptModal.url);
+        setReceiptModal(null);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [receiptModal]);
 
   /* Initial load */
   useEffect(() => {
@@ -110,8 +131,8 @@ export default function AdminOrders() {
       .then((res) => {
         if (active) setOrders(Array.isArray(res.data) ? res.data : []);
       })
-      .catch(() => {
-        if (active) toast.error("Failed to load orders");
+      .catch((err) => {
+        if (active) toast.error(getErrorMessage(err, "Failed to load orders"));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -126,8 +147,8 @@ export default function AdminOrders() {
       setRefreshing(true);
       const res = await fetchAllOrders();
       setOrders(Array.isArray(res.data) ? res.data : []);
-    } catch {
-      toast.error("Failed to refresh orders");
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Failed to refresh orders"));
     } finally {
       setRefreshing(false);
     }
@@ -170,7 +191,10 @@ export default function AdminOrders() {
       const matchSearch =
         !q ||
         (o.orderNumber || "").toLowerCase().includes(q) ||
-        (o.customerEmail || "").toLowerCase().includes(q);
+        (o.customerName || "").toLowerCase().includes(q) ||
+        (o.customerEmail || "").toLowerCase().includes(q) ||
+        (o.customerPhone || "").toLowerCase().includes(q) ||
+        (o.transactionId || "").toLowerCase().includes(q);
       const matchOrder =
         orderFilter === "ALL" ||
         (orderFilter === "IN_PROGRESS" && IN_PROGRESS_KEYS.has(o.orderStatus)) ||
@@ -205,7 +229,7 @@ export default function AdminOrders() {
       );
       await refreshOrders();
     } catch (e) {
-      toast.error(e?.response?.data?.message || "Action not allowed");
+      toast.error(getErrorMessage(e, "Unable to update order status"));
     } finally {
       setBusyOrder(null);
     }
@@ -215,13 +239,58 @@ export default function AdminOrders() {
     try {
       setBusyPayment(orderNumber);
       await updatePaymentStatus(orderNumber, status);
-      toast.success(`Payment marked as ${status}`);
+      toast.success(
+        status === "REFUNDED"
+          ? `Order #${orderNumber} refunded to customer wallet`
+          : `Payment for #${orderNumber} marked as ${status}`,
+      );
       await refreshOrders();
     } catch (e) {
-      toast.error(e?.response?.data?.message || "Action not allowed");
+      toast.error(getErrorMessage(e, "Unable to update payment status"));
     } finally {
       setBusyPayment(null);
     }
+  };
+
+  const handleOpenReceipt = async (orderNumber) => {
+    try {
+      setBusyReceipt(orderNumber);
+      const res = await fetchOrderReceipt(orderNumber);
+      const blob = new Blob([res.data], { type: "application/pdf" });
+      const url = URL.createObjectURL(blob);
+      setReceiptModal({ orderNumber, url });
+    } catch (err) {
+      toast.error(
+        await getErrorMessageAsync(err, "Failed to generate packing receipt"),
+      );
+    } finally {
+      setBusyReceipt(null);
+    }
+  };
+
+  const closeReceiptModal = () => {
+    if (receiptModal?.url) URL.revokeObjectURL(receiptModal.url);
+    setReceiptModal(null);
+  };
+
+  const printReceipt = () => {
+    if (!receiptModal?.url) return;
+    const iframe = document.createElement("iframe");
+    iframe.style.display = "none";
+    iframe.src = receiptModal.url;
+    document.body.appendChild(iframe);
+    iframe.onload = () => {
+      iframe.contentWindow.focus();
+      iframe.contentWindow.print();
+    };
+  };
+
+  const downloadReceipt = () => {
+    if (!receiptModal?.url) return;
+    const link = document.createElement("a");
+    link.href = receiptModal.url;
+    link.download = `receipt_${receiptModal.orderNumber}.pdf`;
+    link.click();
   };
 
   const handleCopyOrderNo = async (orderNumber) => {
@@ -515,9 +584,11 @@ export default function AdminOrders() {
                 copied={copiedId === o.orderNumber}
                 busyOrder={busyOrder === o.orderNumber}
                 busyPayment={busyPayment === o.orderNumber}
+                busyReceipt={busyReceipt === o.orderNumber}
                 onCopy={() => handleCopyOrderNo(o.orderNumber)}
                 onStatusChange={handleOrderStatus}
                 onPaymentChange={handlePaymentStatus}
+                onPrintReceipt={() => handleOpenReceipt(o.orderNumber)}
               />
             ))}
           </div>
@@ -543,9 +614,11 @@ export default function AdminOrders() {
                       copied={copiedId === o.orderNumber}
                       busyOrder={busyOrder === o.orderNumber}
                       busyPayment={busyPayment === o.orderNumber}
+                      busyReceipt={busyReceipt === o.orderNumber}
                       onCopy={() => handleCopyOrderNo(o.orderNumber)}
                       onStatusChange={handleOrderStatus}
                       onPaymentChange={handlePaymentStatus}
+                      onPrintReceipt={() => handleOpenReceipt(o.orderNumber)}
                     />
                   ))}
                 </tbody>
@@ -560,17 +633,84 @@ export default function AdminOrders() {
                   copied={copiedId === o.orderNumber}
                   busyOrder={busyOrder === o.orderNumber}
                   busyPayment={busyPayment === o.orderNumber}
+                  busyReceipt={busyReceipt === o.orderNumber}
                   onCopy={() => handleCopyOrderNo(o.orderNumber)}
                   onStatusChange={handleOrderStatus}
                   onPaymentChange={handlePaymentStatus}
+                  onPrintReceipt={() => handleOpenReceipt(o.orderNumber)}
                 />
               ))}
             </div>
           </div>
         )}
       </div>
+
+      {/* ══ PACKING RECEIPT PREVIEW MODAL (4x6" Thermal / A4 printable) ══ */}
+      {receiptModal && (
+        <div
+          className="rao-modal-backdrop"
+          onClick={closeReceiptModal}
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Packing receipt for order ${receiptModal.orderNumber}`}
+        >
+          <div className="rao-modal-box" onClick={(e) => e.stopPropagation()}>
+            <div className="rao-modal-head">
+              <div>
+                <h3>Packing Slip &amp; Shipping Label</h3>
+                <small>
+                  Order #{receiptModal.orderNumber} · 4×6 in (A6 thermal / A4 ready)
+                </small>
+              </div>
+              <button
+                type="button"
+                className="rao-modal-close"
+                onClick={closeReceiptModal}
+                aria-label="Close receipt preview"
+              >
+                <X size={16} />
+              </button>
+            </div>
+            <iframe
+              src={receiptModal.url}
+              className="rao-modal-frame"
+              title="Packing Receipt Preview"
+            />
+            <div className="rao-modal-foot">
+              <button
+                type="button"
+                className="rao-modal-btn"
+                onClick={printReceipt}
+              >
+                <Printer size={15} /> Print Label
+              </button>
+              <button
+                type="button"
+                className="rao-modal-btn is-primary"
+                onClick={downloadReceipt}
+              >
+                <Download size={15} /> Download PDF
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
+}
+
+/* Helper to keep Mark Paid / Refund button state strictly synced with backend rules */
+function getPayAction(o) {
+  if (o.paymentStatus === "REFUNDED") {
+    return { label: "Refunded", next: null, disabled: true };
+  }
+  if (o.paymentStatus === "PAID") {
+    return { label: "Refund", next: "REFUNDED", disabled: false };
+  }
+  if (o.orderStatus === "CANCELLED") {
+    return { label: "Cancelled", next: null, disabled: true };
+  }
+  return { label: "Mark Paid", next: "PAID", disabled: false };
 }
 
 /* ══ ORDER CARD ══ */
@@ -579,16 +719,17 @@ function OrderCard({
   copied,
   busyOrder,
   busyPayment,
+  busyReceipt,
   onCopy,
   onStatusChange,
   onPaymentChange,
+  onPrintReceipt,
 }) {
   const [openMenu, setOpenMenu] = useState(false);
   const cfg = STATUS_MAP[o.orderStatus] || ORDER_STATUSES[0];
   const StatusIcon = cfg.icon;
   const payKey = (o.paymentStatus || "PENDING").toLowerCase();
-  const nextPay = o.paymentStatus === "PAID" ? "REFUNDED" : "PAID";
-  const payLabel = o.paymentStatus === "PAID" ? "Refund" : "Mark Paid";
+  const payAction = getPayAction(o);
 
   return (
     <article className={`rao-card tone-${cfg.tone} ${openMenu ? "is-dropdown-open" : ""}`}>
@@ -611,14 +752,29 @@ function OrderCard({
       </div>
 
       <div className="rao-card-body">
-        <div className="rao-info-row">
-          <span className="rao-info-ico">
-            <Mail size={14} />
-          </span>
-          <div className="rao-info-text">
-            <small>Customer</small>
+        <div className="rao-cust-box">
+          <div className="rao-cust-line">
+            <User size={13} />
+            <strong className="rao-cust-name">
+              {o.customerName || "Customer"}
+            </strong>
+          </div>
+          {o.customerPhone && (
+            <div className="rao-cust-line">
+              <Phone size={12} />
+              <a href={`tel:${o.customerPhone}`}>{o.customerPhone}</a>
+            </div>
+          )}
+          <div className="rao-cust-line">
+            <Mail size={12} />
             <span title={o.customerEmail}>{o.customerEmail}</span>
           </div>
+          {o.deliveryAddress && (
+            <div className="rao-cust-line">
+              <MapPin size={12} />
+              <span>{o.deliveryAddress}</span>
+            </div>
+          )}
         </div>
 
         <div className="rao-meta-split">
@@ -627,10 +783,15 @@ function OrderCard({
               <IndianRupee size={14} />
             </span>
             <div className="rao-info-text">
-              <small>Amount</small>
+              <small>Amount · {o.items?.length || 0} item(s)</small>
               <strong className="rao-amt">
                 ₹{Number(o.finalAmount || 0).toLocaleString("en-IN")}
               </strong>
+              {o.paymentMethod && (
+                <span className="rao-method-chip" style={{ marginTop: 4 }}>
+                  {String(o.paymentMethod).replace(/_/g, " ")}
+                </span>
+              )}
             </div>
           </div>
 
@@ -664,29 +825,51 @@ function OrderCard({
         </div>
       )}
 
-      <div className="rao-card-foot">
-        <div className="rao-card-sel">
-          <StatusDropdown
-            value={o.orderStatus}
-            disabled={busyOrder}
-            onOpenChange={setOpenMenu}
-            onChange={(next) => onStatusChange(o.orderNumber, next)}
-          />
+      <div className="rao-card-foot" style={{ flexDirection: "column", gap: 8 }}>
+        <div className="rao-card-actions">
+          <div className="rao-card-sel">
+            <StatusDropdown
+              value={o.orderStatus}
+              disabled={busyOrder}
+              onOpenChange={setOpenMenu}
+              onChange={(next) => onStatusChange(o.orderNumber, next)}
+            />
+          </div>
         </div>
 
-        <button
-          type="button"
-          className={`rao-pay-btn is-${payKey}`}
-          disabled={busyPayment}
-          onClick={() => onPaymentChange(o.orderNumber, nextPay)}
-        >
-          {busyPayment ? (
-            <Loader2 size={13} className="rao-spin" />
-          ) : (
-            <CreditCard size={13} />
-          )}
-          <span>{payLabel}</span>
-        </button>
+        <div className="rao-card-actions">
+          <button
+            type="button"
+            className="rao-receipt-btn"
+            style={{ flex: 1 }}
+            disabled={busyReceipt}
+            onClick={onPrintReceipt}
+          >
+            {busyReceipt ? (
+              <Loader2 size={13} className="rao-spin" />
+            ) : (
+              <Printer size={13} />
+            )}
+            <span>Print Receipt</span>
+          </button>
+
+          <button
+            type="button"
+            className={`rao-pay-btn is-${payKey}`}
+            style={{ flex: 1 }}
+            disabled={busyPayment || payAction.disabled}
+            onClick={() =>
+              payAction.next && onPaymentChange(o.orderNumber, payAction.next)
+            }
+          >
+            {busyPayment ? (
+              <Loader2 size={13} className="rao-spin" />
+            ) : (
+              <CreditCard size={13} />
+            )}
+            <span>{payAction.label}</span>
+          </button>
+        </div>
       </div>
     </article>
   );
@@ -698,16 +881,17 @@ function OrderRow({
   copied,
   busyOrder,
   busyPayment,
+  busyReceipt,
   onCopy,
   onStatusChange,
   onPaymentChange,
+  onPrintReceipt,
 }) {
   const [openMenu, setOpenMenu] = useState(false);
   const cfg = STATUS_MAP[o.orderStatus] || ORDER_STATUSES[0];
   const StatusIcon = cfg.icon;
   const payKey = (o.paymentStatus || "PENDING").toLowerCase();
-  const nextPay = o.paymentStatus === "PAID" ? "REFUNDED" : "PAID";
-  const payLabel = o.paymentStatus === "PAID" ? "Refund" : "Mark Paid";
+  const payAction = getPayAction(o);
 
   return (
     <tr className={`rao-tr ${openMenu ? "is-dropdown-open" : ""}`}>
@@ -725,15 +909,24 @@ function OrderRow({
       </td>
 
       <td>
-        <span className="rao-td-email" title={o.customerEmail}>
-          {o.customerEmail}
-        </span>
+        <div className="rao-td-cust">
+          <strong>{o.customerName || "Customer"}</strong>
+          {o.customerPhone && <small>{o.customerPhone}</small>}
+          <small title={o.customerEmail}>{o.customerEmail}</small>
+        </div>
       </td>
 
       <td>
-        <strong className="rao-amt">
-          ₹{Number(o.finalAmount || 0).toLocaleString("en-IN")}
-        </strong>
+        <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+          <strong className="rao-amt">
+            ₹{Number(o.finalAmount || 0).toLocaleString("en-IN")}
+          </strong>
+          {o.paymentMethod && (
+            <span className="rao-method-chip">
+              {String(o.paymentMethod).replace(/_/g, " ")}
+            </span>
+          )}
+        </div>
       </td>
 
       <td>
@@ -776,21 +969,37 @@ function OrderRow({
       </td>
 
       <td>
-        <div className="rao-td-pay">
+        <div className="rao-td-pay" style={{ flexWrap: "wrap" }}>
           <span className={`rao-pay-pill is-${payKey}`}>
             <i /> {o.paymentStatus}
           </span>
           <button
             type="button"
             className={`rao-pay-btn is-${payKey} is-compact`}
-            disabled={busyPayment}
-            onClick={() => onPaymentChange(o.orderNumber, nextPay)}
+            disabled={busyPayment || payAction.disabled}
+            onClick={() =>
+              payAction.next && onPaymentChange(o.orderNumber, payAction.next)
+            }
           >
             {busyPayment ? (
               <Loader2 size={12} className="rao-spin" />
             ) : (
-              payLabel
+              payAction.label
             )}
+          </button>
+          <button
+            type="button"
+            className="rao-receipt-btn is-compact"
+            disabled={busyReceipt}
+            onClick={onPrintReceipt}
+            title="Print packing receipt"
+          >
+            {busyReceipt ? (
+              <Loader2 size={12} className="rao-spin" />
+            ) : (
+              <Printer size={12} />
+            )}
+            <span>Receipt</span>
           </button>
         </div>
       </td>

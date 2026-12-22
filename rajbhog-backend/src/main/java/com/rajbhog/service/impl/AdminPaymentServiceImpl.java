@@ -10,12 +10,14 @@ import com.rajbhog.dto.request.UpdatePaymentStatusRequest;
 import com.rajbhog.dto.response.AdminPaymentResponse;
 import com.rajbhog.entity.Order;
 import com.rajbhog.entity.Payment;
+import com.rajbhog.entity.UserPhone;
 import com.rajbhog.enums.OrderStatus;
 import com.rajbhog.enums.PaymentStatus;
 import com.rajbhog.enums.Role;
 import com.rajbhog.exception.OrderException;
 import com.rajbhog.repository.OrderRepository;
 import com.rajbhog.repository.PaymentRepository;
+import com.rajbhog.repository.UserPhoneRepository;
 import com.rajbhog.service.AdminPaymentService;
 import com.rajbhog.service.NotificationService;
 import com.rajbhog.service.WalletService;
@@ -29,6 +31,7 @@ public class AdminPaymentServiceImpl implements AdminPaymentService {
 
     private final PaymentRepository paymentRepository;
     private final OrderRepository orderRepository;
+    private final UserPhoneRepository userPhoneRepository;
     private final WalletService walletService;
     private final NotificationService notificationService;
 
@@ -65,28 +68,36 @@ public class AdminPaymentServiceImpl implements AdminPaymentService {
         PaymentStatus currentStatus = payment.getPaymentStatus();
         PaymentStatus newStatus = request.getPaymentStatus();
 
-        // 🔒 prevent invalid transitions
-        if (currentStatus == PaymentStatus.REFUNDED) {
-            throw new OrderException("Refunded payment cannot be updated");
+        if (newStatus == null) {
+            throw new OrderException("Payment status is required.");
         }
 
-        // ===============================
-        // 💰 REFUND LOGIC
-        // ===============================
+        if (currentStatus == PaymentStatus.REFUNDED) {
+            throw new OrderException("Refunded payment cannot be modified.");
+        }
+
+        if (currentStatus == newStatus) {
+            return;
+        }
+
+        String noteMessage;
+
+        // ── REFUND FLOW (Order + Payment + Wallet kept 100% in sync) ──
         if (newStatus == PaymentStatus.REFUNDED) {
-
             if (currentStatus != PaymentStatus.PAID) {
-                throw new OrderException("Only PAID orders can be refunded");
+                throw new OrderException("Only PAID orders can be refunded.");
             }
-
             if (order.getPaymentStatus() == PaymentStatus.REFUNDED) {
-                throw new OrderException("Already refunded");
+                throw new OrderException("This order has already been refunded.");
             }
 
-            BigDecimal refundAmount = payment.getAmount();
+            BigDecimal refundAmount = (order.getRefundAmount() != null
+                    && order.getRefundAmount().compareTo(BigDecimal.ZERO) > 0)
+                    ? order.getRefundAmount()
+                    : payment.getAmount();
 
-            if (refundAmount == null || refundAmount.compareTo(BigDecimal.ZERO) == 0) {
-                throw new OrderException("Invalid refund amount");
+            if (refundAmount == null || refundAmount.compareTo(BigDecimal.ZERO) <= 0) {
+                throw new OrderException("Invalid refund amount for this order.");
             }
 
             walletService.creditWallet(
@@ -95,22 +106,29 @@ public class AdminPaymentServiceImpl implements AdminPaymentService {
                     "REFUND_ORDER_" + order.getOrderNumber()
             );
 
-            if (order.getOrderStatus() == OrderStatus.RETURN_REQUESTED) {
+            order.setRefundAmount(refundAmount);
+            if (order.getOrderStatus() == OrderStatus.RETURN_REQUESTED
+                    || order.getOrderStatus() == OrderStatus.DELIVERED) {
                 order.setOrderStatus(OrderStatus.RETURN_APPROVED);
-            } else {
+            } else if (order.getOrderStatus() != OrderStatus.CANCELLED) {
                 order.setOrderStatus(OrderStatus.CANCELLED);
             }
+            noteMessage = "₹" + refundAmount + " has been refunded to your RAJBHOG wallet for order #" + order.getOrderNumber() + ".";
+        } else if (newStatus == PaymentStatus.PAID) {
+            if (order.getOrderStatus() == OrderStatus.CANCELLED) {
+                throw new OrderException("Cannot mark a cancelled order as PAID.");
+            }
+            // Only advance PLACED -> CONFIRMED; never downgrade PACKED / OUT_FOR_DELIVERY / DELIVERED
+            if (order.getOrderStatus() == OrderStatus.PLACED) {
+                order.setOrderStatus(OrderStatus.CONFIRMED);
+            }
+            noteMessage = "Payment of ₹" + payment.getAmount() + " for order #" + order.getOrderNumber() + " has been marked PAID.";
+        } else {
+            noteMessage = "Payment status for your order #" + order.getOrderNumber() + " has been updated to " + newStatus.name() + ".";
         }
 
-        // ===============================
-        // ✅ NORMAL STATUS UPDATE
-        // ===============================
         payment.setPaymentStatus(newStatus);
         order.setPaymentStatus(newStatus);
-
-        if (newStatus == PaymentStatus.PAID) {
-            order.setOrderStatus(OrderStatus.CONFIRMED);
-        }
 
         paymentRepository.save(payment);
         orderRepository.save(order);
@@ -120,18 +138,31 @@ public class AdminPaymentServiceImpl implements AdminPaymentService {
                 Role.CUSTOMER,
                 "PAYMENT_UPDATED",
                 "Payment " + newStatus.name() + " · #" + order.getOrderNumber(),
-                "Payment status for your order has been updated to " + newStatus.name() + ".",
+                noteMessage,
                 "/user/orders/" + order.getOrderNumber()
         );
     }
 
     // 🔁 Mapper
     private AdminPaymentResponse map(Payment p) {
+        Order o = p.getOrder();
+        String phone = userPhoneRepository.findByUserAndIsPrimaryTrue(o.getUser())
+                .map(UserPhone::getPhoneNumber)
+                .orElseGet(() -> userPhoneRepository.findByUser(o.getUser()).stream()
+                        .findFirst()
+                        .map(UserPhone::getPhoneNumber)
+                        .orElse(null));
+
         return AdminPaymentResponse.builder()
-                .orderNumber(p.getOrder().getOrderNumber())
+                .orderNumber(o.getOrderNumber())
+                .customerName(o.getUser().getFullName())
+                .customerEmail(o.getUser().getEmail())
+                .customerPhone(phone)
+                .orderStatus(o.getOrderStatus())
                 .paymentMethod(p.getPaymentMethod())
                 .paymentStatus(p.getPaymentStatus())
                 .amount(p.getAmount())
+                .refundAmount(o.getRefundAmount())
                 .transactionId(p.getTransactionId())
                 .createdAt(p.getCreatedAt())
                 .build();

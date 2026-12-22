@@ -39,7 +39,9 @@ import {
   requestReturn,
 } from "../api/user/orderApi";
 import PageLoader from "../components/PageLoader";
+import CancelOrderModal from "./CancelOrderModal";
 import ReturnModal from "./ReturnModal";
+import { getErrorMessage, getErrorMessageAsync } from "../utils/getErrorMessage";
 import "../styles/UserPortal.css";
 
 const STATUS_CFG = {
@@ -144,7 +146,7 @@ export default function OrderDetail() {
   const [showInvoice, setShowInvoice] = useState(false);
   const [invoiceUrl, setInvoiceUrl] = useState(null);
   const [returnOrder, setReturnOrder] = useState(null);
-  const [cancelling, setCancelling] = useState(false);
+  const [showCancelModal, setShowCancelModal] = useState(false);
 
   const loadOrder = useCallback(async () => {
     try {
@@ -184,20 +186,16 @@ export default function OrderDetail() {
     };
   }, [showInvoice, closeInvoice]);
 
-  const handleCancel = async () => {
-    if (!window.confirm("Are you sure you want to cancel this order?")) return;
+  const handleConfirmCancel = async () => {
     try {
-      setCancelling(true);
       await cancelOrder(order.orderNumber);
       toast.success("Your order has been cancelled successfully.");
-      loadOrder();
+      setShowCancelModal(false);
+      await loadOrder();
     } catch (e) {
       toast.error(
-        e?.response?.data?.message ||
-          "Unable to cancel this order at the moment.",
+        getErrorMessage(e, "Unable to cancel this order at the moment."),
       );
-    } finally {
-      setCancelling(false);
     }
   };
 
@@ -220,18 +218,9 @@ export default function OrderDetail() {
       setInvoiceUrl(url);
       setShowInvoice(true);
     } catch (err) {
-      let msg = "Failed to load invoice. Please try again.";
-      if (err?.response?.data instanceof Blob) {
-        try {
-          const text = await err.response.data.text();
-          msg = JSON.parse(text)?.message || msg;
-        } catch {
-          /* ignore parse error */
-        }
-      } else if (err?.response?.data?.message) {
-        msg = err.response.data.message;
-      }
-      toast.error(msg);
+      toast.error(
+        await getErrorMessageAsync(err, "Failed to load invoice. Please try again."),
+      );
     }
   };
 
@@ -340,10 +329,9 @@ export default function OrderDetail() {
             <button
               type="button"
               className="rup-btn-danger"
-              disabled={cancelling}
-              onClick={handleCancel}
+              onClick={() => setShowCancelModal(true)}
             >
-              <XCircle size={15} /> {cancelling ? "Cancelling…" : "Cancel Order"}
+              <XCircle size={15} /> Cancel Order
             </button>
           )}
         </div>
@@ -605,11 +593,9 @@ export default function OrderDetail() {
                 <button
                   type="button"
                   className="rup-btn-danger"
-                  disabled={cancelling}
-                  onClick={handleCancel}
+                  onClick={() => setShowCancelModal(true)}
                 >
-                  <XCircle size={15} />{" "}
-                  {cancelling ? "Cancelling…" : "Cancel Order"}
+                  <XCircle size={15} /> Cancel Order
                 </button>
               )}
 
@@ -669,6 +655,15 @@ export default function OrderDetail() {
             )}
         </aside>
       </div>
+
+      {/* Cancel Order Modal */}
+      {showCancelModal && (
+        <CancelOrderModal
+          order={order}
+          onClose={() => setShowCancelModal(false)}
+          onConfirm={handleConfirmCancel}
+        />
+      )}
 
       {/* Return Modal */}
       {returnOrder && (

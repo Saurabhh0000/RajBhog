@@ -323,13 +323,19 @@ public class OrderServiceImpl implements OrderService {
 
 		if (order.getPaymentStatus() == PaymentStatus.PAID) {
 
-		    walletService.creditWallet(
-		        order.getUser(),
-		        refundAmount,
-		        "CANCEL_REFUND_" + order.getOrderNumber()
-		    );
+		    if (refundAmount.compareTo(BigDecimal.ZERO) > 0) {
+		        walletService.creditWallet(
+		            order.getUser(),
+		            refundAmount,
+		            "CANCEL_REFUND_" + order.getOrderNumber()
+		        );
+		    }
 
 		    order.setPaymentStatus(PaymentStatus.REFUNDED);
+		    paymentRepository.findByOrder(order).ifPresent(payment -> {
+		        payment.setPaymentStatus(PaymentStatus.REFUNDED);
+		        paymentRepository.save(payment);
+		    });
 		}
 
 		orderRepository.save(order);

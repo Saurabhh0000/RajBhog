@@ -1,13 +1,13 @@
 import axios from "axios";
+import { getErrorMessage } from "../utils/getErrorMessage";
 
 const axiosInstance = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL, // backend
+  baseURL: import.meta.env.VITE_API_BASE_URL,
   headers: {
     "Content-Type": "application/json",
   },
 });
 
-// 🔐 Attach JWT if available
 axiosInstance.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem("token");
@@ -19,10 +19,10 @@ axiosInstance.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-// 🚨 Global auth error handling (optional but recommended)
 axiosInstance.interceptors.response.use(
   (response) => response,
   (error) => {
+    error.userMessage = getErrorMessage(error);
     if (error.response?.status === 401) {
       localStorage.removeItem("token");
       window.location.href = "/login";

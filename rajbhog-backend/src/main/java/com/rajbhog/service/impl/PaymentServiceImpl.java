@@ -172,10 +172,18 @@ public class PaymentServiceImpl implements PaymentService {
         Payment payment = paymentRepository.findByOrder(order)
                 .orElseThrow(() -> new OrderException("Payment not found"));
 
-        payment.setPaymentStatus(PaymentStatus.PAID);
+        if (order.getOrderStatus() == OrderStatus.CANCELLED) {
+            throw new OrderException("Cannot mark a cancelled order as PAID.");
+        }
+        if (payment.getPaymentStatus() == PaymentStatus.REFUNDED) {
+            throw new OrderException("Refunded payment cannot be marked as PAID.");
+        }
 
-        order.setPaymentStatus(PaymentStatus.PAID); // 🔥 ADD
-        order.setOrderStatus(OrderStatus.CONFIRMED);
+        payment.setPaymentStatus(PaymentStatus.PAID);
+        order.setPaymentStatus(PaymentStatus.PAID);
+        if (order.getOrderStatus() == OrderStatus.PLACED) {
+            order.setOrderStatus(OrderStatus.CONFIRMED);
+        }
         paymentRepository.save(payment);
         orderRepository.save(order);
         if (order.getCoupon() != null) {

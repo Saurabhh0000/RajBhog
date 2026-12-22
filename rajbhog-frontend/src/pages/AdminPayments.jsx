@@ -23,6 +23,7 @@ import {
 } from "../api/admin/adminPaymentApi";
 import AdminSelect from "../components/AdminSelect";
 import PageLoader from "../components/PageLoader";
+import { getErrorMessage } from "../utils/getErrorMessage";
 import "../styles/AdminConsole.css";
 
 const PAY_STATUS_OPTIONS = [
@@ -103,7 +104,10 @@ export default function AdminPayments() {
       const matchSearch =
         !q ||
         (p.orderNumber || "").toLowerCase().includes(q) ||
-        (p.transactionId || "").toLowerCase().includes(q);
+        (p.transactionId || "").toLowerCase().includes(q) ||
+        (p.customerName || "").toLowerCase().includes(q) ||
+        (p.customerEmail || "").toLowerCase().includes(q) ||
+        (p.customerPhone || "").toLowerCase().includes(q);
       const matchStatus =
         statusFilter === "ALL" || p.paymentStatus === statusFilter;
       const matchMethod =
@@ -116,10 +120,14 @@ export default function AdminPayments() {
     try {
       setBusyOrder(orderNumber);
       await updatePaymentStatus(orderNumber, status);
-      toast.success(`Payment #${orderNumber} marked as ${status}`);
+      toast.success(
+        status === "REFUNDED"
+          ? `Order #${orderNumber} refunded to customer wallet`
+          : `Payment #${orderNumber} marked as ${status}`,
+      );
       await refreshPayments();
     } catch (e) {
-      toast.error(e?.response?.data?.message || "Action not allowed");
+      toast.error(getErrorMessage(e, "Unable to update payment status"));
     } finally {
       setBusyOrder(null);
     }
@@ -364,11 +372,11 @@ export default function AdminPayments() {
                 <thead>
                   <tr>
                     <th>Order No.</th>
+                    <th>Customer</th>
                     <th>Amount</th>
                     <th>Method</th>
                     <th>Status</th>
                     <th>Transaction ID</th>
-                    <th>Date</th>
                     <th>Update</th>
                   </tr>
                 </thead>
@@ -409,7 +417,9 @@ function PaymentCard({ payment: p, busy, copied, onCopy, onStatusChange }) {
   const [openMenu, setOpenMenu] = useState(false);
   const cfg = STATUS_BADGE[p.paymentStatus] || STATUS_BADGE.PENDING;
   const BadgeIcon = cfg.icon;
-  const isLocked = p.paymentStatus === "REFUNDED";
+  const isLocked =
+    p.paymentStatus === "REFUNDED" ||
+    (p.orderStatus === "CANCELLED" && p.paymentStatus === "PENDING");
 
   return (
     <article className={`radx-card ${openMenu ? "is-dropdown-open" : ""}`}>
@@ -432,9 +442,43 @@ function PaymentCard({ payment: p, busy, copied, onCopy, onStatusChange }) {
         </div>
 
         <div className="radx-kv">
+          <span>Customer</span>
+          <strong>{p.customerName || "Customer"}</strong>
+        </div>
+        {p.customerEmail && (
+          <div className="radx-kv">
+            <span>Email</span>
+            <strong style={{ wordBreak: "break-word", textAlign: "right" }}>
+              {p.customerEmail}
+            </strong>
+          </div>
+        )}
+        {p.customerPhone && (
+          <div className="radx-kv">
+            <span>Phone</span>
+            <strong>{p.customerPhone}</strong>
+          </div>
+        )}
+        {p.orderStatus && (
+          <div className="radx-kv">
+            <span>Order Status</span>
+            <span className="radx-badge tone-slate">
+              {String(p.orderStatus).replace(/_/g, " ")}
+            </span>
+          </div>
+        )}
+        <div className="radx-kv">
           <span>Method</span>
           <span className="radx-badge tone-gold">{p.paymentMethod || "—"}</span>
         </div>
+        {p.paymentStatus === "REFUNDED" && Number(p.refundAmount) > 0 && (
+          <div className="radx-kv">
+            <span>Refunded</span>
+            <strong style={{ color: "#15803d" }}>
+              ₹{Number(p.refundAmount).toLocaleString("en-IN")}
+            </strong>
+          </div>
+        )}
         <div className="radx-kv">
           <span>Transaction ID</span>
           <strong>{p.transactionId || "—"}</strong>
@@ -475,7 +519,9 @@ function PaymentRow({ payment: p, busy, copied, onCopy, onStatusChange }) {
   const [openMenu, setOpenMenu] = useState(false);
   const cfg = STATUS_BADGE[p.paymentStatus] || STATUS_BADGE.PENDING;
   const BadgeIcon = cfg.icon;
-  const isLocked = p.paymentStatus === "REFUNDED";
+  const isLocked =
+    p.paymentStatus === "REFUNDED" ||
+    (p.orderStatus === "CANCELLED" && p.paymentStatus === "PENDING");
 
   return (
     <tr className={openMenu ? "is-dropdown-open" : ""}>
@@ -485,6 +531,17 @@ function PaymentRow({ payment: p, busy, copied, onCopy, onStatusChange }) {
           <span>{p.orderNumber}</span>
           {copied ? <Check size={12} /> : <Copy size={11} />}
         </button>
+      </td>
+      <td>
+        <div style={{ display: "flex", flexDirection: "column", gap: 1 }}>
+          <strong style={{ fontSize: "0.84rem" }}>
+            {p.customerName || "Customer"}
+          </strong>
+          {p.customerPhone && (
+            <small style={{ color: "#766267" }}>{p.customerPhone}</small>
+          )}
+          <small style={{ color: "#766267" }}>{p.customerEmail || "—"}</small>
+        </div>
       </td>
       <td>
         <strong>₹{Number(p.amount || 0).toLocaleString("en-IN")}</strong>
@@ -499,15 +556,6 @@ function PaymentRow({ payment: p, busy, copied, onCopy, onStatusChange }) {
         </span>
       </td>
       <td>{p.transactionId || "—"}</td>
-      <td>
-        {p.createdAt
-          ? new Date(p.createdAt).toLocaleDateString("en-IN", {
-              day: "2-digit",
-              month: "short",
-              year: "numeric",
-            })
-          : "—"}
-      </td>
       <td>
         <AdminSelect
           value={p.paymentStatus}
