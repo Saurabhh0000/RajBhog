@@ -1,29 +1,84 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   AlertTriangle,
   ArrowRight,
   Ban,
   Box,
+  Calendar,
   CheckCircle2,
   Clock,
   CreditCard,
-  Layers,
+  IndianRupee,
   MailOpen,
-  MessageSquare,
-  Package,
   RefreshCw,
+  RotateCcw,
   ShieldCheck,
+  ShoppingBag,
   Sparkles,
   Star,
   Store,
-  Ticket,
+  TrendingUp,
   Truck,
   Users,
+  Wallet,
 } from "lucide-react";
 import { fetchAdminDashboard } from "../api/admin/adminDashboardApi";
+import { fetchAllOrders } from "../api/admin/adminOrderApi";
+import { fetchAllPayments } from "../api/admin/adminPaymentApi";
+import {
+  DonutChart,
+  GroupedBarChart,
+  MethodBreakdown,
+} from "../components/AdminAnalyticsCharts";
 import PageLoader from "../components/PageLoader";
 import "../styles/AdminDashboard.css";
+
+const PERIODS = [
+  { key: "today", label: "Today" },
+  { key: "week", label: "This Week" },
+  { key: "month", label: "This Month" },
+  { key: "year", label: "Yearly" },
+];
+
+const PAYMENT_SERIES = [
+  { key: "received", label: "Received", color: "#15803d" },
+  { key: "pending", label: "Pending", color: "#d97706" },
+  { key: "refunded", label: "Refunded", color: "#be123c" },
+  { key: "failed", label: "Failed", color: "#64748b" },
+];
+
+const ORDER_SERIES = [
+  { key: "delivered", label: "Delivered", color: "#15803d" },
+  { key: "inProgress", label: "In Progress", color: "#6d1431" },
+  { key: "cancelled", label: "Cancelled", color: "#be123c" },
+  { key: "returns", label: "Returns & QC", color: "#7c3aed" },
+];
+
+const METHOD_META = [
+  { key: "UPI", label: "UPI", color: "#6d1431" },
+  { key: "CARD", label: "Card", color: "#4338ca" },
+  { key: "COD", label: "Cash on Delivery", color: "#b87b0e" },
+  { key: "NET_BANKING", label: "Net Banking", color: "#0f766e" },
+  { key: "WALLET", label: "Wallet", color: "#15803d" },
+];
+
+const IN_PROGRESS_STATUSES = new Set([
+  "PLACED",
+  "CONFIRMED",
+  "PACKED",
+  "OUT_FOR_DELIVERY",
+]);
+
+const RETURN_STATUSES = new Set([
+  "RETURN_REQUESTED",
+  "RETURN_APPROVED",
+  "RETURN_REJECTED",
+  "PICKUP_SCHEDULED",
+  "RETURN_PICKED_UP",
+  "QC_PASSED",
+  "QC_FAILED",
+]);
 
 const PRIMARY_CARDS = [
   {
@@ -109,88 +164,256 @@ const SECONDARY_CARDS = [
   },
 ];
 
-const QUICK_ACTIONS = [
-  {
-    label: "Manage Orders",
-    sub: "Process & update status",
-    Icon: Box,
-    to: "/admin/orders",
-    tone: "maroon",
-  },
-  {
-    label: "Products",
-    sub: "Add stock & variants",
-    Icon: Package,
-    to: "/admin/products",
-    tone: "green",
-  },
-  {
-    label: "Categories",
-    sub: "Organize store aisles",
-    Icon: Layers,
-    to: "/admin/categories",
-    tone: "amber",
-  },
-  {
-    label: "Payments",
-    sub: "Review transactions",
-    Icon: CreditCard,
-    to: "/admin/payments",
-    tone: "indigo",
-  },
-  {
-    label: "Coupons",
-    sub: "Create store offers",
-    Icon: Ticket,
-    to: "/admin/coupons",
-    tone: "violet",
-  },
-  {
-    label: "Support Inbox",
-    sub: "Reply to enquiries",
-    Icon: MessageSquare,
-    to: "/admin/contacts",
-    tone: "rose",
-  },
-];
+/* Parse backend LocalDateTime strings safely as UTC when no timezone offset is present */
+function parseServerDate(value) {
+  if (!value) return null;
+  if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value;
+  const str = String(value).trim();
+  if (!str) return null;
+  const hasZone = /([zZ]|[+-]\d{2}:?\d{2})$/.test(str);
+  const normalized = str.includes("T") ? str : str.replace(" ", "T");
+  const date = new Date(hasZone ? normalized : `${normalized}Z`);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
 
 function formatNum(val) {
   return val == null ? "—" : Number(val).toLocaleString("en-IN");
 }
 
+function formatINR(val, maxFraction = 0) {
+  const num = Number(val || 0);
+  if (!Number.isFinite(num)) return "₹0";
+  return `₹${num.toLocaleString("en-IN", {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: maxFraction,
+  })}`;
+}
+
+function formatCompactINR(val) {
+  const num = Number(val || 0);
+  if (num >= 10000000) return `₹${(num / 10000000).toFixed(1)}Cr`;
+  if (num >= 100000) return `₹${(num / 100000).toFixed(1)}L`;
+  if (num >= 1000) return `₹${(num / 1000).toFixed(num % 1000 === 0 ? 0 : 1)}k`;
+  return `₹${Math.round(num)}`;
+}
+
+function formatCompactCount(val) {
+  const num = Number(val || 0);
+  if (!Number.isFinite(num)) return "0";
+  if (Number.isInteger(num)) return String(num);
+  return num.toFixed(0);
+}
+
+function startOfDay(d) {
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+}
+
+function buildPeriodMeta(periodKey, now = new Date()) {
+  const todayStart = startOfDay(now);
+
+  if (periodKey === "today") {
+    const start = todayStart;
+    const end = new Date(todayStart.getTime() + 24 * 60 * 60 * 1000);
+    // 8 crisp 3-hour slots so labels read effortlessly on both desktop and mobile
+    const slotLabels = [
+      "12a",
+      "3a",
+      "6a",
+      "9a",
+      "12p",
+      "3p",
+      "6p",
+      "9p",
+    ];
+    const slotRanges = [
+      "12:00 AM – 2:59 AM",
+      "3:00 AM – 5:59 AM",
+      "6:00 AM – 8:59 AM",
+      "9:00 AM – 11:59 AM",
+      "12:00 PM – 2:59 PM",
+      "3:00 PM – 5:59 PM",
+      "6:00 PM – 8:59 PM",
+      "9:00 PM – 11:59 PM",
+    ];
+    const buckets = slotLabels.map((label, i) => ({
+      key: `h-${i}`,
+      label,
+      fullLabel: `Today · ${slotRanges[i]}`,
+    }));
+    const getBucketIndex = (dt) => {
+      if (dt < start || dt >= end) return -1;
+      return Math.min(7, Math.floor(dt.getHours() / 3));
+    };
+    const rangeLabel = `Today · ${todayStart.toLocaleDateString("en-IN", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    })}`;
+    return { buckets, getBucketIndex, rangeLabel, start, end };
+  }
+
+  if (periodKey === "week") {
+    // Rolling 7 days ending today (always shows full current week activity)
+    const start = new Date(todayStart.getTime() - 6 * 24 * 60 * 60 * 1000);
+    const end = new Date(todayStart.getTime() + 24 * 60 * 60 * 1000);
+    const buckets = Array.from({ length: 7 }, (_, i) => {
+      const d = new Date(start.getTime() + i * 24 * 60 * 60 * 1000);
+      return {
+        key: `w-${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`,
+        label: d.toLocaleDateString("en-IN", { weekday: "short" }),
+        fullLabel: d.toLocaleDateString("en-IN", {
+          weekday: "short",
+          day: "numeric",
+          month: "short",
+        }),
+      };
+    });
+    const getBucketIndex = (dt) => {
+      if (dt < start || dt >= end) return -1;
+      const diffDays = Math.floor(
+        (startOfDay(dt).getTime() - start.getTime()) / (24 * 60 * 60 * 1000)
+      );
+      return diffDays >= 0 && diffDays < 7 ? diffDays : -1;
+    };
+    const rangeLabel = `${start.toLocaleDateString("en-IN", {
+      day: "numeric",
+      month: "short",
+    })} – ${todayStart.toLocaleDateString("en-IN", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    })}`;
+    return { buckets, getBucketIndex, rangeLabel, start, end };
+  }
+
+  if (periodKey === "month") {
+    const year = now.getFullYear();
+    const month = now.getMonth();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const start = new Date(year, month, 1);
+    const end = new Date(year, month + 1, 1);
+    const monthShort = start.toLocaleDateString("en-IN", { month: "short" });
+    const buckets = Array.from({ length: daysInMonth }, (_, i) => ({
+      key: `m-${i + 1}`,
+      label: String(i + 1),
+      fullLabel: `${i + 1} ${monthShort} ${year}`,
+    }));
+    const getBucketIndex = (dt) => {
+      if (dt < start || dt >= end) return -1;
+      return dt.getDate() - 1;
+    };
+    const rangeLabel = start.toLocaleDateString("en-IN", {
+      month: "long",
+      year: "numeric",
+    });
+    return { buckets, getBucketIndex, rangeLabel, start, end };
+  }
+
+  // Yearly: Jan–Dec of current year
+  const year = now.getFullYear();
+  const start = new Date(year, 0, 1);
+  const end = new Date(year + 1, 0, 1);
+  const buckets = Array.from({ length: 12 }, (_, m) => {
+    const d = new Date(year, m, 1);
+    return {
+      key: `y-${m}`,
+      label: d.toLocaleDateString("en-IN", { month: "short" }),
+      fullLabel: d.toLocaleDateString("en-IN", { month: "long", year: "numeric" }),
+    };
+  });
+  const getBucketIndex = (dt) => {
+    if (dt < start || dt >= end) return -1;
+    return dt.getMonth();
+  };
+  return { buckets, getBucketIndex, rangeLabel: `Year ${year}`, start, end };
+}
+
+function getOrderAmount(order) {
+  const finalAmt = Number(order?.finalAmount);
+  if (Number.isFinite(finalAmt) && finalAmt >= 0) return finalAmt;
+  return Number(order?.totalAmount || 0);
+}
+
+function getPaymentRefundAmount(payment) {
+  const ref = Number(payment?.refundAmount || 0);
+  if (ref > 0) return ref;
+  return Number(payment?.amount || 0);
+}
+
 export default function AdminDashboard() {
   const [stats, setStats] = useState(null);
+  const [orders, setOrders] = useState([]);
+  const [payments, setPayments] = useState([]);
+  const [analyticsPartialError, setAnalyticsPartialError] = useState(false);
+  const [period, setPeriod] = useState("month");
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState(false);
   const [lastUpdated, setLastUpdated] = useState(null);
 
-  const loadData = useCallback((isRefresh = false) => {
-    if (isRefresh) setRefreshing(true);
-    else setLoading(true);
-    setError(false);
+  const fetchDashboardBundle = useCallback(async () => {
+    const [statsRes, ordersRes, paymentsRes] = await Promise.allSettled([
+      fetchAdminDashboard(),
+      fetchAllOrders(),
+      fetchAllPayments(),
+    ]);
 
-    fetchAdminDashboard()
-      .then((res) => {
-        setStats(res.data);
-        setLastUpdated(new Date());
-      })
-      .catch((err) => {
-        console.error("Dashboard API error:", err);
-        setError(true);
-      })
-      .finally(() => {
-        setLoading(false);
-        setRefreshing(false);
-      });
+    if (statsRes.status !== "fulfilled") {
+      throw statsRes.reason || new Error("Dashboard summary unavailable");
+    }
+
+    const ordersOk = ordersRes.status === "fulfilled";
+    const paymentsOk = paymentsRes.status === "fulfilled";
+
+    return {
+      statsData: statsRes.value?.data || null,
+      ordersData:
+        ordersOk && Array.isArray(ordersRes.value?.data)
+          ? ordersRes.value.data
+          : [],
+      paymentsData:
+        paymentsOk && Array.isArray(paymentsRes.value?.data)
+          ? paymentsRes.value.data
+          : [],
+      partialError: !ordersOk || !paymentsOk,
+    };
   }, []);
+
+  const loadData = useCallback(
+    (isRefresh = false) => {
+      if (isRefresh) setRefreshing(true);
+      else setLoading(true);
+      setError(false);
+
+      fetchDashboardBundle()
+        .then(({ statsData, ordersData, paymentsData, partialError }) => {
+          setStats(statsData);
+          setOrders(ordersData);
+          setPayments(paymentsData);
+          setAnalyticsPartialError(partialError);
+          setLastUpdated(new Date());
+        })
+        .catch((err) => {
+          console.error("Dashboard API error:", err);
+          setError(true);
+        })
+        .finally(() => {
+          setLoading(false);
+          setRefreshing(false);
+        });
+    },
+    [fetchDashboardBundle]
+  );
 
   useEffect(() => {
     let active = true;
-    fetchAdminDashboard()
-      .then((res) => {
+    fetchDashboardBundle()
+      .then(({ statsData, ordersData, paymentsData, partialError }) => {
         if (!active) return;
-        setStats(res.data);
+        setStats(statsData);
+        setOrders(ordersData);
+        setPayments(paymentsData);
+        setAnalyticsPartialError(partialError);
         setLastUpdated(new Date());
       })
       .catch((err) => {
@@ -203,9 +426,240 @@ export default function AdminDashboard() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [fetchDashboardBundle]);
 
-  /* Derived analytics strictly from real API stats */
+  /* ══ REAL-TIME PERIOD ANALYTICS (Today / Week / Month / Year) ══ */
+  const analytics = useMemo(() => {
+    const meta = buildPeriodMeta(period, lastUpdated || new Date());
+
+    const paymentBuckets = meta.buckets.map((b) => ({
+      ...b,
+      values: { received: 0, pending: 0, refunded: 0, failed: 0 },
+    }));
+
+    const orderBuckets = meta.buckets.map((b) => ({
+      ...b,
+      values: { delivered: 0, inProgress: 0, cancelled: 0, returns: 0 },
+    }));
+
+    // Payment accumulators
+    let receivedAmt = 0;
+    let receivedCount = 0;
+    let pendingAmt = 0;
+    let pendingCount = 0;
+    let refundedAmt = 0;
+    let refundedCount = 0;
+    let refundedOriginalAmt = 0;
+    let failedAmt = 0;
+    let failedCount = 0;
+
+    const methodMap = new Map(
+      METHOD_META.map((m) => [m.key, { ...m, amount: 0, count: 0 }])
+    );
+
+    for (const p of payments) {
+      const dt = parseServerDate(p?.createdAt);
+      if (!dt) continue;
+      const idx = meta.getBucketIndex(dt);
+      if (idx === -1) continue;
+
+      const amt = Number(p?.amount || 0);
+      const status = String(p?.paymentStatus || "").toUpperCase();
+      const methodKey = String(p?.paymentMethod || "").toUpperCase();
+
+      if (status === "PAID") {
+        receivedAmt += amt;
+        receivedCount += 1;
+        paymentBuckets[idx].values.received += amt;
+      } else if (status === "PENDING") {
+        pendingAmt += amt;
+        pendingCount += 1;
+        paymentBuckets[idx].values.pending += amt;
+      } else if (status === "REFUNDED") {
+        const refAmt = getPaymentRefundAmount(p);
+        refundedAmt += refAmt;
+        refundedOriginalAmt += amt;
+        refundedCount += 1;
+        paymentBuckets[idx].values.refunded += refAmt;
+      } else if (status === "FAILED") {
+        failedAmt += amt;
+        failedCount += 1;
+        paymentBuckets[idx].values.failed += amt;
+      }
+
+      if (methodMap.has(methodKey)) {
+        const entry = methodMap.get(methodKey);
+        entry.amount += amt;
+        entry.count += 1;
+      }
+    }
+
+    const totalMethodAmt = Array.from(methodMap.values()).reduce(
+      (sum, item) => sum + item.amount,
+      0
+    );
+    const methodBreakdown = Array.from(methodMap.values())
+      .map((item) => ({
+        ...item,
+        share:
+          totalMethodAmt > 0 ? Math.round((item.amount / totalMethodAmt) * 100) : 0,
+      }))
+      .sort((a, b) => b.amount - a.amount || b.count - a.count);
+
+    // Order accumulators
+    let periodOrdersCount = 0;
+    let periodDelivered = 0;
+    let periodInProgress = 0;
+    let periodCancelled = 0;
+    let periodReturns = 0;
+    let validOrderRevenue = 0;
+    let validOrderCount = 0;
+
+    let retRequested = 0;
+    let retActivePickup = 0;
+    let qcPassed = 0;
+    let qcFailedOrRejected = 0;
+
+    for (const o of orders) {
+      const dt = parseServerDate(o?.createdAt);
+      if (!dt) continue;
+      const idx = meta.getBucketIndex(dt);
+      if (idx === -1) continue;
+
+      periodOrdersCount += 1;
+      const status = String(o?.orderStatus || "").toUpperCase();
+      const orderAmt = getOrderAmount(o);
+
+      if (status !== "CANCELLED") {
+        validOrderRevenue += orderAmt;
+        validOrderCount += 1;
+      }
+
+      if (status === "DELIVERED") {
+        periodDelivered += 1;
+        orderBuckets[idx].values.delivered += 1;
+      } else if (IN_PROGRESS_STATUSES.has(status)) {
+        periodInProgress += 1;
+        orderBuckets[idx].values.inProgress += 1;
+      } else if (status === "CANCELLED") {
+        periodCancelled += 1;
+        orderBuckets[idx].values.cancelled += 1;
+      } else if (RETURN_STATUSES.has(status)) {
+        periodReturns += 1;
+        orderBuckets[idx].values.returns += 1;
+      }
+
+      if (status === "RETURN_REQUESTED") retRequested += 1;
+      else if (
+        status === "RETURN_APPROVED" ||
+        status === "PICKUP_SCHEDULED" ||
+        status === "RETURN_PICKED_UP"
+      ) {
+        retActivePickup += 1;
+      } else if (status === "QC_PASSED") qcPassed += 1;
+      else if (status === "QC_FAILED" || status === "RETURN_REJECTED") {
+        qcFailedOrRejected += 1;
+      }
+    }
+
+    const grossCollected = receivedAmt + refundedOriginalAmt;
+    const netRevenue = Math.max(0, grossCollected - refundedAmt);
+    const avgOrderValue = validOrderCount > 0 ? validOrderRevenue / validOrderCount : 0;
+
+    return {
+      rangeLabel: meta.rangeLabel,
+      paymentBuckets,
+      orderBuckets,
+      paymentSummary: {
+        receivedAmt,
+        receivedCount,
+        pendingAmt,
+        pendingCount,
+        refundedAmt,
+        refundedCount,
+        failedAmt,
+        failedCount,
+        grossCollected,
+        netRevenue,
+        totalTxns: receivedCount + pendingCount + refundedCount + failedCount,
+      },
+      orderSummary: {
+        total: periodOrdersCount,
+        delivered: periodDelivered,
+        inProgress: periodInProgress,
+        cancelled: periodCancelled,
+        returns: periodReturns,
+        avgOrderValue,
+        retRequested,
+        retActivePickup,
+        qcPassed,
+        qcFailedOrRejected,
+      },
+      methodBreakdown,
+      paymentDonut: [
+        {
+          key: "paid",
+          label: "Received (Paid)",
+          value: receivedAmt,
+          color: "#15803d",
+          sub: `${receivedCount} ${receivedCount === 1 ? "txn" : "txns"}`,
+        },
+        {
+          key: "pending",
+          label: "Pending",
+          value: pendingAmt,
+          color: "#d97706",
+          sub: `${pendingCount} ${pendingCount === 1 ? "txn" : "txns"}`,
+        },
+        {
+          key: "refunded",
+          label: "Refunded",
+          value: refundedAmt,
+          color: "#be123c",
+          sub: `${refundedCount} ${refundedCount === 1 ? "txn" : "txns"}`,
+        },
+        {
+          key: "failed",
+          label: "Failed",
+          value: failedAmt,
+          color: "#64748b",
+          sub: `${failedCount} ${failedCount === 1 ? "txn" : "txns"}`,
+        },
+      ],
+      orderDonut: [
+        {
+          key: "delivered",
+          label: "Delivered",
+          value: periodDelivered,
+          color: "#15803d",
+          sub: "Completed orders",
+        },
+        {
+          key: "inProgress",
+          label: "In Progress",
+          value: periodInProgress,
+          color: "#6d1431",
+          sub: "Placed to out for delivery",
+        },
+        {
+          key: "cancelled",
+          label: "Cancelled",
+          value: periodCancelled,
+          color: "#be123c",
+          sub: "User or 24h auto-cancel",
+        },
+        {
+          key: "returns",
+          label: "Returns & QC",
+          value: periodReturns,
+          color: "#7c3aed",
+          sub: "Pickup & quality checks",
+        },
+      ],
+    };
+  }, [orders, payments, period, lastUpdated]);
+
+  /* Derived all-time KPI values */
   const totalOrders = Number(stats?.totalOrders || 0);
   const pendingOrders = Number(stats?.pendingOrders || 0);
   const deliveredOrders = Number(stats?.deliveredOrders || 0);
@@ -235,6 +689,9 @@ export default function AdminDashboard() {
       })
     : "";
 
+  const activePeriodLabel =
+    PERIODS.find((p) => p.key === period)?.label || "This Month";
+
   return (
     <div className="rad-page">
       <div className="rad-container">
@@ -249,8 +706,8 @@ export default function AdminDashboard() {
               Admin <em>Dashboard</em>
             </h1>
             <p className="rad-sub">
-              Real-time overview of orders, catalog stock, customers and support
-              queues.
+              Real-time overview of payments, refunds, orders, catalog stock and
+              support queues.
             </p>
           </div>
 
@@ -276,9 +733,9 @@ export default function AdminDashboard() {
           </div>
         </header>
 
-        {/* ══ LOADING SKELETON ══ */}
+        {/* ══ LOADING STATE ══ */}
         {loading ? (
-          <PageLoader message="Loading dashboard…" />
+          <PageLoader message="Loading dashboard analytics…" />
         ) : error || !stats ? (
           <div className="rad-error-card" role="alert">
             <span className="rad-error-icon" aria-hidden="true">
@@ -319,16 +776,337 @@ export default function AdminDashboard() {
               ) : (
                 <div className="rad-all-clear">
                   <CheckCircle2 size={16} />
-                  <span>All caught up — no pending orders, tickets or stock alerts.</span>
+                  <span>
+                    All caught up — no pending orders, tickets or stock alerts.
+                  </span>
                 </div>
               )}
             </section>
 
-            {/* ══ PRIMARY KPI CARDS ══ */}
+            {/* ══ DEDICATED PERIOD ANALYTICS HUB ══ */}
+            <section className="rad-section" aria-label="Revenue and orders analytics">
+              <div className="rad-analytics-head">
+                <div className="rad-analytics-title-wrap">
+                  <h2>Payments &amp; Orders Analytics</h2>
+                  <p>
+                    Showing live trends for <strong>{analytics.rangeLabel}</strong>
+                  </p>
+                </div>
+
+                <div
+                  className="rad-period-bar"
+                  role="tablist"
+                  aria-label="Analytics timeframe"
+                >
+                  {PERIODS.map((p) => {
+                    const isActive = period === p.key;
+                    return (
+                      <button
+                        key={p.key}
+                        type="button"
+                        role="tab"
+                        aria-selected={isActive}
+                        className={`rad-period-btn ${isActive ? "is-active" : ""}`}
+                        onClick={() => setPeriod(p.key)}
+                      >
+                        {isActive && <Calendar size={13} aria-hidden="true" />}
+                        <span>{p.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {analyticsPartialError && (
+                <div className="rad-soft-warn" role="status">
+                  <AlertTriangle size={15} />
+                  <span>
+                    Some orders or payments records could not be loaded. Refresh
+                    to retry full analytics.
+                  </span>
+                </div>
+              )}
+
+              {/* 6 Period Financial & Order KPIs */}
+              <div className="rad-fin-grid">
+                <div className="rad-fin-card rad-tone--green">
+                  <div className="rad-fin-top">
+                    <span className="rad-fin-label">Received</span>
+                    <span className="rad-fin-icon" aria-hidden="true">
+                      <IndianRupee size={14} />
+                    </span>
+                  </div>
+                  <div className="rad-fin-val">
+                    {formatINR(analytics.paymentSummary.receivedAmt)}
+                  </div>
+                  <div className="rad-fin-sub">
+                    {analytics.paymentSummary.receivedCount} paid{" "}
+                    {analytics.paymentSummary.receivedCount === 1 ? "txn" : "txns"}
+                  </div>
+                </div>
+
+                <div className="rad-fin-card rad-tone--amber">
+                  <div className="rad-fin-top">
+                    <span className="rad-fin-label">Pending</span>
+                    <span className="rad-fin-icon" aria-hidden="true">
+                      <Clock size={14} />
+                    </span>
+                  </div>
+                  <div className="rad-fin-val">
+                    {formatINR(analytics.paymentSummary.pendingAmt)}
+                  </div>
+                  <div className="rad-fin-sub">
+                    {analytics.paymentSummary.pendingCount} awaiting payment
+                  </div>
+                </div>
+
+                <div className="rad-fin-card rad-tone--rose">
+                  <div className="rad-fin-top">
+                    <span className="rad-fin-label">Refunded</span>
+                    <span className="rad-fin-icon" aria-hidden="true">
+                      <RotateCcw size={14} />
+                    </span>
+                  </div>
+                  <div className="rad-fin-val">
+                    {formatINR(analytics.paymentSummary.refundedAmt)}
+                  </div>
+                  <div className="rad-fin-sub">
+                    {analytics.paymentSummary.refundedCount}{" "}
+                    {analytics.paymentSummary.refundedCount === 1
+                      ? "refund"
+                      : "refunds"}
+                  </div>
+                </div>
+
+                <div className="rad-fin-card rad-tone--maroon">
+                  <div className="rad-fin-top">
+                    <span className="rad-fin-label">Net Revenue</span>
+                    <span className="rad-fin-icon" aria-hidden="true">
+                      <Wallet size={14} />
+                    </span>
+                  </div>
+                  <div className="rad-fin-val">
+                    {formatINR(analytics.paymentSummary.netRevenue)}
+                  </div>
+                  <div className="rad-fin-sub">
+                    Gross {formatINR(analytics.paymentSummary.grossCollected)}
+                  </div>
+                </div>
+
+                <div className="rad-fin-card rad-tone--indigo">
+                  <div className="rad-fin-top">
+                    <span className="rad-fin-label">Orders</span>
+                    <span className="rad-fin-icon" aria-hidden="true">
+                      <ShoppingBag size={14} />
+                    </span>
+                  </div>
+                  <div className="rad-fin-val">
+                    {formatNum(analytics.orderSummary.total)}
+                  </div>
+                  <div className="rad-fin-sub">
+                    {analytics.orderSummary.delivered} delivered
+                  </div>
+                </div>
+
+                <div className="rad-fin-card rad-tone--violet">
+                  <div className="rad-fin-top">
+                    <span className="rad-fin-label">Avg Order</span>
+                    <span className="rad-fin-icon" aria-hidden="true">
+                      <TrendingUp size={14} />
+                    </span>
+                  </div>
+                  <div className="rad-fin-val">
+                    {formatINR(analytics.orderSummary.avgOrderValue)}
+                  </div>
+                  <div className="rad-fin-sub">
+                    Excl. cancelled
+                  </div>
+                </div>
+              </div>
+
+              {/* PAYMENT GRAPHS ROW */}
+              <div className="rad-chart-row">
+                <div className="rad-chart-card">
+                  <div className="rad-chart-head">
+                    <div>
+                      <h3>Payments Overview</h3>
+                      <p>
+                        Received, pending, refunded &amp; failed payments ·{" "}
+                        {activePeriodLabel}
+                      </p>
+                    </div>
+                    <Link to="/admin/payments" className="rad-panel-link">
+                      Payments <ArrowRight size={13} />
+                    </Link>
+                  </div>
+
+                  <GroupedBarChart
+                    buckets={analytics.paymentBuckets}
+                    series={PAYMENT_SERIES}
+                    formatValue={(v) => formatINR(v, v % 1 !== 0 ? 2 : 0)}
+                    formatAxis={formatCompactINR}
+                    isCurrency
+                    emptyText={`No payments recorded for ${activePeriodLabel.toLowerCase()}.`}
+                  />
+                </div>
+
+                <div className="rad-chart-card">
+                  <div className="rad-chart-head">
+                    <div>
+                      <h3>Payment Status Mix</h3>
+                      <p>Value share across transactions</p>
+                    </div>
+                    <span className="rad-chart-pill">
+                      {analytics.paymentSummary.totalTxns} txns
+                    </span>
+                  </div>
+
+                  <DonutChart
+                    segments={analytics.paymentDonut}
+                    totalLabel="Total Volume"
+                    formatValue={(v) => formatINR(v)}
+                    emptyText="No payments"
+                  />
+                </div>
+              </div>
+
+              {/* ORDERS GRAPHS ROW */}
+              <div className="rad-chart-row">
+                <div className="rad-chart-card">
+                  <div className="rad-chart-head">
+                    <div>
+                      <h3>Orders Trend</h3>
+                      <p>
+                        Delivered, in-progress, cancelled &amp; returns ·{" "}
+                        {activePeriodLabel}
+                      </p>
+                    </div>
+                    <Link to="/admin/orders" className="rad-panel-link">
+                      Orders <ArrowRight size={13} />
+                    </Link>
+                  </div>
+
+                  <GroupedBarChart
+                    buckets={analytics.orderBuckets}
+                    series={ORDER_SERIES}
+                    formatValue={(v) => `${v} ${v === 1 ? "order" : "orders"}`}
+                    formatAxis={formatCompactCount}
+                    isCurrency={false}
+                    emptyText={`No orders placed for ${activePeriodLabel.toLowerCase()}.`}
+                  />
+                </div>
+
+                <div className="rad-chart-card">
+                  <div className="rad-chart-head">
+                    <div>
+                      <h3>Order Status Mix</h3>
+                      <p>Breakdown for {analytics.rangeLabel}</p>
+                    </div>
+                    <span className="rad-chart-pill">
+                      {analytics.orderSummary.total} orders
+                    </span>
+                  </div>
+
+                  <DonutChart
+                    segments={analytics.orderDonut}
+                    totalLabel="Period Orders"
+                    centerValue={formatNum(analytics.orderSummary.total)}
+                    formatValue={(v) => formatNum(v)}
+                    emptyText="No orders"
+                  />
+                </div>
+              </div>
+
+              {/* PAYMENT METHODS + RETURNS/QC PIPELINE */}
+              <div className="rad-split-row">
+                <div className="rad-chart-card">
+                  <div className="rad-chart-head">
+                    <div>
+                      <h3>Payment Methods</h3>
+                      <p>Volume breakdown by checkout channel</p>
+                    </div>
+                    <span className="rad-chart-pill">
+                      <CreditCard size={11} aria-hidden="true" />
+                      <span>{activePeriodLabel}</span>
+                    </span>
+                  </div>
+
+                  <MethodBreakdown
+                    items={analytics.methodBreakdown}
+                    formatValue={(v) => formatINR(v)}
+                    emptyText={`No payment channel activity for ${activePeriodLabel.toLowerCase()}.`}
+                  />
+                </div>
+
+                <div className="rad-chart-card">
+                  <div className="rad-chart-head">
+                    <div>
+                      <h3>Returns &amp; Quality Check</h3>
+                      <p>24-hour return window &amp; QC outcomes</p>
+                    </div>
+                    <Link to="/admin/orders" className="rad-panel-link">
+                      Review <ArrowRight size={13} />
+                    </Link>
+                  </div>
+
+                  <div className="rad-qc-grid">
+                    <div className="rad-qc-tile">
+                      <div className="rad-qc-tile-top">
+                        <span>Requested</span>
+                        <span
+                          className="rad-qc-dot"
+                          style={{ backgroundColor: "#d97706" }}
+                        />
+                      </div>
+                      <strong>{analytics.orderSummary.retRequested}</strong>
+                      <small>Awaiting approval</small>
+                    </div>
+
+                    <div className="rad-qc-tile">
+                      <div className="rad-qc-tile-top">
+                        <span>Pickup / Transit</span>
+                        <span
+                          className="rad-qc-dot"
+                          style={{ backgroundColor: "#7c3aed" }}
+                        />
+                      </div>
+                      <strong>{analytics.orderSummary.retActivePickup}</strong>
+                      <small>Scheduled or picked up</small>
+                    </div>
+
+                    <div className="rad-qc-tile">
+                      <div className="rad-qc-tile-top">
+                        <span>QC Passed</span>
+                        <span
+                          className="rad-qc-dot"
+                          style={{ backgroundColor: "#15803d" }}
+                        />
+                      </div>
+                      <strong>{analytics.orderSummary.qcPassed}</strong>
+                      <small>Refunded to wallet</small>
+                    </div>
+
+                    <div className="rad-qc-tile">
+                      <div className="rad-qc-tile-top">
+                        <span>QC Failed / Rejected</span>
+                        <span
+                          className="rad-qc-dot"
+                          style={{ backgroundColor: "#be123c" }}
+                        />
+                      </div>
+                      <strong>{analytics.orderSummary.qcFailedOrRejected}</strong>
+                      <small>No refund issued</small>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* ══ PRIMARY KPI CARDS (ALL TIME) ══ */}
             <section className="rad-section">
               <div className="rad-sec-head">
                 <h2>Store Performance</h2>
-                <span>Key metrics</span>
+                <span>All time</span>
               </div>
 
               <div className="rad-primary-grid">
@@ -347,9 +1125,7 @@ export default function AdminDashboard() {
                           <Icon size={19} />
                         </span>
                         <span
-                          className={`rad-kpi-tag ${
-                            isAlert ? "is-alert" : ""
-                          }`}
+                          className={`rad-kpi-tag ${isAlert ? "is-alert" : ""}`}
                         >
                           {isAlert ? "Action" : card.tag}
                         </span>
@@ -419,12 +1195,11 @@ export default function AdminDashboard() {
 
             {/* ══ INSIGHTS: FULFILMENT & QUEUE HEALTH ══ */}
             <section className="rad-insights">
-              {/* Order Fulfilment Breakdown */}
               <div className="rad-panel">
                 <div className="rad-panel-head">
                   <div>
                     <h3>Order Fulfilment</h3>
-                    <p>Breakdown of all {formatNum(totalOrders)} orders</p>
+                    <p>All-time breakdown of {formatNum(totalOrders)} orders</p>
                   </div>
                   <Link to="/admin/orders" className="rad-panel-link">
                     Orders <ArrowRight size={13} />
@@ -453,7 +1228,8 @@ export default function AdminDashboard() {
                       Delivered
                     </span>
                     <span className="rad-leg-stat">
-                      <strong>{formatNum(deliveredOrders)}</strong> ({deliveryRate}%)
+                      <strong>{formatNum(deliveredOrders)}</strong> ({deliveryRate}
+                      %)
                     </span>
                   </div>
                   <div className="rad-legend-row">
@@ -477,7 +1253,6 @@ export default function AdminDashboard() {
                 </div>
               </div>
 
-              {/* Queue & Store Health */}
               <div className="rad-panel">
                 <div className="rad-panel-head">
                   <div>
@@ -538,36 +1313,6 @@ export default function AdminDashboard() {
                     </span>
                   </Link>
                 </div>
-              </div>
-            </section>
-
-            {/* ══ QUICK ACTIONS ══ */}
-            <section className="rad-section">
-              <div className="rad-sec-head">
-                <h2>Quick Actions</h2>
-                <span>Shortcuts</span>
-              </div>
-
-              <div className="rad-actions-grid">
-                {QUICK_ACTIONS.map((item) => {
-                  const Icon = item.Icon;
-                  return (
-                    <Link
-                      key={item.label}
-                      to={item.to}
-                      className={`rad-action-card rad-tone--${item.tone}`}
-                    >
-                      <span className="rad-action-icon" aria-hidden="true">
-                        <Icon size={17} />
-                      </span>
-                      <div className="rad-action-body">
-                        <strong>{item.label}</strong>
-                        <span>{item.sub}</span>
-                      </div>
-                      <ArrowRight size={14} className="rad-action-arrow" />
-                    </Link>
-                  );
-                })}
               </div>
             </section>
           </>
