@@ -58,11 +58,31 @@ const STATUS_CFG = {
   },
   RETURN_APPROVED: {
     label: "Return Approved",
-    tone: "green",
+    tone: "sky",
     Icon: CheckCircle2,
   },
   RETURN_REJECTED: {
     label: "Return Rejected",
+    tone: "rose",
+    Icon: XCircle,
+  },
+  PICKUP_SCHEDULED: {
+    label: "Pickup Scheduled",
+    tone: "sky",
+    Icon: Truck,
+  },
+  RETURN_PICKED_UP: {
+    label: "Picked Up for QC",
+    tone: "gold",
+    Icon: Package,
+  },
+  QC_PASSED: {
+    label: "QC Passed & Refunded",
+    tone: "green",
+    Icon: CheckCircle2,
+  },
+  QC_FAILED: {
+    label: "QC Failed (No Refund)",
     tone: "rose",
     Icon: XCircle,
   },
@@ -75,9 +95,13 @@ const STEP_DESC = {
   OUT_FOR_DELIVERY: "Your order is on its way to you.",
   DELIVERED: "Your order has been delivered. Enjoy!",
   CANCELLED: "This order was cancelled.",
-  RETURN_REQUESTED: "You have requested a return for this order.",
-  RETURN_APPROVED: "Your return has been approved and refund initiated.",
+  RETURN_REQUESTED: "Return requested. Awaiting store review.",
+  RETURN_APPROVED: "Return approved! Pickup will be scheduled shortly.",
   RETURN_REJECTED: "Your return request was rejected.",
+  PICKUP_SCHEDULED: "Pickup scheduled for our delivery partner to inspect the item.",
+  RETURN_PICKED_UP: "Item picked up and brought to the store for quality check.",
+  QC_PASSED: "Quality check passed! Refund has been credited to your wallet.",
+  QC_FAILED: "Quality check failed. No refund could be processed.",
 };
 
 const TIMELINE_ORDER = [
@@ -92,18 +116,42 @@ function getTimeline(status) {
   if (status === "CANCELLED") {
     return ["PLACED", "CANCELLED"];
   }
-  if (
-    status === "RETURN_REQUESTED" ||
-    status === "RETURN_APPROVED" ||
-    status === "RETURN_REJECTED"
-  ) {
-    if (status === "RETURN_REQUESTED") {
-      return [...TIMELINE_ORDER, "RETURN_REQUESTED"];
-    }
+  if (status === "RETURN_REQUESTED") {
+    return [...TIMELINE_ORDER, "RETURN_REQUESTED"];
+  }
+  if (status === "RETURN_APPROVED" || status === "RETURN_REJECTED") {
     return [...TIMELINE_ORDER, "RETURN_REQUESTED", status];
+  }
+  if (status === "PICKUP_SCHEDULED") {
+    return [...TIMELINE_ORDER, "RETURN_REQUESTED", "RETURN_APPROVED", "PICKUP_SCHEDULED"];
+  }
+  if (status === "RETURN_PICKED_UP") {
+    return [...TIMELINE_ORDER, "RETURN_REQUESTED", "RETURN_APPROVED", "PICKUP_SCHEDULED", "RETURN_PICKED_UP"];
+  }
+  if (status === "QC_PASSED" || status === "QC_FAILED") {
+    return [
+      ...TIMELINE_ORDER,
+      "RETURN_REQUESTED",
+      "RETURN_APPROVED",
+      "PICKUP_SCHEDULED",
+      "RETURN_PICKED_UP",
+      status,
+    ];
   }
   const idx = TIMELINE_ORDER.indexOf(status);
   return idx >= 0 ? TIMELINE_ORDER.slice(0, idx + 1) : ["PLACED"];
+}
+
+function isReturnEligible(order) {
+  if (!order || order.orderStatus !== "DELIVERED") return false;
+  if (typeof order.returnEligible === "boolean") return order.returnEligible;
+  if (!order.deliveredAt) return false;
+  const delivered = new Date(
+    /([zZ]|[+-]\d{2}:?\d{2})$/.test(String(order.deliveredAt))
+      ? order.deliveredAt
+      : `${order.deliveredAt}Z`,
+  );
+  return Date.now() < delivered.getTime() + 24 * 60 * 60 * 1000;
 }
 
 function PaymentIcon({ method, size = 16 }) {
@@ -261,9 +309,7 @@ export default function OrderDetail() {
   const StatusIco = statusCfg.Icon;
   const timeline = getTimeline(order.orderStatus);
   const canCancel = ["PLACED", "CONFIRMED"].includes(order.orderStatus);
-  const canReturn = ["DELIVERED", "RETURN_REJECTED"].includes(
-    order.orderStatus,
-  );
+  const canReturn = isReturnEligible(order);
   const isOnline = isOnlinePayment(order.paymentMethod);
   const items = order.items || [];
 
@@ -361,7 +407,9 @@ export default function OrderDetail() {
                 const Icon = cfg.Icon;
                 const isLast = idx === timeline.length - 1;
                 const isDanger =
-                  status === "CANCELLED" || status === "RETURN_REJECTED";
+                  status === "CANCELLED" ||
+                  status === "RETURN_REJECTED" ||
+                  status === "QC_FAILED";
                 const stateClass = isDanger
                   ? "is-danger"
                   : isLast
@@ -438,6 +486,44 @@ export default function OrderDetail() {
               </div>
             </div>
           </section>
+
+          {/* Return Window & Quality Check Info */}
+          {canReturn && order.returnWindowEndsAt && (
+            <div className="rup-alert-note is-info">
+              <Clock size={15} style={{ flexShrink: 0, marginTop: 1 }} />
+              <span>
+                24-hour return window is open until{" "}
+                <strong>{fmtDate(order.returnWindowEndsAt)}</strong>. Refund is
+                processed automatically after pickup quality check passes.
+              </span>
+            </div>
+          )}
+
+          {order.qcNotes && (
+            <section className="rup-panel">
+              <div className="rup-section-head">
+                <div className="rup-section-title">
+                  <span className="rup-section-ico">
+                    <ShieldCheck size={18} />
+                  </span>
+                  <h2>Quality Check Report</h2>
+                </div>
+                <span
+                  className={`rup-badge tone-${order.orderStatus === "QC_PASSED" ? "green" : "rose"}`}
+                >
+                  {order.orderStatus === "QC_PASSED" ? "Passed" : "Failed"}
+                </span>
+              </div>
+              <p style={{ fontSize: "0.88rem", color: "#4a3a3f", lineHeight: 1.5 }}>
+                {order.qcNotes}
+              </p>
+              {order.qcCheckedAt && (
+                <p className="rup-row-sub">
+                  Checked on {fmtDate(order.qcCheckedAt)}
+                </p>
+              )}
+            </section>
+          )}
 
           {/* Cancellation charge if any */}
           {order.cancellationCharge > 0 && (

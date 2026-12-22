@@ -1,8 +1,11 @@
 package com.rajbhog.service.impl;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -60,61 +63,129 @@ public class AdminOrderServiceImpl implements AdminOrderService {
     }
     @Override
     public void handleReturn(String orderNumber, OrderStatus status) {
+        updateReturnWorkflow(orderNumber, status, null);
+    }
 
+    @Override
+    public void updateReturnWorkflow(String orderNumber, OrderStatus status, String notes) {
         Order order = orderRepository.findByOrderNumber(orderNumber)
                 .orElseThrow(() -> new OrderException("Order not found"));
 
-        if (order.getOrderStatus() != OrderStatus.RETURN_REQUESTED) {
-            throw new OrderException("Invalid return flow");
-        }
+        OrderStatus current = order.getOrderStatus();
+        String actor = SecurityContextHolder.getContext().getAuthentication() != null
+                ? SecurityContextHolder.getContext().getAuthentication().getName()
+                : "Store Team";
+        String cleanNotes = (notes != null && !notes.isBlank()) ? notes.trim() : null;
 
-        if (status == OrderStatus.RETURN_APPROVED) {
-            Payment payment = paymentRepository.findByOrder(order).orElse(null);
+        String notifTitle;
+        String notifMsg;
 
-            if (order.getPaymentStatus() == PaymentStatus.REFUNDED
-                    || (payment != null && payment.getPaymentStatus() == PaymentStatus.REFUNDED)) {
-                throw new OrderException("This order has already been refunded.");
-            }
-
-            java.math.BigDecimal refundAmount = (order.getRefundAmount() != null
-                    && order.getRefundAmount().compareTo(java.math.BigDecimal.ZERO) > 0)
-                    ? order.getRefundAmount()
-                    : order.getFinalAmount();
-
-            if (order.getPaymentStatus() == PaymentStatus.PAID
-                    || (payment != null && payment.getPaymentStatus() == PaymentStatus.PAID)) {
-                if (refundAmount != null && refundAmount.compareTo(java.math.BigDecimal.ZERO) > 0) {
-                    walletService.creditWallet(
-                            order.getUser(),
-                            refundAmount,
-                            "RETURN_REFUND_" + order.getOrderNumber()
-                    );
+        switch (status) {
+            case RETURN_APPROVED -> {
+                if (current != OrderStatus.RETURN_REQUESTED) {
+                    throw new OrderException("Only RETURN REQUESTED orders can be approved.");
                 }
-                order.setPaymentStatus(PaymentStatus.REFUNDED);
-                order.setRefundAmount(refundAmount);
-                if (payment != null) {
-                    payment.setPaymentStatus(PaymentStatus.REFUNDED);
-                    paymentRepository.save(payment);
+                // IMPORTANT: Do NOT refund yet — refund happens ONLY after Quality Check passes!
+                order.setOrderStatus(OrderStatus.RETURN_APPROVED);
+                notifTitle = "Return Approved · #" + order.getOrderNumber();
+                notifMsg = "Your return request is approved! Pickup will be scheduled shortly. Refund will be credited to your wallet once quality check passes.";
+            }
+            case RETURN_REJECTED -> {
+                if (current != OrderStatus.RETURN_REQUESTED) {
+                    throw new OrderException("Only RETURN REQUESTED orders can be rejected.");
+                }
+                order.setOrderStatus(OrderStatus.RETURN_REJECTED);
+                if (cleanNotes != null) order.setQcNotes(cleanNotes);
+                notifTitle = "Return Rejected · #" + order.getOrderNumber();
+                notifMsg = cleanNotes != null
+                        ? "Your return request could not be approved: " + cleanNotes
+                        : "Your return request could not be approved. Contact support for details.";
+            }
+            case PICKUP_SCHEDULED -> {
+                if (current != OrderStatus.RETURN_APPROVED) {
+                    throw new OrderException("Approve the return before scheduling pickup.");
+                }
+                order.setOrderStatus(OrderStatus.PICKUP_SCHEDULED);
+                order.setPickupScheduledAt(LocalDateTime.now());
+                notifTitle = "Pickup Scheduled · #" + order.getOrderNumber();
+                notifMsg = "Our delivery partner will pick up your return item(s) and perform a quick quality check.";
+            }
+            case RETURN_PICKED_UP -> {
+                if (current != OrderStatus.PICKUP_SCHEDULED) {
+                    throw new OrderException("Schedule pickup before marking item picked up.");
+                }
+                order.setOrderStatus(OrderStatus.RETURN_PICKED_UP);
+                notifTitle = "Return Picked Up · #" + order.getOrderNumber();
+                notifMsg = "Your item has been picked up and sent to the store for final quality check.";
+            }
+            case QC_PASSED -> {
+                if (current != OrderStatus.PICKUP_SCHEDULED && current != OrderStatus.RETURN_PICKED_UP) {
+                    throw new OrderException("Quality check can only be recorded after pickup is scheduled or picked up.");
+                }
+                Payment payment = paymentRepository.findByOrder(order).orElse(null);
+                if (order.getPaymentStatus() == PaymentStatus.REFUNDED
+                        || (payment != null && payment.getPaymentStatus() == PaymentStatus.REFUNDED)) {
+                    throw new OrderException("This order has already been refunded.");
+                }
+
+                order.setOrderStatus(OrderStatus.QC_PASSED);
+                order.setQcCheckedAt(LocalDateTime.now());
+                order.setQcCheckedBy(actor);
+                order.setQcNotes(cleanNotes != null ? cleanNotes : "Quality check passed.");
+
+                BigDecimal refundAmount = (order.getRefundAmount() != null
+                        && order.getRefundAmount().compareTo(BigDecimal.ZERO) > 0)
+                        ? order.getRefundAmount()
+                        : order.getFinalAmount();
+                BigDecimal formatted = refundAmount != null
+                        ? refundAmount.setScale(2, RoundingMode.HALF_UP)
+                        : BigDecimal.ZERO;
+
+                if (order.getPaymentStatus() == PaymentStatus.PAID
+                        || (payment != null && payment.getPaymentStatus() == PaymentStatus.PAID)) {
+                    if (formatted.compareTo(BigDecimal.ZERO) > 0) {
+                        walletService.creditWallet(
+                                order.getUser(),
+                                formatted,
+                                "QC_REFUND_" + order.getOrderNumber()
+                        );
+                    }
+                    order.setPaymentStatus(PaymentStatus.REFUNDED);
+                    order.setRefundAmount(formatted);
+                    if (payment != null) {
+                        payment.setPaymentStatus(PaymentStatus.REFUNDED);
+                        paymentRepository.save(payment);
+                    }
+                    notifTitle = "Quality Check Passed & Refunded · #" + order.getOrderNumber();
+                    notifMsg = "Great news! Your returned item passed quality check and ₹"
+                            + formatted.toPlainString() + " has been credited to your RAJBHOG wallet.";
+                } else {
+                    notifTitle = "Quality Check Passed · #" + order.getOrderNumber();
+                    notifMsg = "Your returned item passed quality check. No online refund was due for this unpaid order.";
                 }
             }
-
-            order.setOrderStatus(OrderStatus.RETURN_APPROVED);
-        } else if (status == OrderStatus.RETURN_REJECTED) {
-
-            order.setOrderStatus(OrderStatus.RETURN_REJECTED);
+            case QC_FAILED -> {
+                if (current != OrderStatus.PICKUP_SCHEDULED && current != OrderStatus.RETURN_PICKED_UP) {
+                    throw new OrderException("Quality check can only be recorded after pickup is scheduled or picked up.");
+                }
+                order.setOrderStatus(OrderStatus.QC_FAILED);
+                order.setQcCheckedAt(LocalDateTime.now());
+                order.setQcCheckedBy(actor);
+                order.setQcNotes(cleanNotes != null ? cleanNotes : "Item did not meet return quality standards.");
+                notifTitle = "Quality Check Failed · #" + order.getOrderNumber();
+                notifMsg = "Your returned item failed quality check, so no refund could be processed."
+                        + (cleanNotes != null ? " Note: " + cleanNotes : "");
+            }
+            default -> throw new OrderException("Unsupported return workflow transition: " + status);
         }
 
         orderRepository.save(order);
-
-        String returnMsg = status == OrderStatus.RETURN_APPROVED
-                ? "Your return was approved and the refund has been credited to your wallet."
-                : "Your return request could not be approved. Contact support for details.";
         notificationService.notifyUser(
                 order.getUser().getEmail(),
                 Role.CUSTOMER,
                 "ORDER_STATUS",
-                (status == OrderStatus.RETURN_APPROVED ? "Return Approved" : "Return Rejected") + " · #" + order.getOrderNumber(),
-                returnMsg,
+                notifTitle,
+                notifMsg,
                 "/user/orders/" + order.getOrderNumber()
         );
     }
@@ -127,17 +198,23 @@ public class AdminOrderServiceImpl implements AdminOrderService {
 
         OrderStatus newStatus = request.getOrderStatus();
 
-        // Delegate return approval / rejection so wallet + payment stay in 100% sync
-        if (order.getOrderStatus() == OrderStatus.RETURN_REQUESTED
-                && (newStatus == OrderStatus.RETURN_APPROVED || newStatus == OrderStatus.RETURN_REJECTED)) {
-            handleReturn(orderNumber, newStatus);
+        // Delegate return & QC transitions through the unified workflow
+        if (newStatus == OrderStatus.RETURN_APPROVED
+                || newStatus == OrderStatus.RETURN_REJECTED
+                || newStatus == OrderStatus.PICKUP_SCHEDULED
+                || newStatus == OrderStatus.RETURN_PICKED_UP
+                || newStatus == OrderStatus.QC_PASSED
+                || newStatus == OrderStatus.QC_FAILED) {
+            updateReturnWorkflow(orderNumber, newStatus, null);
             return;
         }
 
-        // Cannot change cancelled / already-delivered / already-resolved-return orders
+        // Cannot change terminal orders
         if (order.getOrderStatus() == OrderStatus.CANCELLED ||
             order.getOrderStatus() == OrderStatus.DELIVERED ||
-            order.getOrderStatus() == OrderStatus.RETURN_APPROVED) {
+            order.getOrderStatus() == OrderStatus.QC_PASSED ||
+            order.getOrderStatus() == OrderStatus.QC_FAILED ||
+            order.getOrderStatus() == OrderStatus.RETURN_REJECTED) {
             throw new OrderException(
                 "Orders marked as " + order.getOrderStatus().name().replace('_', ' ') + " cannot be changed."
             );
@@ -231,6 +308,11 @@ public class AdminOrderServiceImpl implements AdminOrderService {
                 .deliveryAddress(order.getDeliveryAddress())
                 .returnReason(order.getReturnReason())
                 .createdAt(order.getCreatedAt())
+                .deliveredAt(order.getDeliveredAt())
+                .pickupScheduledAt(order.getPickupScheduledAt())
+                .qcCheckedAt(order.getQcCheckedAt())
+                .qcNotes(order.getQcNotes())
+                .qcCheckedBy(order.getQcCheckedBy())
                 .items(
                         items.stream()
                                 .map(i -> OrderItemResponse.builder()

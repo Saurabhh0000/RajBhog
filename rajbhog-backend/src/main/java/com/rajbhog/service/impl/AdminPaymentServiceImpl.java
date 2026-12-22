@@ -84,6 +84,15 @@ public class AdminPaymentServiceImpl implements AdminPaymentService {
 
         // ── REFUND FLOW (Order + Payment + Wallet kept 100% in sync) ──
         if (newStatus == PaymentStatus.REFUNDED) {
+            if (order.getOrderStatus() == OrderStatus.RETURN_REQUESTED
+                    || order.getOrderStatus() == OrderStatus.RETURN_APPROVED
+                    || order.getOrderStatus() == OrderStatus.PICKUP_SCHEDULED
+                    || order.getOrderStatus() == OrderStatus.RETURN_PICKED_UP) {
+                throw new OrderException("Refund is processed automatically only after return Quality Check passes.");
+            }
+            if (order.getOrderStatus() == OrderStatus.QC_FAILED) {
+                throw new OrderException("Quality check failed for this return. Refunds are not allowed.");
+            }
             if (currentStatus != PaymentStatus.PAID) {
                 throw new OrderException("Only PAID orders can be refunded.");
             }
@@ -107,13 +116,12 @@ public class AdminPaymentServiceImpl implements AdminPaymentService {
             );
 
             order.setRefundAmount(refundAmount);
-            if (order.getOrderStatus() == OrderStatus.RETURN_REQUESTED
-                    || order.getOrderStatus() == OrderStatus.DELIVERED) {
-                order.setOrderStatus(OrderStatus.RETURN_APPROVED);
-            } else if (order.getOrderStatus() != OrderStatus.CANCELLED) {
+            if (order.getOrderStatus() != OrderStatus.CANCELLED
+                    && order.getOrderStatus() != OrderStatus.QC_PASSED) {
                 order.setOrderStatus(OrderStatus.CANCELLED);
             }
-            noteMessage = "₹" + refundAmount + " has been refunded to your RAJBHOG wallet for order #" + order.getOrderNumber() + ".";
+            noteMessage = "₹" + refundAmount.setScale(2, java.math.RoundingMode.HALF_UP).toPlainString()
+                    + " has been refunded to your RAJBHOG wallet for order #" + order.getOrderNumber() + ".";
         } else if (newStatus == PaymentStatus.PAID) {
             if (order.getOrderStatus() == OrderStatus.CANCELLED) {
                 throw new OrderException("Cannot mark a cancelled order as PAID.");

@@ -95,8 +95,18 @@ public class Order {
 
     private LocalDateTime returnRequestedAt;
 
-    // ✅ ADD THIS
     private LocalDateTime deliveredAt;
+
+    // ── Return Pickup & Quality Check (ready for DELIVERY_BOY role) ──
+    private LocalDateTime pickupScheduledAt;
+
+    private LocalDateTime qcCheckedAt;
+
+    @Column(length = 500)
+    private String qcNotes;
+
+    @Column(length = 160)
+    private String qcCheckedBy;
 
     @CreationTimestamp
     private LocalDateTime createdAt;

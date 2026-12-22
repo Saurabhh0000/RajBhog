@@ -37,6 +37,11 @@ public class AdminOrderResponse {
     private String deliveryAddress;
     private String returnReason;
     private LocalDateTime createdAt;
+    private LocalDateTime deliveredAt;
+    private LocalDateTime pickupScheduledAt;
+    private LocalDateTime qcCheckedAt;
+    private String qcNotes;
+    private String qcCheckedBy;
 
     private List<OrderItemResponse> items;
 }

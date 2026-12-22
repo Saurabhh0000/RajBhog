@@ -72,9 +72,10 @@ public class AdminOrderController {
     @PatchMapping("/{orderNumber}/return")
     public ResponseEntity<Void> handleReturn(
             @PathVariable String orderNumber,
-            @RequestParam OrderStatus status) {
+            @RequestParam OrderStatus status,
+            @RequestParam(required = false) String notes) {
 
-        adminOrderService.handleReturn(orderNumber, status);
+        adminOrderService.updateReturnWorkflow(orderNumber, status, notes);
         return ResponseEntity.noContent().build();
     }
 

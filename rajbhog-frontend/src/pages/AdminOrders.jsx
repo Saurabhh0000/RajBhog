@@ -34,6 +34,7 @@ import {
 import {
   fetchAllOrders,
   fetchOrderReceipt,
+  handleReturnDecision,
   updateOrderStatus,
   updatePaymentStatus,
 } from "../api/admin/adminOrderApi";
@@ -57,7 +58,31 @@ const ORDER_STATUSES = [
     key: "RETURN_APPROVED",
     label: "Return Approved",
     icon: CheckCircle2,
+    tone: "sky",
+  },
+  {
+    key: "PICKUP_SCHEDULED",
+    label: "Pickup Scheduled",
+    icon: Truck,
+    tone: "indigo",
+  },
+  {
+    key: "RETURN_PICKED_UP",
+    label: "Picked Up (QC)",
+    icon: Package,
+    tone: "orange",
+  },
+  {
+    key: "QC_PASSED",
+    label: "QC Passed & Refunded",
+    icon: CheckCircle2,
     tone: "emerald",
+  },
+  {
+    key: "QC_FAILED",
+    label: "QC Failed",
+    icon: XCircle,
+    tone: "rose",
   },
   {
     key: "RETURN_REJECTED",
@@ -92,6 +117,10 @@ const IN_PROGRESS_KEYS = new Set([
 const RETURN_KEYS = new Set([
   "RETURN_REQUESTED",
   "RETURN_APPROVED",
+  "PICKUP_SCHEDULED",
+  "RETURN_PICKED_UP",
+  "QC_PASSED",
+  "QC_FAILED",
   "RETURN_REJECTED",
 ]);
 
@@ -220,12 +249,25 @@ export default function AdminOrders() {
   }, [orders, search, orderFilter, paymentFilter, sortBy]);
 
   /* Actions */
-  const handleOrderStatus = async (orderNumber, status) => {
+  const handleOrderStatus = async (orderNumber, status, notes) => {
     try {
       setBusyOrder(orderNumber);
-      await updateOrderStatus(orderNumber, status);
+      if (
+        status === "RETURN_APPROVED" ||
+        status === "RETURN_REJECTED" ||
+        status === "PICKUP_SCHEDULED" ||
+        status === "RETURN_PICKED_UP" ||
+        status === "QC_PASSED" ||
+        status === "QC_FAILED"
+      ) {
+        await handleReturnDecision(orderNumber, status, notes);
+      } else {
+        await updateOrderStatus(orderNumber, status);
+      }
       toast.success(
-        `Order #${orderNumber} → ${STATUS_MAP[status]?.label || status}`,
+        status === "QC_PASSED"
+          ? `QC Passed! Order #${orderNumber} refunded to wallet.`
+          : `Order #${orderNumber} → ${STATUS_MAP[status]?.label || status}`,
       );
       await refreshOrders();
     } catch (e) {
@@ -699,10 +741,21 @@ export default function AdminOrders() {
   );
 }
 
+const RETURN_LOCKED_PAY = new Set([
+  "RETURN_REQUESTED",
+  "RETURN_APPROVED",
+  "PICKUP_SCHEDULED",
+  "RETURN_PICKED_UP",
+  "QC_FAILED",
+]);
+
 /* Helper to keep Mark Paid / Refund button state strictly synced with backend rules */
 function getPayAction(o) {
   if (o.paymentStatus === "REFUNDED") {
     return { label: "Refunded", next: null, disabled: true };
+  }
+  if (RETURN_LOCKED_PAY.has(o.orderStatus) && o.paymentStatus === "PAID") {
+    return { label: "Awaiting QC", next: null, disabled: true };
   }
   if (o.paymentStatus === "PAID") {
     return { label: "Refund", next: "REFUNDED", disabled: false };
@@ -820,6 +873,73 @@ function OrderCard({
               onClick={() => onStatusChange(o.orderNumber, "RETURN_REJECTED")}
             >
               Reject
+            </button>
+          </div>
+        </div>
+      )}
+
+      {o.orderStatus === "RETURN_APPROVED" && (
+        <div className="rao-return-strip">
+          <span>Ready for return pickup</span>
+          <div className="rao-return-btns">
+            <button
+              type="button"
+              className="rao-ret-btn is-approve"
+              disabled={busyOrder}
+              onClick={() => onStatusChange(o.orderNumber, "PICKUP_SCHEDULED")}
+            >
+              Schedule Pickup
+            </button>
+          </div>
+        </div>
+      )}
+
+      {(o.orderStatus === "PICKUP_SCHEDULED" ||
+        o.orderStatus === "RETURN_PICKED_UP") && (
+        <div className="rao-return-strip" style={{ flexWrap: "wrap", gap: 6 }}>
+          <span>
+            {o.orderStatus === "PICKUP_SCHEDULED"
+              ? "Pickup / Quality Check"
+              : "Store Quality Check"}
+          </span>
+          <div className="rao-return-btns" style={{ flexWrap: "wrap" }}>
+            {o.orderStatus === "PICKUP_SCHEDULED" && (
+              <button
+                type="button"
+                className="rao-ret-btn"
+                disabled={busyOrder}
+                onClick={() => onStatusChange(o.orderNumber, "RETURN_PICKED_UP")}
+              >
+                Picked Up
+              </button>
+            )}
+            <button
+              type="button"
+              className="rao-ret-btn is-approve"
+              disabled={busyOrder}
+              onClick={() =>
+                onStatusChange(
+                  o.orderNumber,
+                  "QC_PASSED",
+                  "Verified in good condition at pickup/store.",
+                )
+              }
+            >
+              QC Pass &amp; Refund
+            </button>
+            <button
+              type="button"
+              className="rao-ret-btn is-reject"
+              disabled={busyOrder}
+              onClick={() =>
+                onStatusChange(
+                  o.orderNumber,
+                  "QC_FAILED",
+                  "Item failed quality inspection at pickup.",
+                )
+              }
+            >
+              QC Fail
             </button>
           </div>
         </div>

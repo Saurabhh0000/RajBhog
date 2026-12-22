@@ -1,6 +1,7 @@
 package com.rajbhog.repository;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -22,6 +23,9 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
 
     // Admin use (future)
     List<Order> findByOrderStatus(OrderStatus orderStatus);
+
+    // 24h auto-cancel scheduler query
+    List<Order> findByOrderStatusInAndCreatedAtBefore(List<OrderStatus> statuses, LocalDateTime cutoff);
     
     long countByOrderStatus(OrderStatus status);
     

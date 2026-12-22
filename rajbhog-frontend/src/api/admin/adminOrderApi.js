@@ -9,9 +9,9 @@ export const updateOrderStatus = (orderNumber, orderStatus) =>
 export const updatePaymentStatus = (orderNumber, paymentStatus) =>
   adminAxios.patch(`/api/admin/payments/order/${orderNumber}`, { paymentStatus });
 
-export const handleReturnDecision = (orderNumber, status) =>
+export const handleReturnDecision = (orderNumber, status, notes) =>
   adminAxios.patch(`/api/admin/orders/${orderNumber}/return`, null, {
-    params: { status },
+    params: notes ? { status, notes } : { status },
   });
 
 export const fetchOrderReceipt = (orderNumber) =>

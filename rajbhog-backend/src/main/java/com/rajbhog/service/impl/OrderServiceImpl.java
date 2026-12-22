@@ -1,7 +1,7 @@
 package com.rajbhog.service.impl;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -323,14 +323,16 @@ public class OrderServiceImpl implements OrderService {
 
 		if (order.getPaymentStatus() == PaymentStatus.PAID) {
 
-		    if (refundAmount.compareTo(BigDecimal.ZERO) > 0) {
+		    BigDecimal cleanRefund = refundAmount.setScale(2, RoundingMode.HALF_UP);
+		    if (cleanRefund.compareTo(BigDecimal.ZERO) > 0) {
 		        walletService.creditWallet(
 		            order.getUser(),
-		            refundAmount,
+		            cleanRefund,
 		            "CANCEL_REFUND_" + order.getOrderNumber()
 		        );
 		    }
 
+		    order.setRefundAmount(cleanRefund);
 		    order.setPaymentStatus(PaymentStatus.REFUNDED);
 		    paymentRepository.findByOrder(order).ifPresent(payment -> {
 		        payment.setPaymentStatus(PaymentStatus.REFUNDED);
@@ -340,12 +342,13 @@ public class OrderServiceImpl implements OrderService {
 
 		orderRepository.save(order);
 
+		BigDecimal formattedRefund = refundAmount.setScale(2, RoundingMode.HALF_UP);
 		notificationService.notifyUser(
 				order.getUser().getEmail(),
 				Role.CUSTOMER,
 				"ORDER_STATUS",
 				"Order Cancelled · #" + order.getOrderNumber(),
-				"Your order has been cancelled." + (refundAmount.compareTo(BigDecimal.ZERO) > 0 && order.getPaymentStatus() == PaymentStatus.REFUNDED ? " ₹" + refundAmount + " refunded to wallet." : ""),
+				"Your order has been cancelled." + (formattedRefund.compareTo(BigDecimal.ZERO) > 0 && order.getPaymentStatus() == PaymentStatus.REFUNDED ? " ₹" + formattedRefund.toPlainString() + " refunded to wallet." : ""),
 				"/user/orders/" + order.getOrderNumber()
 		);
 		notificationService.notifyAdmins(
@@ -386,17 +389,16 @@ public class OrderServiceImpl implements OrderService {
 	    }
 
 	    if (order.getOrderStatus() != OrderStatus.DELIVERED) {
-	        throw new OrderException("Return allowed only after delivery");
-	        
-	    }
-	    
-	 // ⏰ RETURN WINDOW CHECK (same-day)
-	    if (order.getDeliveredAt() == null) {
-	        throw new OrderException("Delivery time not found");
+	        throw new OrderException("Return is allowed only for delivered orders.");
 	    }
 
-	    if (!order.getDeliveredAt().toLocalDate().equals(LocalDate.now())) {
-	        throw new OrderException("Return allowed only on same day of delivery");
+	    if (order.getDeliveredAt() == null) {
+	        throw new OrderException("Delivery timestamp is unavailable for this order.");
+	    }
+
+	    LocalDateTime windowEnd = order.getDeliveredAt().plusHours(24);
+	    if (!windowEnd.isAfter(LocalDateTime.now())) {
+	        throw new OrderException("The 24-hour return window for this order has expired.");
 	    }
 
 	    if (order.getOrderStatus() == OrderStatus.RETURN_REQUESTED) {
@@ -506,9 +508,14 @@ public class OrderServiceImpl implements OrderService {
 		    txnId = payment.getTransactionId();
 		}
 
+		LocalDateTime deliveredAt = order.getDeliveredAt();
+		LocalDateTime returnWindowEndsAt = deliveredAt != null ? deliveredAt.plusHours(24) : null;
+		boolean returnEligible = order.getOrderStatus() == OrderStatus.DELIVERED
+				&& returnWindowEndsAt != null
+				&& returnWindowEndsAt.isAfter(LocalDateTime.now());
+
 		return OrderResponse.builder().orderNumber(order.getOrderNumber()).totalAmount(order.getTotalAmount())
 				.deliveryCharge(order.getDeliveryCharge()).finalAmount(order.getFinalAmount())
-				 // ✅ ADD THESE TWO LINES HERE
 	            .discount(
 	                order.getCoupon() != null
 	                    ? order.getTotalAmount()
@@ -523,7 +530,6 @@ public class OrderServiceImpl implements OrderService {
 	            )
 				.cancellationCharge(order.getCancellationCharge()).refundAmount(order.getRefundAmount())
 				.orderStatus(order.getOrderStatus()).paymentStatus(order.getPaymentStatus())
-				  // ✅ ADD THESE
 				.paymentMethod(
 					    order.getPaymentMethod() != null
 					        ? order.getPaymentMethod().name()
@@ -532,7 +538,16 @@ public class OrderServiceImpl implements OrderService {
 					            : "COD")
 					)
 			    .transactionId(txnId)
-				.deliveryAddress(order.getDeliveryAddress()).createdAt(order.getCreatedAt())
+				.deliveryAddress(order.getDeliveryAddress())
+				.returnReason(order.getReturnReason())
+				.createdAt(order.getCreatedAt())
+				.deliveredAt(deliveredAt)
+				.returnWindowEndsAt(returnWindowEndsAt)
+				.returnEligible(returnEligible)
+				.pickupScheduledAt(order.getPickupScheduledAt())
+				.qcCheckedAt(order.getQcCheckedAt())
+				.qcNotes(order.getQcNotes())
+				.qcCheckedBy(order.getQcCheckedBy())
 				.items(items.stream()
 						.map(i -> OrderItemResponse.builder().id(i.getId()).
 								productName(i.getProductName()).unit(i.getUnit())

@@ -32,16 +32,29 @@ const FILTERS = [
   { key: "OUT_FOR_DELIVERY", label: "On the way" },
   { key: "DELIVERED", label: "Delivered" },
   { key: "RETURN_REQUESTED", label: "Return Req." },
-  { key: "RETURN_APPROVED", label: "Returned" },
+  { key: "RETURN_APPROVED", label: "Approved" },
+  { key: "PICKUP_SCHEDULED", label: "Pickup" },
+  { key: "QC_PASSED", label: "Refunded" },
+  { key: "QC_FAILED", label: "QC Failed" },
   { key: "CANCELLED", label: "Cancelled" },
 ];
 
+function isOrderReturnEligible(order) {
+  if (!order || order.orderStatus !== "DELIVERED") return false;
+  if (typeof order.returnEligible === "boolean") return order.returnEligible;
+  if (!order.deliveredAt) return false;
+  const iso = String(order.deliveredAt);
+  const delivered = new Date(/([zZ]|[+-]\d{2}:?\d{2})$/.test(iso) ? iso : `${iso}Z`);
+  return Date.now() < delivered.getTime() + 24 * 60 * 60 * 1000;
+}
+
 function statusTone(s = "") {
   const k = s.toUpperCase();
-  if (k === "DELIVERED" || k === "RETURN_APPROVED") return "green";
-  if (k === "CANCELLED" || k === "RETURN_REJECTED") return "rose";
+  if (k === "DELIVERED" || k === "QC_PASSED") return "green";
+  if (k === "CANCELLED" || k === "RETURN_REJECTED" || k === "QC_FAILED") return "rose";
   if (k === "RETURN_REQUESTED" || k === "PLACED") return "amber";
-  if (k === "CONFIRMED" || k === "OUT_FOR_DELIVERY") return "sky";
+  if (k === "CONFIRMED" || k === "OUT_FOR_DELIVERY" || k === "RETURN_APPROVED" || k === "PICKUP_SCHEDULED") return "sky";
+  if (k === "RETURN_PICKED_UP" || k === "PACKED") return "gold";
   return "maroon";
 }
 
@@ -256,7 +269,7 @@ export default function UserOrders() {
             const status = (order.orderStatus || "").toUpperCase();
             const isDelivered = status === "DELIVERED";
             const canCancel = ["PLACED", "CONFIRMED"].includes(status);
-            const canReturn = ["DELIVERED", "RETURN_REJECTED"].includes(status);
+            const canReturn = isOrderReturnEligible(order);
             const hasItems = order.items?.length > 0;
 
             return (

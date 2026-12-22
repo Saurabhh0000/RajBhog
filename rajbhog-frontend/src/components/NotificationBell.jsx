@@ -44,10 +44,21 @@ function getMeta(type = "") {
   return { Icon: Bell, tone: "maroon" };
 }
 
+function parseServerDate(iso) {
+  if (!iso) return null;
+  if (typeof iso !== "string") {
+    const d = new Date(iso);
+    return Number.isNaN(d.getTime()) ? null : d;
+  }
+  const hasZone = /([zZ]|[+-]\d{2}:?\d{2})$/.test(iso.trim());
+  const normalized = hasZone ? iso.trim() : `${iso.trim()}Z`;
+  const d = new Date(normalized);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
 function formatTimeAgo(iso) {
-  if (!iso) return "";
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "";
+  const date = parseServerDate(iso);
+  if (!date) return "";
   const diffSec = Math.max(0, Math.floor((Date.now() - date.getTime()) / 1000));
   if (diffSec < 60) return "Just now";
   const diffMin = Math.floor(diffSec / 60);
@@ -206,10 +217,6 @@ export default function NotificationBell() {
             {unreadCount > 99 ? "99+" : unreadCount}
           </span>
         )}
-        <i
-          className={`rnb-live-dot ${liveStatus === "connected" ? "is-on" : ""}`}
-          aria-hidden="true"
-        />
       </button>
 
       {open && (

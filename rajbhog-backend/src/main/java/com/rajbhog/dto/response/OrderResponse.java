@@ -18,21 +18,30 @@ public class OrderResponse {
     private BigDecimal totalAmount;
     private BigDecimal deliveryCharge;
     private BigDecimal finalAmount;
-    
-    private BigDecimal discount;      // ✅ ADD
-    private String couponCode;         // ✅ ADD
+
+    private BigDecimal discount;
+    private String couponCode;
 
     private BigDecimal cancellationCharge;
     private BigDecimal refundAmount;
 
     private OrderStatus orderStatus;
     private PaymentStatus paymentStatus;
-    
+
     private String paymentMethod;
     private String transactionId;
 
     private String deliveryAddress;
+    private String returnReason;
     private LocalDateTime createdAt;
+    private LocalDateTime deliveredAt;
+    private LocalDateTime returnWindowEndsAt;
+    private boolean returnEligible;
+
+    private LocalDateTime pickupScheduledAt;
+    private LocalDateTime qcCheckedAt;
+    private String qcNotes;
+    private String qcCheckedBy;
 
     private List<OrderItemResponse> items;
 }
