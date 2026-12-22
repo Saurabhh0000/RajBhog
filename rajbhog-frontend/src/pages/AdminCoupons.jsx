@@ -1,78 +1,133 @@
 import { useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
 import {
+  Check,
+  CheckCircle2,
+  Clock,
+  Copy,
+  Edit3,
+  Loader2,
+  Percent,
+  Plus,
+  RefreshCw,
+  RotateCcw,
+  Search,
+  Sparkles,
+  Tag,
+  Ticket,
+  Users,
+  X,
+} from "lucide-react";
+import {
   fetchCoupons,
   createCoupon,
   updateCoupon,
   toggleCouponStatus,
 } from "../api/admin/adminCouponApi";
+import AdminSelect from "../components/AdminSelect";
+import "../styles/AdminConsole.css";
 
-import "../styles/AdminCoupons.css";
+const EMPTY_FORM = {
+  code: "",
+  discountType: "PERCENT",
+  discountValue: 10,
+  minOrderAmount: 0,
+  expiryAt: "",
+  maxUsage: 100,
+  isActive: true,
+  showBanner: false,
+  bannerText: "",
+  userType: "ALL",
+};
 
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import {
-  faTicket,
-  faPlus,
-  faSearch,
-  faPercent,
-  faIndianRupeeSign,
-  faToggleOn,
-  faToggleOff,
-  faCalendarXmark,
-  faEdit,
-  faTimes,
-  faCheck,
-  faTag,
-  faUsers,
-  faClock,
-  faFilter,
-  faCheckCircle,
-  faBan,
-  faXmark,
-} from "@fortawesome/free-solid-svg-icons";
+const DISCOUNT_TYPE_OPTIONS = [
+  { value: "PERCENT", label: "Percentage (%)" },
+  { value: "FLAT", label: "Flat Amount (₹)" },
+];
 
-/* ============================================================
-   MAIN COMPONENT — backend logic unchanged
-   ============================================================ */
+const USER_TYPE_OPTIONS = [
+  { value: "ALL", label: "All Users" },
+  { value: "NEW_USER", label: "New Users" },
+  { value: "RETURNING", label: "Returning Users" },
+  { value: "PREMIUM", label: "Premium Users" },
+];
+
 export default function AdminCoupons() {
   const [coupons, setCoupons] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [typeFilter, setTypeFilter] = useState("ALL");
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [togglingId, setTogglingId] = useState(null);
+  const [copiedId, setCopiedId] = useState(null);
+  const [form, setForm] = useState(EMPTY_FORM);
 
-  const [form, setForm] = useState({
-    code: "",
-    discountType: "PERCENT",
-    discountValue: 0,
-    minOrderAmount: 0,
-    expiryAt: "",
-    maxUsage: 1,
-    isActive: true,
-
-    showBanner: false,
-    bannerText: "",
-    userType: "ALL",
-  });
-
-  const loadCoupons = () => {
-    setLoading(true);
+  useEffect(() => {
+    let active = true;
     fetchCoupons()
-      .then((res) => setCoupons(res.data))
-      .catch(() => toast.error("Failed to load coupons"))
-      .finally(() => setLoading(false));
+      .then((res) => {
+        if (active) setCoupons(Array.isArray(res.data) ? res.data : []);
+      })
+      .catch(() => {
+        if (active) toast.error("Failed to load coupons");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const refreshCoupons = async () => {
+    try {
+      setRefreshing(true);
+      const res = await fetchCoupons();
+      setCoupons(Array.isArray(res.data) ? res.data : []);
+    } catch {
+      toast.error("Failed to refresh coupons");
+    } finally {
+      setRefreshing(false);
+    }
   };
 
   useEffect(() => {
-    loadCoupons();
-  }, []);
+    if (!showForm) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onEsc = (e) => {
+      if (e.key === "Escape" && !submitting) setShowForm(false);
+    };
+    window.addEventListener("keydown", onEsc);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener("keydown", onEsc);
+    };
+  }, [showForm, submitting]);
 
-  /* ---- filter ---- */
+  const stats = useMemo(() => {
+    const now = Date.now();
+    return {
+      total: coupons.length,
+      active: coupons.filter((c) => c.isActive).length,
+      expired: coupons.filter(
+        (c) => c.expiryAt && new Date(c.expiryAt).getTime() < now,
+      ).length,
+      totalUsage: coupons.reduce((sum, c) => sum + (Number(c.usedCount) || 0), 0),
+    };
+  }, [coupons]);
+
   const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
     return coupons.filter((c) => {
-      const matchSearch = c.code.toLowerCase().includes(search.toLowerCase());
+      const matchSearch =
+        !q ||
+        (c.code || "").toLowerCase().includes(q) ||
+        (c.bannerText || "").toLowerCase().includes(q);
       const matchStatus =
         statusFilter === "ALL" ||
         (statusFilter === "ACTIVE" && c.isActive) ||
@@ -82,60 +137,10 @@ export default function AdminCoupons() {
     });
   }, [coupons, search, statusFilter, typeFilter]);
 
-  /* ---- stats ---- */
-  const stats = {
-    total: coupons.length,
-    active: coupons.filter((c) => c.isActive).length,
-    expired: coupons.filter(
-      (c) => c.expiryAt && new Date(c.expiryAt) < new Date(),
-    ).length,
-    totalUsage: coupons.reduce((sum, c) => sum + (c.usedCount || 0), 0),
-  };
-
-  /* ---- form ---- */
-  const resetForm = () => {
-    setForm({
-      code: "",
-      discountType: "PERCENT",
-      discountValue: 0,
-      minOrderAmount: 0,
-      expiryAt: "",
-      maxUsage: 1,
-      isActive: true,
-
-      showBanner: false,
-      bannerText: "",
-      userType: "ALL",
-    });
+  const openCreate = () => {
     setEditing(null);
-    setShowForm(false);
-  };
-
-  const submitForm = () => {
-    if (form.showBanner && !form.bannerText.trim()) {
-      toast.error("Banner text is required when banner is enabled");
-      return;
-    }
-    const api = editing ? updateCoupon(editing.id, form) : createCoupon(form);
-
-    api
-      .then(() => {
-        toast.success(`Coupon ${editing ? "updated" : "created"} successfully`);
-        resetForm();
-        loadCoupons();
-      })
-      .catch((e) => toast.error(e?.response?.data?.message || "Action failed"));
-  };
-
-  const handleToggle = (coupon) => {
-    toggleCouponStatus(coupon.id)
-      .then(() => {
-        toast.success(
-          `Coupon ${coupon.isActive ? "deactivated" : "activated"}`,
-        );
-        loadCoupons();
-      })
-      .catch(() => toast.error("Action failed"));
+    setForm(EMPTY_FORM);
+    setShowForm(true);
   };
 
   const openEdit = (c) => {
@@ -143,474 +148,575 @@ export default function AdminCoupons() {
     setForm({
       ...c,
       expiryAt: c.expiryAt ? c.expiryAt.slice(0, 16) : "",
-      showBanner: c.showBanner ?? false,
+      showBanner: Boolean(c.showBanner),
       bannerText: c.bannerText ?? "",
       userType: c.userType ?? "ALL",
     });
     setShowForm(true);
   };
 
-  /* ============================================================ */
+  const handleSubmit = async (e) => {
+    e?.preventDefault();
+    if (!form.code.trim()) {
+      toast.error("Coupon code is required");
+      return;
+    }
+    if (form.showBanner && !form.bannerText.trim()) {
+      toast.error("Banner text is required when banner is enabled");
+      return;
+    }
+    const payload = {
+      ...form,
+      code: form.code.trim().toUpperCase(),
+      discountValue: Number(form.discountValue) || 0,
+      minOrderAmount: Number(form.minOrderAmount) || 0,
+      maxUsage: Number(form.maxUsage) || 1,
+    };
+    try {
+      setSubmitting(true);
+      if (editing) {
+        await updateCoupon(editing.id, payload);
+        toast.success(`Coupon ${payload.code} updated`);
+      } else {
+        await createCoupon(payload);
+        toast.success(`Coupon ${payload.code} created`);
+      }
+      setShowForm(false);
+      await refreshCoupons();
+    } catch (err) {
+      toast.error(err?.response?.data?.message || "Failed to save coupon");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleToggle = async (c) => {
+    try {
+      setTogglingId(c.id);
+      await toggleCouponStatus(c.id);
+      toast.success(
+        `${c.code} ${c.isActive ? "deactivated" : "activated"}`,
+      );
+      await refreshCoupons();
+    } catch {
+      toast.error("Action failed");
+    } finally {
+      setTogglingId(null);
+    }
+  };
+
+  const copyCode = async (code, id) => {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopiedId(id);
+      toast.success(`Copied "${code}"`);
+      setTimeout(() => setCopiedId((prev) => (prev === id ? null : prev)), 1600);
+    } catch {
+      toast.error("Could not copy");
+    }
+  };
+
+  const hasFilters =
+    search.trim().length > 0 || statusFilter !== "ALL" || typeFilter !== "ALL";
 
   return (
-    <div className="acp__wrapper">
-      <div className="acp__container">
-        {/* ── Header ── */}
-        <div className="acp__header">
-          <div className="acp__header-left">
-            <div className="acp__header-icon">
-              <FontAwesomeIcon icon={faTicket} />
-            </div>
-            <div>
-              <h1 className="acp__title">Coupon Management</h1>
-              <p className="acp__subtitle">
-                Create and manage discount coupons
-              </p>
-            </div>
-          </div>
-          <button className="acp__btn-create" onClick={() => setShowForm(true)}>
-            <FontAwesomeIcon icon={faPlus} />
-            <span>Create Coupon</span>
-          </button>
-        </div>
-
-        {/* ── Stats ── */}
-        <div className="acp__stats">
-          <div className="acp__stat acp__stat--indigo">
-            <div className="acp__stat-icon">
-              <FontAwesomeIcon icon={faTag} />
-            </div>
-            <div className="acp__stat-body">
-              <span className="acp__stat-label">Total</span>
-              <strong className="acp__stat-value">{stats.total}</strong>
-            </div>
-          </div>
-          <div className="acp__stat acp__stat--green">
-            <div className="acp__stat-icon">
-              <FontAwesomeIcon icon={faCheckCircle} />
-            </div>
-            <div className="acp__stat-body">
-              <span className="acp__stat-label">Active</span>
-              <strong className="acp__stat-value">{stats.active}</strong>
-            </div>
-          </div>
-          <div className="acp__stat acp__stat--red">
-            <div className="acp__stat-icon">
-              <FontAwesomeIcon icon={faClock} />
-            </div>
-            <div className="acp__stat-body">
-              <span className="acp__stat-label">Expired</span>
-              <strong className="acp__stat-value">{stats.expired}</strong>
-            </div>
-          </div>
-          <div className="acp__stat acp__stat--amber">
-            <div className="acp__stat-icon">
-              <FontAwesomeIcon icon={faUsers} />
-            </div>
-            <div className="acp__stat-body">
-              <span className="acp__stat-label">Total Usage</span>
-              <strong className="acp__stat-value">{stats.totalUsage}</strong>
-            </div>
-          </div>
-        </div>
-
-        {/* ── Controls ── */}
-        <div className="acp__controls">
-          {/* search */}
-          <div className="acp__search">
-            <span className="acp__search-ico">
-              <FontAwesomeIcon icon={faSearch} />
+    <div className="radx-page">
+      <div className="radx-container">
+        {/* HERO */}
+        <section className="radx-hero">
+          <div className="radx-hero-left">
+            <span className="radx-eyebrow">
+              <Sparkles size={11} /> Offers &amp; Campaigns
             </span>
+            <h1 className="radx-title">
+              Coupon <em>Management</em>
+            </h1>
+            <p className="radx-sub">
+              Create flat or percentage promo codes, target customer segments,
+              and control storefront banners.
+            </p>
+          </div>
+          <div className="radx-hero-actions">
+            <button
+              type="button"
+              className="radx-btn-ghost"
+              onClick={refreshCoupons}
+              disabled={refreshing || loading}
+            >
+              <RefreshCw size={15} className={refreshing ? "radx-spin" : ""} />
+              <span>Refresh</span>
+            </button>
+            <button
+              type="button"
+              className="radx-btn-gold"
+              onClick={openCreate}
+            >
+              <Plus size={16} strokeWidth={2.5} />
+              <span>Create Coupon</span>
+            </button>
+          </div>
+        </section>
+
+        {/* STATS */}
+        <section className="radx-stats">
+          <button
+            type="button"
+            className={`radx-stat ${statusFilter === "ALL" ? "is-selected" : ""}`}
+            onClick={() => setStatusFilter("ALL")}
+          >
+            <span className="radx-stat-icon tone-maroon">
+              <Tag size={19} />
+            </span>
+            <span className="radx-stat-body">
+              <span className="radx-stat-label">Total Coupons</span>
+              <strong className="radx-stat-value">{stats.total}</strong>
+              <span className="radx-stat-hint">All promo codes</span>
+            </span>
+          </button>
+
+          <button
+            type="button"
+            className={`radx-stat ${statusFilter === "ACTIVE" ? "is-selected" : ""}`}
+            onClick={() => setStatusFilter("ACTIVE")}
+          >
+            <span className="radx-stat-icon tone-green">
+              <CheckCircle2 size={19} />
+            </span>
+            <span className="radx-stat-body">
+              <span className="radx-stat-label">Active</span>
+              <strong className="radx-stat-value">{stats.active}</strong>
+              <span className="radx-stat-hint">Live for checkout</span>
+            </span>
+          </button>
+
+          <div className="radx-stat is-static">
+            <span className="radx-stat-icon tone-rose">
+              <Clock size={19} />
+            </span>
+            <span className="radx-stat-body">
+              <span className="radx-stat-label">Expired</span>
+              <strong className="radx-stat-value">{stats.expired}</strong>
+              <span className="radx-stat-hint">Past expiry date</span>
+            </span>
+          </div>
+
+          <div className="radx-stat is-static">
+            <span className="radx-stat-icon tone-gold">
+              <Users size={19} />
+            </span>
+            <span className="radx-stat-body">
+              <span className="radx-stat-label">Total Redemptions</span>
+              <strong className="radx-stat-value">{stats.totalUsage}</strong>
+              <span className="radx-stat-hint">Used by customers</span>
+            </span>
+          </div>
+        </section>
+
+        {/* TOOLBAR */}
+        <section className="radx-toolbar">
+          <div className="radx-search">
+            <Search size={16} className="radx-search-icon" />
             <input
               type="text"
-              className="acp__search-input"
-              placeholder="Search by coupon code…"
+              placeholder="Search coupon code or banner text…"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
             {search && (
               <button
-                className="acp__search-clear"
-                onClick={() => setSearch("")}>
-                <FontAwesomeIcon icon={faTimes} />
+                type="button"
+                className="radx-search-clear"
+                onClick={() => setSearch("")}
+              >
+                <X size={13} />
               </button>
             )}
           </div>
 
-          <div className="acp__ctrl-divider" />
+          <div className="radx-toolbar-right">
+            <div className="radx-pills">
+              {[
+                { key: "ALL", label: "All" },
+                { key: "ACTIVE", label: "Active" },
+                { key: "INACTIVE", label: "Inactive" },
+              ].map((t) => (
+                <button
+                  key={t.key}
+                  type="button"
+                  className={`radx-pill ${statusFilter === t.key ? "is-active" : ""}`}
+                  onClick={() => setStatusFilter(t.key)}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
 
-          {/* status filter tabs */}
-          <div className="acp__filter-tabs">
-            <button
-              className={`acp__filter-tab t--all ${statusFilter === "ALL" ? "t--active" : ""}`}
-              onClick={() => setStatusFilter("ALL")}>
-              <FontAwesomeIcon icon={faFilter} />
-              <span>All</span>
-            </button>
-            <button
-              className={`acp__filter-tab t--active-s ${statusFilter === "ACTIVE" ? "t--active" : ""}`}
-              onClick={() => setStatusFilter("ACTIVE")}>
-              <FontAwesomeIcon icon={faCheckCircle} />
-              <span>Active</span>
-            </button>
-            <button
-              className={`acp__filter-tab t--inactive ${statusFilter === "INACTIVE" ? "t--active" : ""}`}
-              onClick={() => setStatusFilter("INACTIVE")}>
-              <FontAwesomeIcon icon={faBan} />
-              <span>Inactive</span>
-            </button>
+            <div className="radx-pills">
+              {[
+                { key: "ALL", label: "All Types" },
+                { key: "PERCENT", label: "% Off" },
+                { key: "FLAT", label: "Flat ₹" },
+              ].map((t) => (
+                <button
+                  key={t.key}
+                  type="button"
+                  className={`radx-pill ${typeFilter === t.key ? "is-active" : ""}`}
+                  onClick={() => setTypeFilter(t.key)}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
           </div>
+        </section>
 
-          <div className="acp__ctrl-divider" />
-
-          {/* type filter tabs */}
-          <div className="acp__filter-tabs">
-            <button
-              className={`acp__filter-tab t--all ${typeFilter === "ALL" ? "t--active" : ""}`}
-              onClick={() => setTypeFilter("ALL")}>
-              <span>All Types</span>
-            </button>
-            <button
-              className={`acp__filter-tab t--pct ${typeFilter === "PERCENT" ? "t--active" : ""}`}
-              onClick={() => setTypeFilter("PERCENT")}>
-              <FontAwesomeIcon icon={faPercent} />
-              <span>%</span>
-            </button>
-            <button
-              className={`acp__filter-tab t--flat ${typeFilter === "FLAT" ? "t--active" : ""}`}
-              onClick={() => setTypeFilter("FLAT")}>
-              <FontAwesomeIcon icon={faIndianRupeeSign} />
-              <span>Flat</span>
-            </button>
+        {!loading && (
+          <div className="radx-meta-bar">
+            <span>
+              Showing <strong>{filtered.length}</strong> of{" "}
+              <strong>{stats.total}</strong> coupons
+            </span>
+            {hasFilters && (
+              <button
+                type="button"
+                className="radx-reset-link"
+                onClick={() => {
+                  setSearch("");
+                  setStatusFilter("ALL");
+                  setTypeFilter("ALL");
+                }}
+              >
+                <RotateCcw size={12} /> Reset filters
+              </button>
+            )}
           </div>
-        </div>
+        )}
 
-        {/* ── Content ── */}
+        {/* CONTENT */}
         {loading ? (
-          <div className="acp__loading">
-            <div className="acp__spinner" />
-            <p>Loading coupons…</p>
+          <div className="radx-grid">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <div key={i} className="radx-skel-card" />
+            ))}
           </div>
         ) : filtered.length === 0 ? (
-          <div className="acp__empty">
-            <div className="acp__empty-icon">
-              <FontAwesomeIcon icon={faTicket} />
-            </div>
-            <h3 className="acp__empty-title">No Coupons Found</h3>
-            <p className="acp__empty-desc">
-              {search || statusFilter !== "ALL" || typeFilter !== "ALL"
-                ? "Try adjusting your filters or search."
-                : "Create your first coupon to offer discounts."}
+          <div className="radx-empty">
+            <span className="radx-empty-icon">
+              <Ticket size={26} />
+            </span>
+            <h3>No coupons found</h3>
+            <p>
+              {hasFilters
+                ? "Try clearing your filters."
+                : "Create your first promo code to reward shoppers."}
             </p>
-            {!search && statusFilter === "ALL" && typeFilter === "ALL" && (
+            {!hasFilters && (
               <button
-                className="acp__btn-create-first"
-                onClick={() => setShowForm(true)}>
-                <FontAwesomeIcon icon={faPlus} /> Create First Coupon
+                type="button"
+                className="radx-btn-primary"
+                onClick={openCreate}
+              >
+                <Plus size={15} /> Create First Coupon
               </button>
             )}
           </div>
         ) : (
-          <div className="acp__grid">
-            {filtered.map((c) => (
-              <CouponCard
-                key={c.id}
-                coupon={c}
-                onEdit={() => openEdit(c)}
-                onToggle={() => handleToggle(c)}
-              />
-            ))}
+          <div className="radx-grid">
+            {filtered.map((c) => {
+              const isExpired =
+                c.expiryAt && new Date(c.expiryAt).getTime() < Date.now();
+              const isPct = c.discountType === "PERCENT";
+              const pct =
+                c.maxUsage > 0 ? ((c.usedCount || 0) / c.maxUsage) * 100 : 0;
+              const barColor =
+                pct >= 100 ? "#be123c" : pct >= 75 ? "#d97706" : "#15803d";
+
+              return (
+                <article key={c.id} className="radx-card">
+                  <div className="radx-card-head">
+                    <button
+                      type="button"
+                      className="radx-coupon-code"
+                      onClick={() => copyCode(c.code, c.id)}
+                      title="Copy code"
+                    >
+                      <Ticket size={13} />
+                      <span>{c.code}</span>
+                      {copiedId === c.id ? <Check size={12} /> : <Copy size={11} />}
+                    </button>
+                    <div style={{ display: "inline-flex", gap: 6 }}>
+                      {isExpired && (
+                        <span className="radx-badge tone-rose">Expired</span>
+                      )}
+                      <span
+                        className={`radx-badge tone-${
+                          c.isActive ? "green" : "slate"
+                        }`}
+                      >
+                        {c.isActive ? "Active" : "Paused"}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="radx-card-body">
+                    <div className="radx-amount-box">
+                      <small>{isPct ? "Percentage Off" : "Flat Discount"}</small>
+                      <strong>
+                        {isPct ? `${c.discountValue}%` : `₹${c.discountValue}`}
+                      </strong>
+                    </div>
+
+                    <div className="radx-kv">
+                      <span>Min Order</span>
+                      <strong>₹{Number(c.minOrderAmount || 0).toLocaleString("en-IN")}</strong>
+                    </div>
+                    <div className="radx-kv">
+                      <span>Audience</span>
+                      <span className="radx-badge tone-gold">
+                        {(c.userType || "ALL").replace("_", " ")}
+                      </span>
+                    </div>
+                    <div className="radx-kv">
+                      <span>Expires</span>
+                      <strong>
+                        {c.expiryAt
+                          ? new Date(c.expiryAt).toLocaleDateString("en-IN", {
+                              day: "2-digit",
+                              month: "short",
+                              year: "numeric",
+                            })
+                          : "No expiry"}
+                      </strong>
+                    </div>
+
+                    <div>
+                      <div className="radx-kv" style={{ marginBottom: 5 }}>
+                        <span>Usage</span>
+                        <strong>
+                          {c.usedCount || 0} / {c.maxUsage}
+                        </strong>
+                      </div>
+                      <div className="radx-progress">
+                        <i
+                          style={{
+                            width: `${Math.min(pct, 100)}%`,
+                            background: barColor,
+                          }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="radx-card-foot">
+                    <button
+                      type="button"
+                      className="radx-action-btn is-edit"
+                      onClick={() => openEdit(c)}
+                    >
+                      <Edit3 size={13} />
+                      <span>Edit</span>
+                    </button>
+                    <button
+                      type="button"
+                      className={`radx-switch ${c.isActive ? "on" : "off"}`}
+                      disabled={togglingId === c.id}
+                      onClick={() => handleToggle(c)}
+                      title={c.isActive ? "Pause coupon" : "Activate coupon"}
+                      aria-label={`Toggle ${c.code}`}
+                    >
+                      <span className="radx-switch-thumb" />
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
           </div>
         )}
       </div>
 
-      {/* ── Modal ── */}
+      {/* MODAL */}
       {showForm && (
-        <div className="acp__modal-backdrop" onClick={resetForm}>
-          <div className="acp__modal" onClick={(e) => e.stopPropagation()}>
-            {/* header */}
-            <div className="acp__modal-header">
-              <div className="acp__modal-title">
-                <div className="acp__modal-title-icon">
-                  <FontAwesomeIcon icon={editing ? faEdit : faPlus} />
-                </div>
-                <h3>{editing ? "Edit Coupon" : "Create New Coupon"}</h3>
-              </div>
-              <button className="acp__modal-close" onClick={resetForm}>
-                <FontAwesomeIcon icon={faTimes} />
+        <div
+          className="radx-backdrop"
+          onClick={() => !submitting && setShowForm(false)}
+        >
+          <div
+            className="radx-modal"
+            role="dialog"
+            aria-modal="true"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="radx-modal-head">
+              <h2>{editing ? "Edit Coupon" : "Create New Coupon"}</h2>
+              <button
+                type="button"
+                className="radx-modal-close"
+                onClick={() => !submitting && setShowForm(false)}
+              >
+                <X size={18} />
               </button>
             </div>
 
-            {/* body */}
-            <div className="acp__modal-body">
-              {/* Coupon Code */}
-              <div className="acp__field">
-                <label className="acp__label">
-                  <FontAwesomeIcon icon={faTag} /> Coupon Code
-                </label>
+            <form className="radx-modal-body" onSubmit={handleSubmit}>
+              <div className="radx-field">
+                <label className="radx-label">Coupon Code</label>
                 <input
                   type="text"
-                  className="acp__input acp__input--code"
-                  placeholder="e.g. SAVE20"
+                  className="radx-input"
+                  style={{
+                    fontFamily: "ui-monospace, monospace",
+                    fontWeight: 800,
+                    letterSpacing: "0.08em",
+                  }}
+                  placeholder="e.g. RAJBHOG50"
                   value={form.code}
                   onChange={(e) =>
                     setForm({ ...form, code: e.target.value.toUpperCase() })
                   }
+                  autoFocus
                 />
               </div>
 
-              {/* Discount Type + Value */}
-              <div className="acp__field-row">
-                <div className="acp__field">
-                  <label className="acp__label">
-                    <FontAwesomeIcon icon={faPercent} /> Discount Type
-                  </label>
-                  <select
-                    className="acp__select"
+              <div className="radx-row-2">
+                <div className="radx-field">
+                  <span className="radx-label">Discount Type</span>
+                  <AdminSelect
+                    icon={Percent}
                     value={form.discountType}
-                    onChange={(e) =>
-                      setForm({ ...form, discountType: e.target.value })
-                    }>
-                    <option value="PERCENT">Percentage</option>
-                    <option value="FLAT">Flat Amount</option>
-                  </select>
+                    options={DISCOUNT_TYPE_OPTIONS}
+                    fullWidth
+                    ariaLabel="Discount type"
+                    onChange={(val) => setForm({ ...form, discountType: val })}
+                  />
                 </div>
-                <div className="acp__field">
-                  <label className="acp__label">
-                    <FontAwesomeIcon icon={faIndianRupeeSign} /> Discount Value
-                  </label>
+                <div className="radx-field">
+                  <label className="radx-label">Discount Value</label>
                   <input
                     type="number"
-                    className="acp__input"
-                    placeholder="e.g. 20"
+                    min="0"
+                    className="radx-input"
                     value={form.discountValue}
                     onChange={(e) =>
-                      setForm({
-                        ...form,
-                        discountValue: Number(e.target.value),
-                      })
+                      setForm({ ...form, discountValue: e.target.value })
                     }
                   />
                 </div>
               </div>
 
-              {/* Min Order + Max Usage */}
-              <div className="acp__field-row">
-                <div className="acp__field">
-                  <label className="acp__label">
-                    <FontAwesomeIcon icon={faIndianRupeeSign} /> Min Order
-                    Amount
-                  </label>
+              <div className="radx-row-2">
+                <div className="radx-field">
+                  <label className="radx-label">Min Order Amount (₹)</label>
                   <input
                     type="number"
-                    className="acp__input"
-                    placeholder="e.g. 500"
+                    min="0"
+                    className="radx-input"
                     value={form.minOrderAmount}
                     onChange={(e) =>
-                      setForm({
-                        ...form,
-                        minOrderAmount: Number(e.target.value),
-                      })
+                      setForm({ ...form, minOrderAmount: e.target.value })
                     }
                   />
                 </div>
-                <div className="acp__field">
-                  <label className="acp__label">
-                    <FontAwesomeIcon icon={faUsers} /> Max Usage
-                  </label>
+                <div className="radx-field">
+                  <label className="radx-label">Max Usage</label>
                   <input
                     type="number"
-                    className="acp__input"
-                    placeholder="e.g. 100"
+                    min="1"
+                    className="radx-input"
                     value={form.maxUsage}
                     onChange={(e) =>
-                      setForm({ ...form, maxUsage: Number(e.target.value) })
+                      setForm({ ...form, maxUsage: e.target.value })
                     }
                   />
                 </div>
               </div>
 
-              {/* Expiry */}
-              <div className="acp__field">
-                <label className="acp__label">
-                  <FontAwesomeIcon icon={faCalendarXmark} /> Expiry Date & Time
-                </label>
-                <input
-                  type="datetime-local"
-                  className="acp__input"
-                  value={form.expiryAt}
-                  onChange={(e) =>
-                    setForm({ ...form, expiryAt: e.target.value })
+              <div className="radx-row-2">
+                <div className="radx-field">
+                  <label className="radx-label">Expiry Date &amp; Time</label>
+                  <input
+                    type="datetime-local"
+                    className="radx-input"
+                    value={form.expiryAt}
+                    onChange={(e) =>
+                      setForm({ ...form, expiryAt: e.target.value })
+                    }
+                  />
+                </div>
+                <div className="radx-field">
+                  <span className="radx-label">Target Audience</span>
+                  <AdminSelect
+                    icon={Users}
+                    value={form.userType}
+                    options={USER_TYPE_OPTIONS}
+                    fullWidth
+                    ariaLabel="Target user type"
+                    onChange={(val) => setForm({ ...form, userType: val })}
+                  />
+                </div>
+              </div>
+
+              <div className="radx-setting-row">
+                <div>
+                  <strong>Show Promo Banner</strong>
+                  <small>Highlight this coupon on the storefront banner</small>
+                </div>
+                <button
+                  type="button"
+                  className={`radx-switch ${form.showBanner ? "on" : "off"}`}
+                  onClick={() =>
+                    setForm({ ...form, showBanner: !form.showBanner })
                   }
-                />
+                >
+                  <span className="radx-switch-thumb" />
+                </button>
               </div>
 
-              {/* Banner Toggle */}
-              <div className="acp__field">
-                <label className="acp__label">Show Banner</label>
-                <select
-                  className="acp__select"
-                  value={form.showBanner}
-                  onChange={(e) =>
-                    setForm({ ...form, showBanner: e.target.value === "true" })
-                  }>
-                  <option value="false">No</option>
-                  <option value="true">Yes</option>
-                </select>
-              </div>
+              {form.showBanner && (
+                <div className="radx-field">
+                  <label className="radx-label">Banner Text</label>
+                  <input
+                    type="text"
+                    className="radx-input"
+                    placeholder="e.g. Get ₹100 OFF on orders above ₹500"
+                    value={form.bannerText}
+                    onChange={(e) =>
+                      setForm({ ...form, bannerText: e.target.value })
+                    }
+                  />
+                </div>
+              )}
 
-              {/* Banner Text */}
-              <div className="acp__field">
-                <label className="acp__label">Banner Text</label>
-                <input
-                  type="text"
-                  className="acp__input"
-                  placeholder="e.g. Get ₹100 OFF on orders above ₹500"
-                  value={form.bannerText}
-                  onChange={(e) =>
-                    setForm({ ...form, bannerText: e.target.value })
-                  }
-                />
+              <div className="radx-modal-foot" style={{ padding: "12px 0 0", background: "none", borderTop: "none" }}>
+                <button
+                  type="button"
+                  className="radx-btn-outline"
+                  onClick={() => setShowForm(false)}
+                  disabled={submitting}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="radx-btn-primary"
+                  disabled={submitting}
+                >
+                  {submitting ? (
+                    <>
+                      <Loader2 size={14} className="radx-spin" />
+                      Saving…
+                    </>
+                  ) : (
+                    <>
+                      <Check size={14} />
+                      {editing ? "Update Coupon" : "Create Coupon"}
+                    </>
+                  )}
+                </button>
               </div>
-
-              {/* User Type */}
-              <div className="acp__field">
-                <label className="acp__label">User Type</label>
-                <select
-                  className="acp__select"
-                  value={form.userType}
-                  onChange={(e) =>
-                    setForm({ ...form, userType: e.target.value })
-                  }>
-                  <option value="ALL">All Users</option>
-                  <option value="NEW_USER">New Users</option>
-                  <option value="RETURNING">Returning Users</option>
-                  <option value="PREMIUM">Premium Users</option>
-                </select>
-              </div>
-            </div>
-
-            {/* footer */}
-            <div className="acp__modal-footer">
-              <button className="acp__btn-cancel" onClick={resetForm}>
-                Cancel
-              </button>
-              <button className="acp__btn-save" onClick={submitForm}>
-                <FontAwesomeIcon icon={faCheck} />
-                {editing ? "Update Coupon" : "Create Coupon"}
-              </button>
-            </div>
+            </form>
           </div>
         </div>
       )}
-    </div>
-  );
-}
-
-/* ============================================================
-   COUPON CARD
-   ============================================================ */
-function CouponCard({ coupon: c, onEdit, onToggle }) {
-  const isExpired = new Date(c.expiryAt) < new Date();
-  const usagePct = c.maxUsage > 0 ? (c.usedCount / c.maxUsage) * 100 : 0;
-  const isPct = c.discountType === "PERCENT";
-
-  const cardMod = isExpired
-    ? "acp__card--expired"
-    : c.isActive
-      ? "acp__card--active"
-      : "acp__card--inactive";
-
-  /* usage bar colour */
-  const barColor =
-    usagePct >= 100 ? "#dc2626" : usagePct >= 75 ? "#f59e0b" : "#059669";
-
-  return (
-    <div className={`acp__card ${cardMod}`}>
-      {/* ── Head: code + badges ── */}
-      <div className="acp__card-head">
-        <div className="acp__card-code-wrap">
-          <div className="acp__code-icon">
-            <FontAwesomeIcon icon={faTicket} />
-          </div>
-          <span className="acp__code">{c.code}</span>
-        </div>
-        <div className="acp__card-badges">
-          {isExpired && (
-            <span className="acp__badge acp__badge--expired">
-              <FontAwesomeIcon icon={faClock} /> Expired
-            </span>
-          )}
-          <span
-            className={`acp__badge ${c.isActive ? "acp__badge--active" : "acp__badge--inactive"}`}>
-            {c.isActive ? "Active" : "Inactive"}
-          </span>
-        </div>
-      </div>
-
-      {/* ── Discount banner ── */}
-      <div className="acp__discount-banner">
-        <div className={`acp__discount-icon ${isPct ? "pct" : "flat"}`}>
-          <FontAwesomeIcon icon={isPct ? faPercent : faIndianRupeeSign} />
-        </div>
-        <div className="acp__discount-text">
-          <span className="acp__discount-value">
-            {isPct ? `${c.discountValue}%` : `₹${c.discountValue}`}
-          </span>
-          <span className="acp__discount-label">
-            {isPct ? "Percentage Off" : "Flat Discount"}
-          </span>
-        </div>
-      </div>
-
-      {/* ── Details ── */}
-      <div className="acp__card-details">
-        <div className="acp__detail-row">
-          <FontAwesomeIcon icon={faIndianRupeeSign} />
-          Min Order: ₹{c.minOrderAmount}
-        </div>
-        <div className="acp__detail-row">
-          <FontAwesomeIcon icon={faCalendarXmark} />
-          Expires:{" "}
-          {new Date(c.expiryAt).toLocaleDateString("en-IN", {
-            day: "2-digit",
-            month: "short",
-            year: "numeric",
-          })}
-        </div>
-      </div>
-
-      {/* ── Usage bar ── */}
-      <div className="acp__usage">
-        <div className="acp__usage-head">
-          <span className="acp__usage-lbl">Usage</span>
-          <span className="acp__usage-count">
-            {c.usedCount} / {c.maxUsage}
-          </span>
-        </div>
-        <div className="acp__usage-bar">
-          <div
-            className="acp__usage-fill"
-            style={{
-              width: `${Math.min(usagePct, 100)}%`,
-              background: barColor,
-            }}
-          />
-        </div>
-      </div>
-
-      {/* ── Actions ── */}
-      <div className="acp__card-foot">
-        <button className="acp__btn-edit" onClick={onEdit}>
-          <FontAwesomeIcon icon={faEdit} /> Edit
-        </button>
-        <button
-          className={`acp__btn-toggle ${c.isActive ? "on" : "off"}`}
-          onClick={onToggle}>
-          <FontAwesomeIcon icon={c.isActive ? faToggleOn : faToggleOff} />
-          {c.isActive ? "Deactivate" : "Activate"}
-        </button>
-      </div>
     </div>
   );
 }

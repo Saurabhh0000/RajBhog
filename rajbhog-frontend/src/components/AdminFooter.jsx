@@ -1,150 +1,81 @@
+import { Link } from "react-router-dom";
+import { ArrowUp, ExternalLink, ShieldCheck } from "lucide-react";
 import "../styles/AdminFooter.css";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import {
-  faHeart,
-  faShieldHalved,
-  faCertificate,
-  faCrown,
-  faStore,
-  faLeaf,
-  faTruck,
-} from "@fortawesome/free-solid-svg-icons";
-import {
-  faTwitter,
-  faFacebook,
-  faInstagram,
-  faLinkedin,
-} from "@fortawesome/free-brands-svg-icons";
+
+const QUICK_LINKS = [
+  { label: "Dashboard", to: "/admin/dashboard" },
+  { label: "Orders", to: "/admin/orders" },
+  { label: "Products", to: "/admin/products" },
+  { label: "Categories", to: "/admin/categories" },
+  { label: "Payments", to: "/admin/payments" },
+  { label: "Settings", to: "/admin/settings" },
+];
 
 export default function AdminFooter() {
-  const currentYear = new Date().getFullYear();
+  const year = new Date().getFullYear();
+
+  const scrollToTop = () => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   return (
     <footer className="af-footer" role="contentinfo">
-      {/* ── Top accent line ── */}
       <span className="af-accent-line" aria-hidden="true" />
 
-      {/* ── Inner wrapper ── */}
       <div className="af-inner">
-        {/* ── LEFT: Brand + tagline ── */}
-        <div className="af-left">
-          {/* Logo */}
-          <div
-            className="af-brand"
-            role="img"
-            aria-label="RajBhog Brand"
-            title="RajBhog — Your trusted kirana store">
-            <span className="af-brand-icon">
-              <FontAwesomeIcon icon={faStore} />
-            </span>
-            <span className="af-brand-text">
-              <span className="af-raj">RAJ</span>
-              <span className="af-bhog">BHOG</span>
-            </span>
+        {/* TOP ROW: Brand + Admin Quick Links */}
+        <div className="af-top">
+          <div className="af-brand-col">
+            <Link to="/admin/dashboard" className="af-brand" aria-label="RAJBHOG Admin Dashboard">
+              <span className="af-brand-word">
+                <span className="af-word-raj">RAJ</span>
+                <span className="af-word-bhog">BHOG</span>
+              </span>
+              <span className="af-brand-tag">Admin Console</span>
+            </Link>
+            <p className="af-tagline">जो भी खाए, दोस्त बन जाए</p>
           </div>
 
-          {/* Tagline */}
-          <div className="af-tagline">
-            <FontAwesomeIcon icon={faHeart} className="af-heart" />
-            <span>Everyday Kirana, Delivered with Care</span>
-          </div>
+          <nav className="af-links" aria-label="Admin footer navigation">
+            {QUICK_LINKS.map((item) => (
+              <Link key={item.to} to={item.to} className="af-link">
+                {item.label}
+              </Link>
+            ))}
+            <a
+              href="/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="af-link af-link--store"
+            >
+              <span>Storefront</span>
+              <ExternalLink size={12} />
+            </a>
+          </nav>
+        </div>
 
-          {/* Copyright */}
+        {/* BOTTOM BAR: Copyright + Status + Back to Top */}
+        <div className="af-bottom">
           <p className="af-copy">
-            © <span className="af-year">{currentYear}</span> RajBhog. All rights
-            reserved.
+            © <strong>{year}</strong> RAJBHOG · Nokha, Sasaram, Bihar
           </p>
-        </div>
 
-        {/* ── CENTER: Quick feature pills ── */}
-        <div className="af-center">
-          <div className="af-pill">
-            <FontAwesomeIcon icon={faLeaf} />
-            <span>Fresh Daily</span>
-          </div>
-          <div className="af-pill">
-            <FontAwesomeIcon icon={faTruck} />
-            <span>Same-Day Delivery</span>
-          </div>
-          <div className="af-pill">
-            <FontAwesomeIcon icon={faShieldHalved} />
-            <span>Secure Payments</span>
-          </div>
-        </div>
+          <div className="af-meta">
+            <span className="af-status">
+              <i className="af-status-dot" aria-hidden="true" />
+              <ShieldCheck size={13} />
+              <span>Admin Session Active</span>
+            </span>
 
-        {/* ── RIGHT: Badges + Social ── */}
-        <div className="af-right">
-          {/* Badges row */}
-          <div className="af-badges">
-            <div
-              className="af-badge af-badge--green"
-              title="Verified & Trusted"
-              role="img"
-              aria-label="Verified Badge">
-              <FontAwesomeIcon
-                icon={faShieldHalved}
-                className="af-badge-icon"
-              />
-              <span>Verified</span>
-            </div>
-
-            <div
-              className="af-badge af-badge--orange"
-              title="Quality Certified"
-              role="img"
-              aria-label="Certified Badge">
-              <FontAwesomeIcon icon={faCertificate} className="af-badge-icon" />
-              <span>Certified</span>
-            </div>
-
-            <div
-              className="af-badge af-badge--violet"
-              title="Premium Quality"
-              role="img"
-              aria-label="Premium Badge">
-              <FontAwesomeIcon icon={faCrown} className="af-badge-icon" />
-              <span>Premium</span>
-            </div>
-          </div>
-
-          {/* Social links */}
-          <div className="af-social">
-            <a
-              href="https://twitter.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="af-social-link af-social-twitter"
-              aria-label="Twitter"
-              title="Twitter">
-              <FontAwesomeIcon icon={faTwitter} />
-            </a>
-            <a
-              href="https://facebook.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="af-social-link af-social-facebook"
-              aria-label="Facebook"
-              title="Facebook">
-              <FontAwesomeIcon icon={faFacebook} />
-            </a>
-            <a
-              href="https://instagram.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="af-social-link af-social-instagram"
-              aria-label="Instagram"
-              title="Instagram">
-              <FontAwesomeIcon icon={faInstagram} />
-            </a>
-            <a
-              href="https://linkedin.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="af-social-link af-social-linkedin"
-              aria-label="LinkedIn"
-              title="LinkedIn">
-              <FontAwesomeIcon icon={faLinkedin} />
-            </a>
+            <button
+              type="button"
+              className="af-top-btn"
+              onClick={scrollToTop}
+              aria-label="Scroll back to top"
+            >
+              <ArrowUp size={13} />
+              <span>Top</span>
+            </button>
           </div>
         </div>
       </div>

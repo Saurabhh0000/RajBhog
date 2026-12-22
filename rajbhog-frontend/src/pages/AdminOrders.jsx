@@ -593,6 +593,7 @@ function OrderCard({
   onStatusChange,
   onPaymentChange,
 }) {
+  const [openMenu, setOpenMenu] = useState(false);
   const cfg = STATUS_MAP[o.orderStatus] || ORDER_STATUSES[0];
   const StatusIcon = cfg.icon;
   const payKey = (o.paymentStatus || "PENDING").toLowerCase();
@@ -600,7 +601,7 @@ function OrderCard({
   const payLabel = o.paymentStatus === "PAID" ? "Refund" : "Mark Paid";
 
   return (
-    <article className={`rao-card tone-${cfg.tone}`}>
+    <article className={`rao-card tone-${cfg.tone} ${openMenu ? "is-dropdown-open" : ""}`}>
       <div className="rao-card-head">
         <button
           type="button"
@@ -678,6 +679,7 @@ function OrderCard({
           <StatusDropdown
             value={o.orderStatus}
             disabled={busyOrder}
+            onOpenChange={setOpenMenu}
             onChange={(next) => onStatusChange(o.orderNumber, next)}
           />
         </div>
@@ -710,6 +712,7 @@ function OrderRow({
   onStatusChange,
   onPaymentChange,
 }) {
+  const [openMenu, setOpenMenu] = useState(false);
   const cfg = STATUS_MAP[o.orderStatus] || ORDER_STATUSES[0];
   const StatusIcon = cfg.icon;
   const payKey = (o.paymentStatus || "PENDING").toLowerCase();
@@ -717,7 +720,7 @@ function OrderRow({
   const payLabel = o.paymentStatus === "PAID" ? "Refund" : "Mark Paid";
 
   return (
-    <tr className="rao-tr">
+    <tr className={`rao-tr ${openMenu ? "is-dropdown-open" : ""}`}>
       <td>
         <button
           type="button"
@@ -756,6 +759,7 @@ function OrderRow({
             value={o.orderStatus}
             disabled={busyOrder}
             compact
+            onOpenChange={setOpenMenu}
             onChange={(next) => onStatusChange(o.orderNumber, next)}
           />
           {o.orderStatus === "RETURN_REQUESTED" && (
@@ -873,18 +877,30 @@ function SelectMenu({ icon, value, options, onChange, ariaLabel, minWidth }) {
 }
 
 /* ══ CUSTOM ORDER STATUS DROPDOWN ══ */
-function StatusDropdown({ value, onChange, disabled, compact = false }) {
+function StatusDropdown({ value, onChange, disabled, compact = false, onOpenChange }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   const active = STATUS_MAP[value] || ORDER_STATUSES[0];
 
+  const updateOpen = (next) => {
+    const val = typeof next === "function" ? next(open) : next;
+    setOpen(val);
+    onOpenChange?.(val);
+  };
+
   useEffect(() => {
     if (!open) return;
     const onOutside = (e) => {
-      if (ref.current && !ref.current.contains(e.target)) setOpen(false);
+      if (ref.current && !ref.current.contains(e.target)) {
+        setOpen(false);
+        onOpenChange?.(false);
+      }
     };
     const onEsc = (e) => {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key === "Escape") {
+        setOpen(false);
+        onOpenChange?.(false);
+      }
     };
     document.addEventListener("mousedown", onOutside);
     window.addEventListener("keydown", onEsc);
@@ -892,7 +908,7 @@ function StatusDropdown({ value, onChange, disabled, compact = false }) {
       document.removeEventListener("mousedown", onOutside);
       window.removeEventListener("keydown", onEsc);
     };
-  }, [open]);
+  }, [open, onOpenChange]);
 
   return (
     <div className={`rao-sdd ${compact ? "is-compact" : ""}`} ref={ref}>
@@ -900,7 +916,7 @@ function StatusDropdown({ value, onChange, disabled, compact = false }) {
         type="button"
         className={`rao-sdd-trigger ${open ? "is-open" : ""}`}
         disabled={disabled}
-        onClick={() => setOpen((p) => !p)}
+        onClick={() => updateOpen((p) => !p)}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label="Update order status"
@@ -933,7 +949,7 @@ function StatusDropdown({ value, onChange, disabled, compact = false }) {
                 aria-selected={selected}
                 className={`rao-sdd-option ${selected ? "is-selected" : ""}`}
                 onClick={() => {
-                  setOpen(false);
+                  updateOpen(false);
                   if (opt.key !== value) onChange(opt.key);
                 }}
               >

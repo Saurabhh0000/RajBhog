@@ -1,450 +1,572 @@
 import { useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
 import {
+  Calendar,
+  CheckCircle2,
+  Clock,
+  LayoutGrid,
+  List,
+  Loader2,
+  MessageSquare,
+  Package,
+  RefreshCw,
+  RotateCcw,
+  Search,
+  Sparkles,
+  Star,
+  X,
+  XCircle,
+} from "lucide-react";
+import {
   fetchAllReviews,
   updateReviewStatus,
 } from "../api/admin/adminReviewApi";
+import AdminSelect from "../components/AdminSelect";
+import "../styles/AdminConsole.css";
 
-import "../styles/AdminReviews.css";
+const RATING_OPTIONS = [
+  { value: "ALL", label: "All Ratings" },
+  { value: "5", label: "5 Stars" },
+  { value: "4", label: "4 Stars" },
+  { value: "3", label: "3 Stars" },
+  { value: "2", label: "2 Stars" },
+  { value: "1", label: "1 Star" },
+];
 
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import {
-  faStar,
-  faCheckCircle,
-  faTimesCircle,
-  faSearch,
-  faFilter,
-  faBox,
-  faComments,
-  faClock,
-  faCalendar,
-  faThLarge,
-  faList,
-  faTimes,
-} from "@fortawesome/free-solid-svg-icons";
-
-/* ============================================================
-   HELPERS
-   ============================================================ */
-function StarRow({ rating, size = 16 }) {
+function Stars({ rating, size = 14 }) {
   return (
-    <span style={{ display: "flex", alignItems: "center", gap: 3 }}>
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
       {[1, 2, 3, 4, 5].map((i) => (
-        <FontAwesomeIcon
+        <Star
           key={i}
-          icon={faStar}
-          className={i <= rating ? "arv__star-filled" : "arv__star-empty"}
-          style={{ fontSize: size }}
+          size={size}
+          fill={i <= rating ? "#d97706" : "none"}
+          stroke={i <= rating ? "#d97706" : "#cbb9aa"}
         />
       ))}
     </span>
   );
 }
 
-/* ============================================================
-   MAIN COMPONENT — all backend logic unchanged
-   ============================================================ */
 export default function AdminReviews() {
   const [reviews, setReviews] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [ratingFilter, setRatingFilter] = useState("ALL");
   const [viewMode, setViewMode] = useState("grid");
-
-  const loadReviews = () => {
-    setLoading(true);
-    fetchAllReviews()
-      .then((res) => setReviews(res.data))
-      .catch(() => toast.error("Failed to load reviews"))
-      .finally(() => setLoading(false));
-  };
+  const [busyId, setBusyId] = useState(null);
 
   useEffect(() => {
-    loadReviews();
+    let active = true;
+    fetchAllReviews()
+      .then((res) => {
+        if (active) setReviews(Array.isArray(res.data) ? res.data : []);
+      })
+      .catch(() => {
+        if (active) toast.error("Failed to load reviews");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
-  /* ---- filter ---- */
+  const refreshReviews = async () => {
+    try {
+      setRefreshing(true);
+      const res = await fetchAllReviews();
+      setReviews(Array.isArray(res.data) ? res.data : []);
+    } catch {
+      toast.error("Failed to refresh reviews");
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
+  const stats = useMemo(() => {
+    const total = reviews.length;
+    const approved = reviews.filter((r) => r.approved).length;
+    const pending = total - approved;
+    const avg = total
+      ? (
+          reviews.reduce((sum, r) => sum + Number(r.rating || 0), 0) / total
+        ).toFixed(1)
+      : "0.0";
+    return { total, approved, pending, avg };
+  }, [reviews]);
+
   const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
     return reviews.filter((r) => {
       const matchSearch =
-        r.productName.toLowerCase().includes(search.toLowerCase()) ||
-        (r.comment || "").toLowerCase().includes(search.toLowerCase());
+        !q ||
+        (r.productName || "").toLowerCase().includes(q) ||
+        (r.comment || "").toLowerCase().includes(q);
       const matchStatus =
         statusFilter === "ALL" ||
         (statusFilter === "APPROVED" && r.approved) ||
         (statusFilter === "PENDING" && !r.approved);
       const matchRating =
-        ratingFilter === "ALL" || r.rating === Number(ratingFilter);
+        ratingFilter === "ALL" || Number(r.rating) === Number(ratingFilter);
       return matchSearch && matchStatus && matchRating;
     });
   }, [reviews, search, statusFilter, ratingFilter]);
 
-  /* ---- stats ---- */
-  const stats = {
-    total: reviews.length,
-    approved: reviews.filter((r) => r.approved).length,
-    pending: reviews.filter((r) => !r.approved).length,
-    avgRating: reviews.length
-      ? (
-          reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length
-        ).toFixed(1)
-      : "0.0",
+  const changeStatus = async (id, approved) => {
+    try {
+      setBusyId(id);
+      await updateReviewStatus(id, approved);
+      toast.success(approved ? "Review approved" : "Review hidden");
+      await refreshReviews();
+    } catch {
+      toast.error("Failed to update review");
+    } finally {
+      setBusyId(null);
+    }
   };
 
-  const changeStatus = (id, approved) => {
-    updateReviewStatus(id, approved)
-      .then(() => {
-        toast.success(approved ? "Review approved" : "Review rejected");
-        loadReviews();
-      })
-      .catch(() => toast.error("Action failed"));
-  };
-
-  /* ============================================================ */
+  const hasFilters =
+    search.trim().length > 0 ||
+    statusFilter !== "ALL" ||
+    ratingFilter !== "ALL";
 
   return (
-    <div className="arv__wrapper">
-      <div className="arv__container">
-        {/* ── Header ── */}
-        <div className="arv__header">
-          <div className="arv__header-left">
-            <div className="arv__header-icon">
-              <FontAwesomeIcon icon={faComments} />
-            </div>
-            <div>
-              <h1 className="arv__title">Review Management</h1>
-              <p className="arv__subtitle">
-                Monitor and manage customer feedback
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* ── Stats ── */}
-        <div className="arv__stats">
-          <div className="arv__stat arv__stat--total">
-            <div className="arv__stat-icon">
-              <FontAwesomeIcon icon={faComments} />
-            </div>
-            <div className="arv__stat-info">
-              <span className="arv__stat-label">Total Reviews</span>
-              <strong className="arv__stat-value">{stats.total}</strong>
-            </div>
-          </div>
-          <div className="arv__stat arv__stat--approved">
-            <div className="arv__stat-icon">
-              <FontAwesomeIcon icon={faCheckCircle} />
-            </div>
-            <div className="arv__stat-info">
-              <span className="arv__stat-label">Approved</span>
-              <strong className="arv__stat-value">{stats.approved}</strong>
-            </div>
-          </div>
-          <div className="arv__stat arv__stat--pending">
-            <div className="arv__stat-icon">
-              <FontAwesomeIcon icon={faClock} />
-            </div>
-            <div className="arv__stat-info">
-              <span className="arv__stat-label">Pending</span>
-              <strong className="arv__stat-value">{stats.pending}</strong>
-            </div>
-          </div>
-          <div className="arv__stat arv__stat--rating">
-            <div className="arv__stat-icon">
-              <FontAwesomeIcon icon={faStar} />
-            </div>
-            <div className="arv__stat-info">
-              <span className="arv__stat-label">Avg Rating</span>
-              <strong className="arv__stat-value">
-                {stats.avgRating}
-                <span className="arv__stat-suffix">★</span>
-              </strong>
-            </div>
-          </div>
-        </div>
-
-        {/* ── Controls ── */}
-        <div className="arv__controls">
-          {/* search */}
-          <div className="arv__search">
-            <span className="arv__search-ico">
-              <FontAwesomeIcon icon={faSearch} />
+    <div className="radx-page">
+      <div className="radx-container">
+        {/* HERO */}
+        <section className="radx-hero">
+          <div className="radx-hero-left">
+            <span className="radx-eyebrow">
+              <Sparkles size={11} /> Customer Feedback
             </span>
+            <h1 className="radx-title">
+              Review <em>Management</em>
+            </h1>
+            <p className="radx-sub">
+              Moderate customer ratings and reviews before they appear on
+              RAJBHOG product pages.
+            </p>
+          </div>
+          <div className="radx-hero-actions">
+            <button
+              type="button"
+              className="radx-btn-ghost"
+              onClick={refreshReviews}
+              disabled={refreshing || loading}
+            >
+              <RefreshCw size={15} className={refreshing ? "radx-spin" : ""} />
+              <span>Refresh</span>
+            </button>
+          </div>
+        </section>
+
+        {/* STATS */}
+        <section className="radx-stats">
+          <button
+            type="button"
+            className={`radx-stat ${statusFilter === "ALL" ? "is-selected" : ""}`}
+            onClick={() => setStatusFilter("ALL")}
+          >
+            <span className="radx-stat-icon tone-maroon">
+              <MessageSquare size={19} />
+            </span>
+            <span className="radx-stat-body">
+              <span className="radx-stat-label">Total Reviews</span>
+              <strong className="radx-stat-value">{stats.total}</strong>
+              <span className="radx-stat-hint">All feedback received</span>
+            </span>
+          </button>
+
+          <button
+            type="button"
+            className={`radx-stat ${statusFilter === "APPROVED" ? "is-selected" : ""}`}
+            onClick={() => setStatusFilter("APPROVED")}
+          >
+            <span className="radx-stat-icon tone-green">
+              <CheckCircle2 size={19} />
+            </span>
+            <span className="radx-stat-body">
+              <span className="radx-stat-label">Approved</span>
+              <strong className="radx-stat-value">{stats.approved}</strong>
+              <span className="radx-stat-hint">Published on storefront</span>
+            </span>
+          </button>
+
+          <button
+            type="button"
+            className={`radx-stat ${statusFilter === "PENDING" ? "is-selected" : ""}`}
+            onClick={() => setStatusFilter("PENDING")}
+          >
+            <span className="radx-stat-icon tone-amber">
+              <Clock size={19} />
+            </span>
+            <span className="radx-stat-body">
+              <span className="radx-stat-label">Pending</span>
+              <strong className="radx-stat-value">{stats.pending}</strong>
+              <span className="radx-stat-hint">Awaiting moderation</span>
+            </span>
+          </button>
+
+          <div className="radx-stat is-static">
+            <span className="radx-stat-icon tone-gold">
+              <Star size={19} />
+            </span>
+            <span className="radx-stat-body">
+              <span className="radx-stat-label">Average Rating</span>
+              <strong className="radx-stat-value">{stats.avg} ★</strong>
+              <span className="radx-stat-hint">Across all reviews</span>
+            </span>
+          </div>
+        </section>
+
+        {/* TOOLBAR */}
+        <section className="radx-toolbar">
+          <div className="radx-search">
+            <Search size={16} className="radx-search-icon" />
             <input
               type="text"
-              className="arv__search-input"
-              placeholder="Search by product or comment…"
+              placeholder="Search product name or comment…"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
             {search && (
               <button
-                className="arv__search-clear"
-                onClick={() => setSearch("")}>
-                <FontAwesomeIcon icon={faTimes} />
+                type="button"
+                className="radx-search-clear"
+                onClick={() => setSearch("")}
+              >
+                <X size={13} />
               </button>
             )}
           </div>
 
-          <div className="arv__ctrl-divider" />
-
-          {/* status filter tabs */}
-          <div className="arv__filter-tabs">
-            <button
-              className={`arv__filter-tab t--all ${statusFilter === "ALL" ? "t--active" : ""}`}
-              onClick={() => setStatusFilter("ALL")}>
-              <FontAwesomeIcon icon={faFilter} />
-              <span>All</span>
-            </button>
-            <button
-              className={`arv__filter-tab t--approved ${statusFilter === "APPROVED" ? "t--active" : ""}`}
-              onClick={() => setStatusFilter("APPROVED")}>
-              <FontAwesomeIcon icon={faCheckCircle} />
-              <span>Approved</span>
-            </button>
-            <button
-              className={`arv__filter-tab t--pending ${statusFilter === "PENDING" ? "t--active" : ""}`}
-              onClick={() => setStatusFilter("PENDING")}>
-              <FontAwesomeIcon icon={faClock} />
-              <span>Pending</span>
-            </button>
-          </div>
-
-          <div className="arv__ctrl-divider" />
-
-          {/* rating filter */}
-          <div className="arv__rating-wrap">
-            <span className="arv__rating-ico">
-              <FontAwesomeIcon icon={faStar} />
-            </span>
-            <select
-              className="arv__rating-sel"
-              value={ratingFilter}
-              onChange={(e) => setRatingFilter(e.target.value)}>
-              <option value="ALL">All Ratings</option>
-              {[5, 4, 3, 2, 1].map((r) => (
-                <option key={r} value={r}>
-                  {r} Star{r !== 1 ? "s" : ""}
-                </option>
+          <div className="radx-toolbar-right">
+            <div className="radx-pills">
+              {[
+                { key: "ALL", label: "All", count: stats.total },
+                { key: "APPROVED", label: "Approved", count: stats.approved },
+                { key: "PENDING", label: "Pending", count: stats.pending },
+              ].map((t) => (
+                <button
+                  key={t.key}
+                  type="button"
+                  className={`radx-pill ${statusFilter === t.key ? "is-active" : ""}`}
+                  onClick={() => setStatusFilter(t.key)}
+                >
+                  <span>{t.label}</span>
+                  <span className="radx-pill-count">{t.count}</span>
+                </button>
               ))}
-            </select>
+            </div>
+
+            <AdminSelect
+              icon={Star}
+              value={ratingFilter}
+              options={RATING_OPTIONS}
+              onChange={setRatingFilter}
+              ariaLabel="Filter by star rating"
+              minWidth={148}
+              align="right"
+            />
+
+            <div className="radx-view-toggle">
+              <button
+                type="button"
+                className={`radx-view-btn ${viewMode === "grid" ? "is-active" : ""}`}
+                onClick={() => setViewMode("grid")}
+                title="Grid view"
+              >
+                <LayoutGrid size={16} />
+              </button>
+              <button
+                type="button"
+                className={`radx-view-btn ${viewMode === "list" ? "is-active" : ""}`}
+                onClick={() => setViewMode("list")}
+                title="Table view"
+              >
+                <List size={16} />
+              </button>
+            </div>
           </div>
+        </section>
 
-          <div className="arv__ctrl-divider" />
-
-          {/* view toggle */}
-          <div className="arv__view-toggle">
-            <button
-              className={`arv__view-btn ${viewMode === "grid" ? "arv__view-btn--on" : ""}`}
-              onClick={() => setViewMode("grid")}
-              title="Grid view">
-              <FontAwesomeIcon icon={faThLarge} />
-            </button>
-            <button
-              className={`arv__view-btn ${viewMode === "list" ? "arv__view-btn--on" : ""}`}
-              onClick={() => setViewMode("list")}
-              title="List view">
-              <FontAwesomeIcon icon={faList} />
-            </button>
-          </div>
-        </div>
-
-        {/* ── Results bar ── */}
         {!loading && (
-          <div className="arv__results-bar">
-            <span className="arv__results-count">
-              Showing <strong>{filtered.length}</strong> of {reviews.length}{" "}
-              reviews
+          <div className="radx-meta-bar">
+            <span>
+              Showing <strong>{filtered.length}</strong> of{" "}
+              <strong>{stats.total}</strong> reviews
             </span>
+            {hasFilters && (
+              <button
+                type="button"
+                className="radx-reset-link"
+                onClick={() => {
+                  setSearch("");
+                  setStatusFilter("ALL");
+                  setRatingFilter("ALL");
+                }}
+              >
+                <RotateCcw size={12} /> Reset filters
+              </button>
+            )}
           </div>
         )}
 
-        {/* ── Content ── */}
+        {/* CONTENT */}
         {loading ? (
-          <div className="arv__loading">
-            <div className="arv__spinner" />
-            <p>Loading reviews…</p>
+          <div className="radx-grid">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <div key={i} className="radx-skel-card" />
+            ))}
           </div>
         ) : filtered.length === 0 ? (
-          <div className="arv__empty">
-            <div className="arv__empty-icon">
-              <FontAwesomeIcon icon={faComments} />
-            </div>
-            <h3>No Reviews Found</h3>
+          <div className="radx-empty">
+            <span className="radx-empty-icon">
+              <MessageSquare size={26} />
+            </span>
+            <h3>No reviews found</h3>
             <p>
-              {search || statusFilter !== "ALL" || ratingFilter !== "ALL"
+              {hasFilters
                 ? "Try adjusting your filters or search query."
                 : "Customer reviews will appear here once submitted."}
             </p>
           </div>
         ) : viewMode === "grid" ? (
-          <div className="arv__grid">
+          <div className="radx-grid">
             {filtered.map((r) => (
-              <ReviewCard key={r.id} review={r} onStatusChange={changeStatus} />
+              <article key={r.id} className="radx-card">
+                <div className="radx-card-head">
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 9,
+                      minWidth: 0,
+                    }}
+                  >
+                    <span className="radx-stat-icon tone-maroon" style={{ width: 34, height: 34, borderRadius: 10 }}>
+                      <Package size={15} />
+                    </span>
+                    <div style={{ minWidth: 0 }}>
+                      <div
+                        style={{
+                          fontWeight: 800,
+                          fontSize: "0.88rem",
+                          whiteSpace: "nowrap",
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                        }}
+                      >
+                        {r.productName}
+                      </div>
+                      {r.unit && (
+                        <small style={{ color: "#766267", fontSize: 11 }}>
+                          {r.unit}
+                        </small>
+                      )}
+                    </div>
+                  </div>
+                  <span
+                    className={`radx-badge tone-${
+                      r.approved ? "green" : "amber"
+                    }`}
+                  >
+                    {r.approved ? "Approved" : "Pending"}
+                  </span>
+                </div>
+
+                <div className="radx-card-body">
+                  <div className="radx-kv">
+                    <Stars rating={r.rating} size={15} />
+                    <strong>{Number(r.rating || 0).toFixed(1)} / 5</strong>
+                  </div>
+
+                  <p
+                    style={{
+                      fontSize: "0.84rem",
+                      lineHeight: 1.55,
+                      color: r.comment ? "#4a3a3f" : "#9b898e",
+                      fontStyle: r.comment ? "normal" : "italic",
+                    }}
+                  >
+                    {r.comment ? `“${r.comment}”` : "No written comment provided."}
+                  </p>
+
+                  <div
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 5,
+                      fontSize: 11.5,
+                      color: "#766267",
+                      marginTop: "auto",
+                    }}
+                  >
+                    <Calendar size={12} />
+                    {r.createdAt
+                      ? new Date(r.createdAt).toLocaleString("en-IN", {
+                          day: "2-digit",
+                          month: "short",
+                          year: "numeric",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })
+                      : "—"}
+                  </div>
+                </div>
+
+                <div className="radx-card-foot">
+                  {!r.approved ? (
+                    <button
+                      type="button"
+                      className="radx-action-btn is-approve"
+                      style={{ width: "100%" }}
+                      disabled={busyId === r.id}
+                      onClick={() => changeStatus(r.id, true)}
+                    >
+                      {busyId === r.id ? (
+                        <Loader2 size={13} className="radx-spin" />
+                      ) : (
+                        <CheckCircle2 size={14} />
+                      )}
+                      <span>Approve Review</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="radx-action-btn is-reject"
+                      style={{ width: "100%" }}
+                      disabled={busyId === r.id}
+                      onClick={() => changeStatus(r.id, false)}
+                    >
+                      {busyId === r.id ? (
+                        <Loader2 size={13} className="radx-spin" />
+                      ) : (
+                        <XCircle size={14} />
+                      )}
+                      <span>Hide / Reject</span>
+                    </button>
+                  )}
+                </div>
+              </article>
             ))}
           </div>
         ) : (
-          <div className="arv__list">
-            <div className="arv__list-head">
-              <span>Product</span>
-              <span className="arv__lh-stars">Rating</span>
-              <span className="arv__lh-status">Status</span>
-              <span className="arv__lh-comment">Comment</span>
-              <span className="arv__lh-date">Date</span>
-              <span>Actions</span>
+          <div className="radx-table-wrap">
+            <div className="radx-table-scroll">
+              <table className="radx-table">
+                <thead>
+                  <tr>
+                    <th>Product</th>
+                    <th>Rating</th>
+                    <th>Status</th>
+                    <th>Comment</th>
+                    <th>Date</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filtered.map((r) => (
+                    <tr key={r.id}>
+                      <td>
+                        <strong>{r.productName}</strong>
+                        {r.unit && (
+                          <div style={{ fontSize: 11, color: "#766267" }}>
+                            {r.unit}
+                          </div>
+                        )}
+                      </td>
+                      <td>
+                        <Stars rating={r.rating} size={13} />
+                      </td>
+                      <td>
+                        <span
+                          className={`radx-badge tone-${
+                            r.approved ? "green" : "amber"
+                          }`}
+                        >
+                          {r.approved ? "Approved" : "Pending"}
+                        </span>
+                      </td>
+                      <td style={{ maxWidth: 320, color: "#4a3a3f" }}>
+                        {r.comment ? `“${r.comment}”` : "—"}
+                      </td>
+                      <td>
+                        {r.createdAt
+                          ? new Date(r.createdAt).toLocaleDateString("en-IN", {
+                              day: "2-digit",
+                              month: "short",
+                              year: "numeric",
+                            })
+                          : "—"}
+                      </td>
+                      <td>
+                        {!r.approved ? (
+                          <button
+                            type="button"
+                            className="radx-action-btn is-approve"
+                            disabled={busyId === r.id}
+                            onClick={() => changeStatus(r.id, true)}
+                          >
+                            Approve
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            className="radx-action-btn is-reject"
+                            disabled={busyId === r.id}
+                            onClick={() => changeStatus(r.id, false)}
+                          >
+                            Reject
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
-            {filtered.map((r) => (
-              <ListRow key={r.id} review={r} onStatusChange={changeStatus} />
-            ))}
+            <div className="radx-mobile-cards">
+              {filtered.map((r) => (
+                <article key={r.id} className="radx-card">
+                  <div className="radx-card-head">
+                    <strong>{r.productName}</strong>
+                    <span
+                      className={`radx-badge tone-${
+                        r.approved ? "green" : "amber"
+                      }`}
+                    >
+                      {r.approved ? "Approved" : "Pending"}
+                    </span>
+                  </div>
+                  <div className="radx-card-body">
+                    <Stars rating={r.rating} size={14} />
+                    <p style={{ fontSize: "0.84rem", color: "#4a3a3f" }}>
+                      {r.comment ? `“${r.comment}”` : "No comment."}
+                    </p>
+                  </div>
+                  <div className="radx-card-foot">
+                    <button
+                      type="button"
+                      className={`radx-action-btn ${
+                        !r.approved ? "is-approve" : "is-reject"
+                      }`}
+                      style={{ width: "100%" }}
+                      disabled={busyId === r.id}
+                      onClick={() => changeStatus(r.id, !r.approved)}
+                    >
+                      {!r.approved ? "Approve Review" : "Hide / Reject"}
+                    </button>
+                  </div>
+                </article>
+              ))}
+            </div>
           </div>
         )}
-      </div>
-    </div>
-  );
-}
-
-/* ============================================================
-   GRID CARD — premium 4-zone layout
-   ============================================================ */
-function ReviewCard({ review: r, onStatusChange }) {
-  const statusCls = r.approved ? "is-approved" : "is-pending";
-
-  return (
-    <div className={`arv__card ${statusCls}`}>
-      {/* ── Head: product icon + name + unit + badge ── */}
-      <div className="arv__card-head">
-        <div className="arv__card-product">
-          <div className="arv__card-product-icon">
-            <FontAwesomeIcon icon={faBox} />
-          </div>
-          <div className="arv__card-product-info">
-            <span className="arv__card-product-name" title={r.productName}>
-              {r.productName}
-            </span>
-            {r.unit && <span className="arv__card-unit">{r.unit}</span>}
-          </div>
-        </div>
-        <span className={`arv__badge ${r.approved ? "approved" : "pending"}`}>
-          <FontAwesomeIcon icon={r.approved ? faCheckCircle : faClock} />
-          {r.approved ? "Approved" : "Pending"}
-        </span>
-      </div>
-
-      {/* ── Stars banner ── */}
-      <div className="arv__stars-row">
-        <StarRow rating={r.rating} size={16} />
-        <span className="arv__rating-num">{r.rating}.0</span>
-      </div>
-
-      {/* ── Body: comment + meta ── */}
-      <div className="arv__card-body">
-        {r.comment ? (
-          <p className="arv__comment">"{r.comment}"</p>
-        ) : (
-          <p className="arv__comment-empty">No comment provided.</p>
-        )}
-        <div className="arv__meta">
-          <span className="arv__meta-item">
-            <FontAwesomeIcon icon={faCalendar} />
-            {new Date(r.createdAt).toLocaleDateString("en-IN", {
-              day: "2-digit",
-              month: "short",
-              year: "numeric",
-            })}
-          </span>
-          <span className="arv__meta-item">
-            <FontAwesomeIcon icon={faClock} />
-            {new Date(r.createdAt).toLocaleTimeString([], {
-              hour: "2-digit",
-              minute: "2-digit",
-            })}
-          </span>
-        </div>
-      </div>
-
-      {/* ── Footer: action buttons ── */}
-      <div className="arv__card-foot">
-        {!r.approved ? (
-          <button
-            className="arv__btn-approve"
-            onClick={() => onStatusChange(r.id, true)}>
-            <FontAwesomeIcon icon={faCheckCircle} /> Approve Review
-          </button>
-        ) : (
-          <button
-            className="arv__btn-reject"
-            onClick={() => onStatusChange(r.id, false)}>
-            <FontAwesomeIcon icon={faTimesCircle} /> Reject Review
-          </button>
-        )}
-      </div>
-    </div>
-  );
-}
-
-/* ============================================================
-   LIST ROW
-   ============================================================ */
-function ListRow({ review: r, onStatusChange }) {
-  const statusCls = r.approved ? "is-approved" : "is-pending";
-
-  return (
-    <div className={`arv__lrow ${statusCls}`}>
-      <div className="arv__lrow-inner">
-        {/* product */}
-        <div className="arv__lrow-product">
-          <div className="arv__lrow-product-icon">
-            <FontAwesomeIcon icon={faBox} />
-          </div>
-          <span className="arv__lrow-product-name" title={r.productName}>
-            {r.productName}
-          </span>
-        </div>
-
-        {/* stars */}
-        <div className="arv__lrow-stars">
-          <StarRow rating={r.rating} size={12} />
-        </div>
-
-        {/* status */}
-        <div className="arv__lrow-status">
-          <span className={`arv__badge ${r.approved ? "approved" : "pending"}`}>
-            <FontAwesomeIcon icon={r.approved ? faCheckCircle : faClock} />
-            {r.approved ? "Approved" : "Pending"}
-          </span>
-        </div>
-
-        {/* comment */}
-        <div className="arv__lrow-comment">
-          {r.comment ? `"${r.comment}"` : "—"}
-        </div>
-
-        {/* date */}
-        <div className="arv__lrow-date">
-          {new Date(r.createdAt).toLocaleDateString("en-IN", {
-            day: "2-digit",
-            month: "short",
-            year: "numeric",
-          })}
-        </div>
-
-        {/* actions */}
-        <div className="arv__lrow-actions">
-          {!r.approved ? (
-            <button
-              className="arv__lrow-approve"
-              onClick={() => onStatusChange(r.id, true)}>
-              <FontAwesomeIcon icon={faCheckCircle} /> Approve
-            </button>
-          ) : (
-            <button
-              className="arv__lrow-reject"
-              onClick={() => onStatusChange(r.id, false)}>
-              <FontAwesomeIcon icon={faTimesCircle} /> Reject
-            </button>
-          )}
-        </div>
       </div>
     </div>
   );

@@ -1,79 +1,108 @@
-// src/pages/AdminPayments.jsx
 import { useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
+import {
+  Check,
+  CheckCircle2,
+  Clock,
+  Copy,
+  CreditCard,
+  Hash,
+  IndianRupee,
+  LayoutGrid,
+  List,
+  RefreshCw,
+  RotateCcw,
+  Search,
+  Sparkles,
+  X,
+  XCircle,
+} from "lucide-react";
 import {
   fetchAllPayments,
   updatePaymentStatus,
 } from "../api/admin/adminPaymentApi";
+import AdminSelect from "../components/AdminSelect";
+import "../styles/AdminConsole.css";
 
-import "../styles/AdminPayments.css";
+const PAY_STATUS_OPTIONS = [
+  { value: "PAID", label: "Paid", dot: "green" },
+  { value: "PENDING", label: "Pending", dot: "amber" },
+  { value: "REFUNDED", label: "Refunded", dot: "rose" },
+];
 
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import {
-  faCreditCard,
-  faSearch,
-  faFilter,
-  faIndianRupeeSign,
-  faCheckCircle,
-  faClock,
-  faTimesCircle,
-  faHashtag,
-  faReceipt,
-  faThLarge,
-  faList,
-  faTimes,
-  faMobileAlt,
-  faCalendar,
-} from "@fortawesome/free-solid-svg-icons";
+const METHOD_OPTIONS = [
+  { value: "ALL", label: "All Methods" },
+  { value: "UPI", label: "UPI" },
+  { value: "CARD", label: "Card" },
+  { value: "COD", label: "Cash on Delivery" },
+  { value: "NET_BANKING", label: "Net Banking" },
+];
 
-/* ============================================================
-   STATUS CONFIG
-   ============================================================ */
-const STATUS_CFG = {
-  PAID: { icon: faCheckCircle, cls: "paid", label: "Paid" },
-  PENDING: { icon: faClock, cls: "pending", label: "Pending" },
-  REFUNDED: { icon: faTimesCircle, cls: "refunded", label: "Refunded" },
+const STATUS_BADGE = {
+  PAID: { tone: "green", label: "Paid", icon: CheckCircle2 },
+  PENDING: { tone: "amber", label: "Pending", icon: Clock },
+  REFUNDED: { tone: "rose", label: "Refunded", icon: XCircle },
 };
 
-/* payment method → css class */
-function methodClass(method = "") {
-  const m = method.toUpperCase();
-  if (m === "UPI") return "upi";
-  if (m === "CARD") return "card";
-  if (m === "COD") return "cod";
-  if (m === "NET_BANKING") return "net-banking";
-  return "default";
-}
-
-/* ============================================================
-   MAIN COMPONENT — all backend logic unchanged
-   ============================================================ */
 export default function AdminPayments() {
   const [payments, setPayments] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [methodFilter, setMethodFilter] = useState("ALL");
   const [viewMode, setViewMode] = useState("grid");
-
-  const loadPayments = () => {
-    setLoading(true);
-    fetchAllPayments()
-      .then((res) => setPayments(res.data))
-      .catch(() => toast.error("Failed to load payments"))
-      .finally(() => setLoading(false));
-  };
+  const [busyOrder, setBusyOrder] = useState(null);
+  const [copiedId, setCopiedId] = useState(null);
 
   useEffect(() => {
-    loadPayments();
+    let active = true;
+    fetchAllPayments()
+      .then((res) => {
+        if (active) setPayments(Array.isArray(res.data) ? res.data : []);
+      })
+      .catch(() => {
+        if (active) toast.error("Failed to load payments");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
-  /* ---- filter ---- */
+  const refreshPayments = async () => {
+    try {
+      setRefreshing(true);
+      const res = await fetchAllPayments();
+      setPayments(Array.isArray(res.data) ? res.data : []);
+    } catch {
+      toast.error("Failed to refresh payments");
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
+  const stats = useMemo(() => {
+    const paidList = payments.filter((p) => p.paymentStatus === "PAID");
+    const collected = paidList.reduce((s, p) => s + Number(p.amount || 0), 0);
+    return {
+      total: payments.length,
+      paid: paidList.length,
+      pending: payments.filter((p) => p.paymentStatus === "PENDING").length,
+      refunded: payments.filter((p) => p.paymentStatus === "REFUNDED").length,
+      collected,
+    };
+  }, [payments]);
+
   const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
     return payments.filter((p) => {
       const matchSearch =
-        p.orderNumber.toLowerCase().includes(search.toLowerCase()) ||
-        (p.transactionId || "").toLowerCase().includes(search.toLowerCase());
+        !q ||
+        (p.orderNumber || "").toLowerCase().includes(q) ||
+        (p.transactionId || "").toLowerCase().includes(q);
       const matchStatus =
         statusFilter === "ALL" || p.paymentStatus === statusFilter;
       const matchMethod =
@@ -82,261 +111,292 @@ export default function AdminPayments() {
     });
   }, [payments, search, statusFilter, methodFilter]);
 
-  /* ---- stats ---- */
-  const stats = {
-    total: payments.length,
-    paid: payments.filter((p) => p.paymentStatus === "PAID").length,
-    pending: payments.filter((p) => p.paymentStatus === "PENDING").length,
-    refunded: payments.filter((p) => p.paymentStatus === "REFUNDED").length,
+  const changeStatus = async (orderNumber, status) => {
+    try {
+      setBusyOrder(orderNumber);
+      await updatePaymentStatus(orderNumber, status);
+      toast.success(`Payment #${orderNumber} marked as ${status}`);
+      await refreshPayments();
+    } catch (e) {
+      toast.error(e?.response?.data?.message || "Action not allowed");
+    } finally {
+      setBusyOrder(null);
+    }
   };
 
-  const changeStatus = (orderNumber, status) => {
-    updatePaymentStatus(orderNumber, status)
-      .then(() => {
-        toast.success("Payment status updated");
-        loadPayments();
-      })
-      .catch((e) =>
-        toast.error(e?.response?.data?.message || "Action not allowed"),
-      );
+  const copyText = async (val, key) => {
+    try {
+      await navigator.clipboard.writeText(val);
+      setCopiedId(key);
+      toast.success("Copied to clipboard");
+      setTimeout(() => setCopiedId((prev) => (prev === key ? null : prev)), 1600);
+    } catch {
+      toast.error("Could not copy");
+    }
   };
 
-  /* ============================================================ */
+  const hasFilters =
+    search.trim().length > 0 || statusFilter !== "ALL" || methodFilter !== "ALL";
 
   return (
-    <div className="apay__wrapper">
-      <div className="apay__container">
-        {/* ── Header ── */}
-        <div className="apay__header">
-          <div className="apay__header-left">
-            <div className="apay__header-icon">
-              <FontAwesomeIcon icon={faCreditCard} />
-            </div>
-            <div>
-              <h1 className="apay__title">Payment Management</h1>
-              <p className="apay__subtitle">
-                Track and manage all payment transactions
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* ── Stats ── */}
-        <div className="apay__stats">
-          <div className="apay__stat apay__stat--total">
-            <div className="apay__stat-icon">
-              <FontAwesomeIcon icon={faCreditCard} />
-            </div>
-            <div className="apay__stat-info">
-              <span className="apay__stat-label">Total</span>
-              <strong className="apay__stat-value">{stats.total}</strong>
-            </div>
-          </div>
-          <div className="apay__stat apay__stat--paid">
-            <div className="apay__stat-icon">
-              <FontAwesomeIcon icon={faCheckCircle} />
-            </div>
-            <div className="apay__stat-info">
-              <span className="apay__stat-label">Paid</span>
-              <strong className="apay__stat-value">{stats.paid}</strong>
-            </div>
-          </div>
-          <div className="apay__stat apay__stat--pending">
-            <div className="apay__stat-icon">
-              <FontAwesomeIcon icon={faClock} />
-            </div>
-            <div className="apay__stat-info">
-              <span className="apay__stat-label">Pending</span>
-              <strong className="apay__stat-value">{stats.pending}</strong>
-            </div>
-          </div>
-          <div className="apay__stat apay__stat--refunded">
-            <div className="apay__stat-icon">
-              <FontAwesomeIcon icon={faTimesCircle} />
-            </div>
-            <div className="apay__stat-info">
-              <span className="apay__stat-label">Refunded</span>
-              <strong className="apay__stat-value">{stats.refunded}</strong>
-            </div>
-          </div>
-        </div>
-
-        {/* ── Controls ── */}
-        <div className="apay__controls">
-          {/* search */}
-          <div className="apay__search">
-            <span className="apay__search-ico">
-              <FontAwesomeIcon icon={faSearch} />
+    <div className="radx-page">
+      <div className="radx-container">
+        {/* HERO */}
+        <section className="radx-hero">
+          <div className="radx-hero-left">
+            <span className="radx-eyebrow">
+              <Sparkles size={11} /> Treasury &amp; Ledger
             </span>
+            <h1 className="radx-title">
+              Payment <em>Management</em>
+            </h1>
+            <p className="radx-sub">
+              Monitor UPI, Card, COD, and Net Banking transactions, verify
+              settlements, and reconcile refunds cleanly.
+            </p>
+          </div>
+
+          <div className="radx-hero-actions">
+            <button
+              type="button"
+              className="radx-btn-ghost"
+              onClick={refreshPayments}
+              disabled={refreshing || loading}
+            >
+              <RefreshCw size={15} className={refreshing ? "radx-spin" : ""} />
+              <span>{refreshing ? "Refreshing…" : "Refresh"}</span>
+            </button>
+          </div>
+        </section>
+
+        {/* STATS */}
+        <section className="radx-stats">
+          <button
+            type="button"
+            className={`radx-stat ${statusFilter === "ALL" ? "is-selected" : ""}`}
+            onClick={() => setStatusFilter("ALL")}
+          >
+            <span className="radx-stat-icon tone-maroon">
+              <CreditCard size={19} />
+            </span>
+            <span className="radx-stat-body">
+              <span className="radx-stat-label">Transactions</span>
+              <strong className="radx-stat-value">{stats.total}</strong>
+              <span className="radx-stat-hint">All payment records</span>
+            </span>
+          </button>
+
+          <button
+            type="button"
+            className={`radx-stat ${statusFilter === "PAID" ? "is-selected" : ""}`}
+            onClick={() => setStatusFilter("PAID")}
+          >
+            <span className="radx-stat-icon tone-green">
+              <IndianRupee size={19} />
+            </span>
+            <span className="radx-stat-body">
+              <span className="radx-stat-label">Collected ({stats.paid})</span>
+              <strong className="radx-stat-value">
+                ₹{stats.collected.toLocaleString("en-IN")}
+              </strong>
+              <span className="radx-stat-hint">Verified paid orders</span>
+            </span>
+          </button>
+
+          <button
+            type="button"
+            className={`radx-stat ${statusFilter === "PENDING" ? "is-selected" : ""}`}
+            onClick={() => setStatusFilter("PENDING")}
+          >
+            <span className="radx-stat-icon tone-amber">
+              <Clock size={19} />
+            </span>
+            <span className="radx-stat-body">
+              <span className="radx-stat-label">Pending</span>
+              <strong className="radx-stat-value">{stats.pending}</strong>
+              <span className="radx-stat-hint">Awaiting settlement</span>
+            </span>
+          </button>
+
+          <button
+            type="button"
+            className={`radx-stat ${statusFilter === "REFUNDED" ? "is-selected" : ""}`}
+            onClick={() => setStatusFilter("REFUNDED")}
+          >
+            <span className="radx-stat-icon tone-rose">
+              <XCircle size={19} />
+            </span>
+            <span className="radx-stat-body">
+              <span className="radx-stat-label">Refunded</span>
+              <strong className="radx-stat-value">{stats.refunded}</strong>
+              <span className="radx-stat-hint">Returned to customers</span>
+            </span>
+          </button>
+        </section>
+
+        {/* TOOLBAR */}
+        <section className="radx-toolbar">
+          <div className="radx-search">
+            <Search size={16} className="radx-search-icon" />
             <input
               type="text"
-              className="apay__search-input"
-              placeholder="Search by order number or transaction ID…"
+              placeholder="Search order number or transaction ID…"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
             {search && (
               <button
-                className="apay__search-clear"
-                onClick={() => setSearch("")}>
-                <FontAwesomeIcon icon={faTimes} />
+                type="button"
+                className="radx-search-clear"
+                onClick={() => setSearch("")}
+              >
+                <X size={13} />
               </button>
             )}
           </div>
 
-          <div className="apay__ctrl-divider" />
+          <div className="radx-toolbar-right">
+            <div className="radx-pills">
+              {[
+                { key: "ALL", label: "All", count: stats.total },
+                { key: "PAID", label: "Paid", count: stats.paid },
+                { key: "PENDING", label: "Pending", count: stats.pending },
+                { key: "REFUNDED", label: "Refunded", count: stats.refunded },
+              ].map((t) => (
+                <button
+                  key={t.key}
+                  type="button"
+                  className={`radx-pill ${statusFilter === t.key ? "is-active" : ""}`}
+                  onClick={() => setStatusFilter(t.key)}
+                >
+                  <span>{t.label}</span>
+                  <span className="radx-pill-count">{t.count}</span>
+                </button>
+              ))}
+            </div>
 
-          {/* status filter tabs */}
-          <div className="apay__filter-tabs">
-            <button
-              className={`apay__filter-tab t--all ${statusFilter === "ALL" ? "t--active" : ""}`}
-              onClick={() => setStatusFilter("ALL")}>
-              <FontAwesomeIcon icon={faFilter} />
-              <span>All</span>
-            </button>
-            <button
-              className={`apay__filter-tab t--paid ${statusFilter === "PAID" ? "t--active" : ""}`}
-              onClick={() => setStatusFilter("PAID")}>
-              <FontAwesomeIcon icon={faCheckCircle} />
-              <span>Paid</span>
-            </button>
-            <button
-              className={`apay__filter-tab t--pending ${statusFilter === "PENDING" ? "t--active" : ""}`}
-              onClick={() => setStatusFilter("PENDING")}>
-              <FontAwesomeIcon icon={faClock} />
-              <span>Pending</span>
-            </button>
-            <button
-              className={`apay__filter-tab t--refunded ${statusFilter === "REFUNDED" ? "t--active" : ""}`}
-              onClick={() => setStatusFilter("REFUNDED")}>
-              <FontAwesomeIcon icon={faTimesCircle} />
-              <span>Refunded</span>
-            </button>
-          </div>
-
-          <div className="apay__ctrl-divider" />
-
-          {/* method filter */}
-          <div className="apay__method-wrap">
-            <span className="apay__method-ico">
-              <FontAwesomeIcon icon={faMobileAlt} />
-            </span>
-            <select
-              className="apay__method-sel"
+            <AdminSelect
+              icon={CreditCard}
               value={methodFilter}
-              onChange={(e) => setMethodFilter(e.target.value)}>
-              <option value="ALL">All Methods</option>
-              <option value="UPI">UPI</option>
-              <option value="CARD">Card</option>
-              <option value="COD">COD</option>
-              <option value="NET_BANKING">Net Banking</option>
-            </select>
+              options={METHOD_OPTIONS}
+              onChange={setMethodFilter}
+              ariaLabel="Filter payment method"
+              minWidth={168}
+              align="right"
+            />
+
+            <div className="radx-view-toggle">
+              <button
+                type="button"
+                className={`radx-view-btn ${viewMode === "grid" ? "is-active" : ""}`}
+                onClick={() => setViewMode("grid")}
+                title="Grid view"
+              >
+                <LayoutGrid size={16} />
+              </button>
+              <button
+                type="button"
+                className={`radx-view-btn ${viewMode === "list" ? "is-active" : ""}`}
+                onClick={() => setViewMode("list")}
+                title="Table view"
+              >
+                <List size={16} />
+              </button>
+            </div>
           </div>
+        </section>
 
-          <div className="apay__ctrl-divider" />
-
-          {/* view toggle */}
-          <div className="apay__view-toggle">
-            <button
-              className={`apay__view-btn ${viewMode === "grid" ? "apay__view-btn--on" : ""}`}
-              onClick={() => setViewMode("grid")}
-              title="Grid view">
-              <FontAwesomeIcon icon={faThLarge} />
-            </button>
-            <button
-              className={`apay__view-btn ${viewMode === "list" ? "apay__view-btn--on" : ""}`}
-              onClick={() => setViewMode("list")}
-              title="List view">
-              <FontAwesomeIcon icon={faList} />
-            </button>
-          </div>
-        </div>
-
-        {/* ── Results bar ── */}
         {!loading && (
-          <div className="apay__results-bar">
-            <span className="apay__results-count">
-              Showing <strong>{filtered.length}</strong> of {payments.length}{" "}
-              payments
+          <div className="radx-meta-bar">
+            <span>
+              Showing <strong>{filtered.length}</strong> of{" "}
+              <strong>{stats.total}</strong> payments
             </span>
+            {hasFilters && (
+              <button
+                type="button"
+                className="radx-reset-link"
+                onClick={() => {
+                  setSearch("");
+                  setStatusFilter("ALL");
+                  setMethodFilter("ALL");
+                }}
+              >
+                <RotateCcw size={12} /> Reset filters
+              </button>
+            )}
           </div>
         )}
 
-        {/* ── Content ── */}
+        {/* CONTENT */}
         {loading ? (
-          <div className="apay__loading">
-            <div className="apay__spinner" />
-            <p>Loading payments…</p>
+          <div className="radx-grid">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <div key={i} className="radx-skel-card" />
+            ))}
           </div>
         ) : filtered.length === 0 ? (
-          <div className="apay__empty">
-            <div className="apay__empty-icon">
-              <FontAwesomeIcon icon={faCreditCard} />
-            </div>
-            <h3>No Payments Found</h3>
+          <div className="radx-empty">
+            <span className="radx-empty-icon">
+              <CreditCard size={26} />
+            </span>
+            <h3>No payments found</h3>
             <p>
-              {search || statusFilter !== "ALL" || methodFilter !== "ALL"
-                ? "Try adjusting your filters or search."
-                : "All payment records will appear here."}
+              {hasFilters
+                ? "Try clearing your search or status filter."
+                : "Customer payment records will appear here."}
             </p>
           </div>
         ) : viewMode === "grid" ? (
-          <div className="apay__grid">
+          <div className="radx-grid">
             {filtered.map((p) => (
               <PaymentCard
                 key={p.orderNumber}
                 payment={p}
+                busy={busyOrder === p.orderNumber}
+                copied={copiedId === p.orderNumber}
+                onCopy={() => copyText(p.orderNumber, p.orderNumber)}
                 onStatusChange={changeStatus}
               />
             ))}
           </div>
         ) : (
-          /* List — scrollable table on desktop, stacked cards on mobile */
-          <div className="apay__list-panel">
-            {/* Desktop table */}
-            <div className="apay__table-scroll">
-              <table className="apay__table">
+          <div className="radx-table-wrap">
+            <div className="radx-table-scroll">
+              <table className="radx-table">
                 <thead>
                   <tr>
-                    <th>
-                      <FontAwesomeIcon icon={faHashtag} /> Order No.
-                    </th>
-                    <th>
-                      <FontAwesomeIcon icon={faIndianRupeeSign} /> Amount
-                    </th>
-                    <th>
-                      <FontAwesomeIcon icon={faMobileAlt} /> Method
-                    </th>
-                    <th>
-                      <FontAwesomeIcon icon={faFilter} /> Status
-                    </th>
-                    <th>
-                      <FontAwesomeIcon icon={faReceipt} /> Transaction ID
-                    </th>
-                    <th>
-                      <FontAwesomeIcon icon={faCalendar} /> Date
-                    </th>
+                    <th>Order No.</th>
+                    <th>Amount</th>
+                    <th>Method</th>
+                    <th>Status</th>
+                    <th>Transaction ID</th>
+                    <th>Date</th>
                     <th>Update</th>
                   </tr>
                 </thead>
                 <tbody>
                   {filtered.map((p) => (
-                    <TableRow
+                    <PaymentRow
                       key={p.orderNumber}
                       payment={p}
+                      busy={busyOrder === p.orderNumber}
+                      copied={copiedId === p.orderNumber}
+                      onCopy={() => copyText(p.orderNumber, p.orderNumber)}
                       onStatusChange={changeStatus}
                     />
                   ))}
                 </tbody>
               </table>
             </div>
-
-            {/* Mobile: stacked cards */}
-            <div className="apay__mobile-cards">
+            <div className="radx-mobile-cards">
               {filtered.map((p) => (
                 <PaymentCard
                   key={p.orderNumber}
                   payment={p}
+                  busy={busyOrder === p.orderNumber}
+                  copied={copiedId === p.orderNumber}
+                  onCopy={() => copyText(p.orderNumber, p.orderNumber)}
                   onStatusChange={changeStatus}
                 />
               ))}
@@ -348,164 +408,122 @@ export default function AdminPayments() {
   );
 }
 
-/* ============================================================
-   PAYMENT CARD (grid)
-   ============================================================ */
-function PaymentCard({ payment: p, onStatusChange }) {
-  const cfg = STATUS_CFG[p.paymentStatus] || STATUS_CFG.PENDING;
-  const mCls = methodClass(p.paymentMethod);
+function PaymentCard({ payment: p, busy, copied, onCopy, onStatusChange }) {
+  const [openMenu, setOpenMenu] = useState(false);
+  const cfg = STATUS_BADGE[p.paymentStatus] || STATUS_BADGE.PENDING;
+  const BadgeIcon = cfg.icon;
   const isLocked = p.paymentStatus === "REFUNDED";
 
   return (
-    <div className={`apay__card s-${cfg.cls}`}>
-      {/* head: order number + status badge */}
-      <div className="apay__card-head">
-        <div className="apay__card-order">
-          <FontAwesomeIcon icon={faHashtag} />
-          {p.orderNumber}
-        </div>
-        <span className={`apay__status-badge ${cfg.cls}`}>
-          <FontAwesomeIcon icon={cfg.icon} />
+    <article className={`radx-card ${openMenu ? "is-dropdown-open" : ""}`}>
+      <div className="radx-card-head">
+        <button type="button" className="radx-mono-btn" onClick={onCopy}>
+          <Hash size={12} />
+          <span>{p.orderNumber}</span>
+          {copied ? <Check size={12} /> : <Copy size={11} />}
+        </button>
+        <span className={`radx-badge tone-${cfg.tone}`}>
+          <BadgeIcon size={12} />
           {cfg.label}
         </span>
       </div>
 
-      {/* amount banner */}
-      <div className="apay__amount-banner">
-        <div className="apay__amount-icon">
-          <FontAwesomeIcon icon={faIndianRupeeSign} />
+      <div className="radx-card-body">
+        <div className="radx-amount-box">
+          <small>Amount</small>
+          <strong>₹{Number(p.amount || 0).toLocaleString("en-IN")}</strong>
         </div>
-        <div className="apay__amount-text">
-          <span className="apay__amount-lbl">Amount</span>
-          <span className="apay__amount-val">
-            ₹{Number(p.amount).toLocaleString("en-IN")}
-          </span>
+
+        <div className="radx-kv">
+          <span>Method</span>
+          <span className="radx-badge tone-gold">{p.paymentMethod || "—"}</span>
+        </div>
+        <div className="radx-kv">
+          <span>Transaction ID</span>
+          <strong>{p.transactionId || "—"}</strong>
+        </div>
+        <div className="radx-kv">
+          <span>Recorded</span>
+          <strong>
+            {p.createdAt
+              ? new Date(p.createdAt).toLocaleString("en-IN", {
+                  day: "2-digit",
+                  month: "short",
+                  year: "numeric",
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })
+              : "—"}
+          </strong>
         </div>
       </div>
 
-      {/* body: method, txn id, date */}
-      <div className="apay__card-body">
-        {/* payment method */}
-        <div className="apay__detail-row">
-          <FontAwesomeIcon icon={faMobileAlt} />
-          <div className="apay__detail-row-text">
-            <span className="apay__detail-lbl">Method</span>
-            <span className={`apay__method-pill ${mCls}`}>
-              {p.paymentMethod || "—"}
-            </span>
-          </div>
-        </div>
-
-        {/* transaction ID */}
-        <div className="apay__detail-row">
-          <FontAwesomeIcon icon={faReceipt} />
-          <div className="apay__detail-row-text">
-            <span className="apay__detail-lbl">Transaction ID</span>
-            <span className="apay__txn-id">{p.transactionId || "—"}</span>
-          </div>
-        </div>
-
-        {/* date */}
-        <div className="apay__detail-row">
-          <FontAwesomeIcon icon={faCalendar} />
-          <div className="apay__detail-row-text">
-            <span className="apay__detail-lbl">Date & Time</span>
-            <span className="apay__detail-val">
-              {new Date(p.createdAt).toLocaleString("en-IN", {
-                day: "2-digit",
-                month: "short",
-                year: "numeric",
-                hour: "2-digit",
-                minute: "2-digit",
-              })}
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* footer: status update select */}
-      <div className="apay__card-foot">
-        <select
-          className="apay__status-sel"
-          disabled={isLocked}
+      <div className="radx-card-foot">
+        <AdminSelect
           value={p.paymentStatus}
-          onChange={(e) => onStatusChange(p.orderNumber, e.target.value)}>
-          <option value="PAID">Paid</option>
-          <option value="PENDING">Pending</option>
-          <option value="REFUNDED">Refunded</option>
-        </select>
+          options={PAY_STATUS_OPTIONS}
+          disabled={isLocked}
+          loading={busy}
+          fullWidth
+          ariaLabel={`Update payment status for ${p.orderNumber}`}
+          onOpenChange={setOpenMenu}
+          onChange={(next) => onStatusChange(p.orderNumber, next)}
+        />
       </div>
-    </div>
+    </article>
   );
 }
 
-/* ============================================================
-   TABLE ROW (list view)
-   ============================================================ */
-function TableRow({ payment: p, onStatusChange }) {
-  const cfg = STATUS_CFG[p.paymentStatus] || STATUS_CFG.PENDING;
-  const mCls = methodClass(p.paymentMethod);
+function PaymentRow({ payment: p, busy, copied, onCopy, onStatusChange }) {
+  const [openMenu, setOpenMenu] = useState(false);
+  const cfg = STATUS_BADGE[p.paymentStatus] || STATUS_BADGE.PENDING;
+  const BadgeIcon = cfg.icon;
   const isLocked = p.paymentStatus === "REFUNDED";
 
   return (
-    <tr className={`apay__tr apay__tr--${cfg.cls}`}>
-      {/* order no */}
+    <tr className={openMenu ? "is-dropdown-open" : ""}>
       <td>
-        <div className="apay__td-order">
-          <span className="apay__td-hash">#</span>
-          {p.orderNumber}
-        </div>
+        <button type="button" className="radx-mono-btn" onClick={onCopy}>
+          <Hash size={12} />
+          <span>{p.orderNumber}</span>
+          {copied ? <Check size={12} /> : <Copy size={11} />}
+        </button>
       </td>
-
-      {/* amount */}
       <td>
-        <span className="apay__td-amount">
-          ₹{Number(p.amount).toLocaleString("en-IN")}
-        </span>
+        <strong>₹{Number(p.amount || 0).toLocaleString("en-IN")}</strong>
       </td>
-
-      {/* method */}
       <td>
-        <span className={`apay__method-pill ${mCls}`}>
-          {p.paymentMethod || "—"}
-        </span>
+        <span className="radx-badge tone-gold">{p.paymentMethod || "—"}</span>
       </td>
-
-      {/* status */}
       <td>
-        <span className={`apay__status-badge ${cfg.cls}`}>
-          <FontAwesomeIcon icon={cfg.icon} />
+        <span className={`radx-badge tone-${cfg.tone}`}>
+          <BadgeIcon size={12} />
           {cfg.label}
         </span>
       </td>
-
-      {/* transaction id */}
+      <td>{p.transactionId || "—"}</td>
       <td>
-        <span className="apay__td-txn">{p.transactionId || "—"}</span>
+        {p.createdAt
+          ? new Date(p.createdAt).toLocaleDateString("en-IN", {
+              day: "2-digit",
+              month: "short",
+              year: "numeric",
+            })
+          : "—"}
       </td>
-
-      {/* date */}
       <td>
-        <span className="apay__td-date">
-          {new Date(p.createdAt).toLocaleDateString("en-IN", {
-            day: "2-digit",
-            month: "short",
-            year: "numeric",
-          })}
-        </span>
-      </td>
-
-      {/* update select */}
-      <td>
-        <select
-          className="apay__td-sel"
-          disabled={isLocked}
+        <AdminSelect
           value={p.paymentStatus}
-          onChange={(e) => onStatusChange(p.orderNumber, e.target.value)}>
-          <option value="PAID">Paid</option>
-          <option value="PENDING">Pending</option>
-          <option value="REFUNDED">Refunded</option>
-        </select>
+          options={PAY_STATUS_OPTIONS}
+          disabled={isLocked}
+          loading={busy}
+          compact
+          minWidth={132}
+          align="right"
+          ariaLabel={`Update payment status for ${p.orderNumber}`}
+          onOpenChange={setOpenMenu}
+          onChange={(next) => onStatusChange(p.orderNumber, next)}
+        />
       </td>
     </tr>
   );
