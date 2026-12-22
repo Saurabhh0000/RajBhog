@@ -3,7 +3,6 @@ import toast from "react-hot-toast";
 import {
   AlertTriangle,
   Check,
-  Loader2,
   Mail,
   MapPin,
   Phone,
@@ -16,6 +15,7 @@ import {
   X,
 } from "lucide-react";
 import { getMyProfile, updateFullName } from "../api/user/profileApi";
+import PageLoader from "../components/PageLoader";
 import {
   getPhones,
   addPhone,
@@ -161,10 +161,7 @@ export default function UserSettings() {
   if (loading) {
     return (
       <div className="rup-page">
-        <div className="rup-loading">
-          <Loader2 size={28} className="rup-spin" />
-          <span>Loading your account…</span>
-        </div>
+        <PageLoader message="Loading your account…" />
       </div>
     );
   }

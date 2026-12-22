@@ -22,6 +22,7 @@ import {
   updateReviewStatus,
 } from "../api/admin/adminReviewApi";
 import AdminSelect from "../components/AdminSelect";
+import PageLoader from "../components/PageLoader";
 import "../styles/AdminConsole.css";
 
 const RATING_OPTIONS = [
@@ -318,11 +319,7 @@ export default function AdminReviews() {
 
         {/* CONTENT */}
         {loading ? (
-          <div className="radx-grid">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="radx-skel-card" />
-            ))}
-          </div>
+          <PageLoader message="Loading reviews…" />
         ) : filtered.length === 0 ? (
           <div className="radx-empty">
             <span className="radx-empty-icon">

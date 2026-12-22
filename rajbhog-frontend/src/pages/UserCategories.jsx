@@ -5,13 +5,13 @@ import {
   ArrowUpDown,
   LayoutGrid,
   List,
-  Loader2,
   Search,
   ShoppingBasket,
   Sparkles,
   X,
 } from "lucide-react";
 import { getCategories } from "../api/public/categoryApi";
+import PageLoader from "../components/PageLoader";
 import "../styles/UserPortal.css";
 
 export default function UserCategories() {
@@ -126,10 +126,7 @@ export default function UserCategories() {
       </section>
 
       {loading ? (
-        <div className="rup-loading">
-          <Loader2 size={28} className="rup-spin" />
-          <span>Loading categories…</span>
-        </div>
+        <PageLoader message="Loading categories…" />
       ) : filtered.length === 0 ? (
         <div className="rup-empty">
           <span className="rup-empty-ico">

@@ -1,8 +1,8 @@
-import { useState, useRef, useEffect } from "react";
+// src/pages/ReturnModal.jsx
+import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import toast from "react-hot-toast";
-import { X, RotateCcw, AlertCircle, ChevronDown, Check } from "lucide-react";
-import "../styles/ReturnModal.css";
+import { AlertCircle, Check, RotateCcw, X } from "lucide-react";
+import "../styles/UserPortal.css";
 
 const RETURN_REASONS = [
   "Item damaged or defective",
@@ -17,218 +17,154 @@ export default function ReturnModal({ orderNumber, onClose, onSubmit }) {
   const [selectedReason, setSelectedReason] = useState("");
   const [customReason, setCustomReason] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [dropdownOpen, setDropdownOpen] = useState(false);
-  const btnRef = useRef(null);
-  const listRef = useRef(null);
-  const [listStyle, setListStyle] = useState({});
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    if (!dropdownOpen || !btnRef.current) return;
-
-    const rect = btnRef.current.getBoundingClientRect();
-    const vpHeight = window.innerHeight;
-
-    // ✅ temporarily render below first
-    const tempHeight = 260; // safe max height
-
-    const spaceBelow = vpHeight - rect.bottom;
-    const openUp = spaceBelow < tempHeight;
-
-    setListStyle({
-      position: "fixed",
-      top: openUp ? rect.top - tempHeight - 6 : rect.bottom + 6,
-      left: rect.left,
-      width: rect.width,
-      zIndex: 99999,
-    });
-  }, [dropdownOpen]);
-
-  useEffect(() => {
-    if (!dropdownOpen) return;
-
-    const handler = (e) => {
-      if (
-        btnRef.current &&
-        !btnRef.current.contains(e.target) &&
-        listRef.current &&
-        !listRef.current.contains(e.target)
-      ) {
-        setDropdownOpen(false);
-      }
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e) => {
+      if (e.key === "Escape") onClose();
     };
-
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, [dropdownOpen]);
-
-  const dropdownRef = useRef(null);
-
-  /* Close on outside click */
-  useEffect(() => {
-    if (!dropdownOpen) return;
-    const handler = (e) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
-        setDropdownOpen(false);
-      }
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKey);
     };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, [dropdownOpen]);
+  }, [onClose]);
 
   const isOther = selectedReason === "Other";
   const finalReason = isOther ? customReason.trim() : selectedReason;
   const canSubmit = finalReason.length > 0 && !submitting;
 
-  const handleSelect = (reason) => {
-    setSelectedReason(reason);
-    setCustomReason("");
-    setDropdownOpen(false);
-  };
-
   const handleSubmit = async () => {
     if (!selectedReason) {
-      toast.error("Please select a return reason before submitting.");
+      setError("Please select a return reason before submitting.");
       return;
     }
     if (isOther && !customReason.trim()) {
-      toast.error("Please describe your reason in the text box below.");
+      setError("Please describe your reason in the box below.");
       return;
     }
+    setError("");
     try {
       setSubmitting(true);
       await onSubmit(finalReason);
-      toast.success(
-        `Return request for Order #${orderNumber} submitted! We'll process it within 3–5 business days.`,
-      );
-      onClose();
     } catch {
-      toast.error("Failed to submit. Please try again or contact support.");
+      /* Parent handler displays error toast */
     } finally {
       setSubmitting(false);
     }
   };
 
   return createPortal(
-    <div className="rtm__overlay" onClick={onClose}>
-      <div className="rtm__modal" onClick={(e) => e.stopPropagation()}>
-        {/* HEADER */}
-        <div className="rtm__header">
-          <div className="rtm__header-left">
-            <div className="rtm__header-icon">
+    <div
+      className="rmd-backdrop"
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Request return for order ${orderNumber}`}
+    >
+      <div className="rmd-modal" onClick={(e) => e.stopPropagation()}>
+        <div className="rmd-head">
+          <div className="rmd-head-left">
+            <span className="rmd-head-ico">
               <RotateCcw size={18} />
-            </div>
+            </span>
             <div>
-              <h3 className="rtm__title">Request a Return</h3>
-              <p className="rtm__order-tag">Order #{orderNumber}</p>
+              <h3>Request a Return</h3>
+              <p>Order #{orderNumber}</p>
             </div>
           </div>
           <button
-            className="rtm__close-btn"
+            type="button"
+            className="rmd-close"
             onClick={onClose}
-            aria-label="Close">
+            aria-label="Close"
+          >
             <X size={16} />
           </button>
         </div>
 
-        {/* BODY — scrollable */}
-        <div className="rtm__body">
-          {/* Notice */}
-          <div className="rtm__notice">
-            <AlertCircle size={15} className="rtm__notice-icon" />
-            <p>
+        <div className="rmd-body">
+          <div className="rmd-notice">
+            <AlertCircle size={16} style={{ flexShrink: 0, marginTop: 1 }} />
+            <span>
               Our team will review your return request within{" "}
               <strong>24–48 hours</strong> of submission.
-            </p>
+            </span>
           </div>
 
-          {/* Reason field */}
-          <div className="rtm__field">
-            <label className="rtm__label">
-              Return Reason <span className="rtm__req">*</span>
-            </label>
-
-            <div className="rtm__dropdown-wrap">
-              <button
-                ref={btnRef}
-                type="button"
-                className={`rtm__dropdown-btn
-        ${dropdownOpen ? "rtm__dropdown-btn--open" : ""}
-        ${selectedReason ? "rtm__dropdown-btn--selected" : ""}`}
-                onClick={() => setDropdownOpen((o) => !o)}>
-                <span>{selectedReason || "Select a reason…"}</span>
-                <ChevronDown
-                  size={16}
-                  className={`rtm__dropdown-chevron ${
-                    dropdownOpen ? "rtm__dropdown-chevron--up" : ""
-                  }`}
-                />
-              </button>
-
-              {dropdownOpen &&
-                createPortal(
-                  <ul
-                    ref={listRef}
-                    className="rtm__dropdown-list"
-                    style={listStyle}>
-                    {RETURN_REASONS.map((reason) => (
-                      <li
-                        key={reason}
-                        className={`rtm__dropdown-item ${
-                          selectedReason === reason
-                            ? "rtm__dropdown-item--active"
-                            : ""
-                        }`}
-                        onMouseDown={(e) => {
-                          e.preventDefault();
-                          setSelectedReason(reason);
-                          setDropdownOpen(false);
-                        }}>
-                        {reason}
-                      </li>
-                    ))}
-                  </ul>,
-                  document.body,
-                )}
+          <div>
+            <p className="rmd-label">
+              <span>Select a Return Reason</span>
+              <span style={{ color: "#be123c" }}>Required</span>
+            </p>
+            <div className="rmd-reason-list" role="radiogroup">
+              {RETURN_REASONS.map((reason) => {
+                const selected = selectedReason === reason;
+                return (
+                  <button
+                    key={reason}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    className={`rmd-reason-btn ${selected ? "is-selected" : ""}`}
+                    onClick={() => {
+                      setSelectedReason(reason);
+                      if (reason !== "Other") setCustomReason("");
+                      setError("");
+                    }}
+                  >
+                    <span>{reason}</span>
+                    {selected && <Check size={16} />}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
-          {/* Custom textarea — only for "Other" */}
           {isOther && (
-            <div className="rtm__field">
-              <label className="rtm__label">
-                Describe your reason <span className="rtm__req">*</span>
+            <div>
+              <label className="rmd-label" htmlFor="rmd-return-custom">
+                <span>Describe Your Reason</span>
+                <span style={{ color: "#be123c" }}>Required</span>
               </label>
               <textarea
-                className="rtm__textarea"
-                placeholder="Tell us more about your return reason…"
+                id="rmd-return-custom"
+                className="rmd-textarea"
+                placeholder="Tell us more about the issue with your order…"
                 value={customReason}
-                onChange={(e) => setCustomReason(e.target.value)}
+                onChange={(e) => {
+                  setCustomReason(e.target.value);
+                  setError("");
+                }}
                 maxLength={400}
                 rows={4}
               />
-              <div className="rtm__char-count">{customReason.length} / 400</div>
+              <div className="rmd-char">{customReason.length} / 400</div>
+            </div>
+          )}
+
+          {error && (
+            <div className="rmd-error" role="alert">
+              <AlertCircle size={15} />
+              <span>{error}</span>
             </div>
           )}
         </div>
 
-        {/* FOOTER */}
-        <div className="rtm__footer">
-          <button className="rtm__btn-cancel" onClick={onClose}>
+        <div className="rmd-foot">
+          <button type="button" className="rmd-btn-cancel" onClick={onClose}>
             Cancel
           </button>
           <button
-            className="rtm__btn-submit"
+            type="button"
+            className="rmd-btn-submit"
             onClick={handleSubmit}
-            disabled={!canSubmit}>
-            {submitting ? (
-              <>
-                <span className="rtm__spinner" /> Submitting…
-              </>
-            ) : (
-              <>
-                <RotateCcw size={14} /> Submit Return
-              </>
-            )}
+            disabled={!canSubmit}
+          >
+            <RotateCcw size={14} />
+            {submitting ? "Submitting…" : "Submit Return"}
           </button>
         </div>
       </div>

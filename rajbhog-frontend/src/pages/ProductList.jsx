@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { getProductsByCategorySlug } from "../api/public/productApi";
 import Navbar from "../components/Navbar";
+import PageLoader from "../components/PageLoader";
 import "../styles/ProductList.css";
 
 /* ── Editorial hero & category imagery ── */
@@ -396,18 +397,7 @@ export default function ProductList() {
         <section className="rbpl-content">
           <div className="rbpl-container">
             {loading ? (
-              <div className="rbpl-grid" aria-label="Loading products">
-                {Array.from({ length: 8 }).map((_, i) => (
-                  <div key={i} className="rbpl-skeleton">
-                    <div className="rbpl-skel-img" />
-                    <div className="rbpl-skel-body">
-                      <div className="rbpl-skel-line rbpl-skel-line--lg" />
-                      <div className="rbpl-skel-line rbpl-skel-line--sm" />
-                      <div className="rbpl-skel-line rbpl-skel-line--xs" />
-                    </div>
-                  </div>
-                ))}
-              </div>
+              <PageLoader message="Loading products…" />
             ) : error ? (
               <div className="rbpl-empty">
                 <div className="rbpl-empty-icon rbpl-empty-icon--error">

@@ -224,7 +224,130 @@ select option:checked {
 @media (prefers-reduced-motion: reduce) {
   .rbt-toast.is-enter,
   .rbt-toast.is-exit,
-  .rbt-spinner {
+  .rbt-spinner,
+  .rpl-ring,
+  .rpl-dot {
     animation-duration: 0.01ms !important;
+  }
+}
+
+/* ============================================================
+   GLOBAL UNIFIED PAGE LOADER (Royal Maroon + Antique Gold)
+   Shared across public, customer, and admin pages.
+   ============================================================ */
+.rpl {
+  width: 100%;
+  min-height: 280px;
+  padding: 56px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  font-family: "Manrope", system-ui, -apple-system, sans-serif;
+}
+
+.rpl--compact {
+  min-height: 140px;
+  padding: 32px 16px;
+  gap: 12px;
+}
+
+.rpl--full {
+  position: fixed;
+  inset: 0;
+  z-index: 1400;
+  min-height: 100dvh;
+  background: rgba(252, 248, 242, 0.92);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.rpl-orb {
+  position: relative;
+  width: 52px;
+  height: 52px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.rpl--compact .rpl-orb {
+  width: 40px;
+  height: 40px;
+}
+
+.rpl-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2.5px solid transparent;
+}
+
+.rpl-ring--outer {
+  border-top-color: #6d1431;
+  border-right-color: rgba(109, 20, 49, 0.25);
+  border-bottom-color: rgba(109, 20, 49, 0.08);
+  border-left-color: rgba(109, 20, 49, 0.08);
+  animation: rplSpin 0.95s cubic-bezier(0.55, 0.15, 0.45, 0.85) infinite;
+}
+
+.rpl-ring--inner {
+  inset: 7px;
+  border-bottom-color: #d4961a;
+  border-left-color: rgba(244, 196, 48, 0.45);
+  border-top-color: rgba(244, 196, 48, 0.08);
+  border-right-color: rgba(244, 196, 48, 0.08);
+  animation: rplSpinRev 1.25s linear infinite;
+}
+
+.rpl-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #f4c430 0%, #8b1e3f 100%);
+  box-shadow: 0 0 12px rgba(212, 150, 26, 0.55);
+  animation: rplPulse 1.3s ease-in-out infinite;
+}
+
+.rpl--compact .rpl-dot {
+  width: 6px;
+  height: 6px;
+}
+
+.rpl-label {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #5c132b;
+  text-align: center;
+}
+
+.rpl--compact .rpl-label {
+  font-size: 0.82rem;
+}
+
+@keyframes rplSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes rplSpinRev {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+@keyframes rplPulse {
+  0%,
+  100% {
+    transform: scale(0.88);
+    opacity: 0.72;
+  }
+  50% {
+    transform: scale(1.18);
+    opacity: 1;
   }
 }

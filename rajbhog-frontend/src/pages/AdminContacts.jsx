@@ -23,6 +23,7 @@ import {
   updateContactStatus,
 } from "../api/admin/adminContactApi";
 import AdminSelect from "../components/AdminSelect";
+import PageLoader from "../components/PageLoader";
 import "../styles/AdminConsole.css";
 
 const CONTACT_STATUS_OPTIONS = [
@@ -268,11 +269,7 @@ export default function AdminContacts() {
 
         {/* CONTENT */}
         {loading ? (
-          <div className="radx-grid">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="radx-skel-card" />
-            ))}
-          </div>
+          <PageLoader message="Loading inquiries…" />
         ) : filtered.length === 0 ? (
           <div className="radx-empty">
             <span className="radx-empty-icon">

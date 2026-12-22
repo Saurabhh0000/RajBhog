@@ -17,6 +17,7 @@ import {
   fetchAdminSettings,
   updateAdminSettings,
 } from "../api/admin/adminSettingsApi";
+import PageLoader from "../components/PageLoader";
 import "../styles/AdminConsole.css";
 
 const DEFAULT_SETTINGS = {
@@ -229,7 +230,7 @@ export default function AdminSettings() {
 
           <section className="radx-settings-panel">
             {loading ? (
-              <div className="radx-skel-card" style={{ height: 280 }} />
+              <PageLoader message="Loading settings…" />
             ) : (
               <>
                 {activeTab === "store" && (

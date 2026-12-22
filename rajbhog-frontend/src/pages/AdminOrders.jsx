@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
+import PageLoader from "../components/PageLoader";
 import {
   ArrowUpDown,
   Box,
@@ -483,18 +484,7 @@ export default function AdminOrders() {
 
         {/* ══ CONTENT ══ */}
         {loading ? (
-          <div className="rao-grid">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="rao-skeleton-card">
-                <div className="rao-skel-head" />
-                <div className="rao-skel-body">
-                  <div className="rao-skel-line is-lg" />
-                  <div className="rao-skel-line is-sm" />
-                  <div className="rao-skel-line is-md" />
-                </div>
-              </div>
-            ))}
-          </div>
+          <PageLoader message="Loading orders…" />
         ) : filtered.length === 0 ? (
           <div className="rao-empty">
             <span className="rao-empty-icon">

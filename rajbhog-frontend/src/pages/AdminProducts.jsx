@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
+import PageLoader from "../components/PageLoader";
 import {
   AlertCircle,
   ArrowUpDown,
@@ -565,18 +566,7 @@ export default function AdminProducts() {
         {/* ══ CONTENT ══ */}
         <section className="rap-content">
           {loading ? (
-            <div className="rap-grid">
-              {Array.from({ length: 8 }).map((_, i) => (
-                <div key={i} className="rap-skeleton-card">
-                  <div className="rap-skel-img" />
-                  <div className="rap-skel-body">
-                    <div className="rap-skel-line is-lg" />
-                    <div className="rap-skel-line is-sm" />
-                    <div className="rap-skel-line is-md" />
-                  </div>
-                </div>
-              ))}
-            </div>
+            <PageLoader message="Loading products…" />
           ) : filtered.length === 0 ? (
             <div className="rap-empty">
               <span className="rap-empty-icon">

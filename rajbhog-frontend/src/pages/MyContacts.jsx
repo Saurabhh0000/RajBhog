@@ -7,7 +7,6 @@ import {
   CheckCircle2,
   Clock,
   Headphones,
-  Loader2,
   MessageSquare,
   Search,
   ShieldCheck,
@@ -16,6 +15,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { getMyContacts } from "../api/public/contactApi";
+import PageLoader from "../components/PageLoader";
 import "../styles/UserPortal.css";
 
 const FILTERS = [
@@ -89,10 +89,7 @@ export default function MyContacts() {
   if (loading) {
     return (
       <div className="rup-page">
-        <div className="rup-loading">
-          <Loader2 size={28} className="rup-spin" />
-          <span>Loading your support tickets…</span>
-        </div>
+        <PageLoader message="Loading your support tickets…" />
       </div>
     );
   }

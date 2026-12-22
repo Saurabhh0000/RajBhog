@@ -28,6 +28,7 @@ import {
 } from "../api/public/productApi";
 import { getVariantsByProduct } from "../api/public/variantApi";
 import { addToCart } from "../api/user/cartApi";
+import PageLoader from "../components/PageLoader";
 import { getReviewsByVariant } from "../api/user/reviewApi";
 import Navbar from "../components/Navbar";
 import "../styles/PublicProductDetail.css";
@@ -336,16 +337,7 @@ export default function PublicProductDetail() {
 
       <main className="pdp-page">
         {loading ? (
-          <div className="pdp-skel-hero" aria-label="Loading product">
-            <div className="pdp-skel-media" />
-            <div className="pdp-skel-panel">
-              <div className="pdp-skel-line pdp-skel-sm" />
-              <div className="pdp-skel-line pdp-skel-xl" />
-              <div className="pdp-skel-line pdp-skel-md" />
-              <div className="pdp-skel-line pdp-skel-lg" />
-              <div className="pdp-skel-line pdp-skel-btn" />
-            </div>
-          </div>
+          <PageLoader message="Loading product…" />
         ) : !product ? (
           <div className="pdp-not-found">
             <span className="pdp-nf-icon">

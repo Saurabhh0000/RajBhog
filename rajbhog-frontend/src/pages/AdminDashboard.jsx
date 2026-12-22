@@ -22,6 +22,7 @@ import {
   Users,
 } from "lucide-react";
 import { fetchAdminDashboard } from "../api/admin/adminDashboardApi";
+import PageLoader from "../components/PageLoader";
 import "../styles/AdminDashboard.css";
 
 const PRIMARY_CARDS = [
@@ -277,18 +278,7 @@ export default function AdminDashboard() {
 
         {/* ══ LOADING SKELETON ══ */}
         {loading ? (
-          <div className="rad-skel-wrap" aria-label="Loading dashboard">
-            <div className="rad-primary-grid">
-              {Array.from({ length: 4 }).map((_, i) => (
-                <div key={i} className="rad-skel-card" />
-              ))}
-            </div>
-            <div className="rad-secondary-grid">
-              {Array.from({ length: 5 }).map((_, i) => (
-                <div key={i} className="rad-skel-card rad-skel-card--sm" />
-              ))}
-            </div>
-          </div>
+          <PageLoader message="Loading dashboard…" />
         ) : error || !stats ? (
           <div className="rad-error-card" role="alert">
             <span className="rad-error-icon" aria-hidden="true">

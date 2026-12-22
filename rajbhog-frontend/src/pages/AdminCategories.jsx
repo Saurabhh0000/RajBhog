@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
+import PageLoader from "../components/PageLoader";
 import {
   AlertCircle,
   ArrowUpDown,
@@ -503,18 +504,7 @@ export default function AdminCategories() {
         {/* ══ CONTENT ══ */}
         <section className="rac-content">
           {loading ? (
-            <div className="rac-grid">
-              {Array.from({ length: 8 }).map((_, idx) => (
-                <div key={idx} className="rac-skeleton-card">
-                  <div className="rac-skel-img" />
-                  <div className="rac-skel-body">
-                    <div className="rac-skel-line is-lg" />
-                    <div className="rac-skel-line is-sm" />
-                    <div className="rac-skel-line is-md" />
-                  </div>
-                </div>
-              ))}
-            </div>
+            <PageLoader message="Loading categories…" />
           ) : filtered.length === 0 ? (
             <div className="rac-empty">
               <span className="rac-empty-icon">

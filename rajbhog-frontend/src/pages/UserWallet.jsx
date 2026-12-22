@@ -5,13 +5,13 @@ import {
   ArrowUpRight,
   LayoutGrid,
   List,
-  Loader2,
   Search,
   Sparkles,
   Wallet,
   X,
 } from "lucide-react";
 import { fetchWallet, fetchWalletTransactions } from "../api/user/walletApi";
+import PageLoader from "../components/PageLoader";
 import "../styles/UserPortal.css";
 
 function fmtDate(str) {
@@ -75,10 +75,7 @@ export default function UserWallet() {
   if (loading) {
     return (
       <div className="rup-page">
-        <div className="rup-loading">
-          <Loader2 size={28} className="rup-spin" />
-          <span>Loading your wallet…</span>
-        </div>
+        <PageLoader message="Loading your wallet…" />
       </div>
     );
   }

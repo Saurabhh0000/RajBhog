@@ -1,75 +1,81 @@
 // src/pages/OrderDetail.jsx
-import { useEffect, useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useCallback, useEffect, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
 import toast from "react-hot-toast";
 import {
-  getOrderByNumber,
-  cancelOrder,
-  getInvoice,
-  requestReturn,
-} from "../api/user/orderApi";
-import "../styles/OrderDetail.css";
-import ReturnModal from "../pages/ReturnModal";
-
-import {
-  ArrowLeft,
-  Package,
-  MapPin,
-  Clock,
-  CheckCircle,
-  XCircle,
-  Truck,
-  FileText,
-  ShoppingCart,
-  CreditCard,
-  IndianRupee,
-  ShieldCheck,
-  BadgeCheck,
-  Printer,
-  Download,
-  X,
-  Banknote,
-  Hash,
-  Receipt,
-  HelpCircle,
   AlertTriangle,
-  Wallet,
+  ArrowLeft,
+  BadgeCheck,
+  Banknote,
   Building,
-  CheckSquare,
-  CircleAlert,
-  ClipboardList,
-  Star,
-  PartyPopper,
+  CheckCircle,
   CheckCircle2,
+  CheckSquare,
+  ClipboardList,
+  Clock,
+  CreditCard,
+  Download,
+  FileText,
+  Hash,
+  HelpCircle,
+  IndianRupee,
+  MapPin,
+  Package,
+  Printer,
+  Receipt,
   RefreshCcw,
+  ShieldCheck,
+  ShoppingBag,
+  Truck,
+  Wallet,
+  X,
+  XCircle,
 } from "lucide-react";
 
-/* ── Status config ── */
+import {
+  cancelOrder,
+  getInvoice,
+  getOrderByNumber,
+  requestReturn,
+} from "../api/user/orderApi";
+import PageLoader from "../components/PageLoader";
+import ReturnModal from "./ReturnModal";
+import "../styles/UserPortal.css";
+
 const STATUS_CFG = {
-  PLACED: { label: "Order Placed", color: "placed", Icon: CheckSquare },
-  CONFIRMED: { label: "Confirmed", color: "confirmed", Icon: BadgeCheck },
-  PACKED: { label: "Packed", color: "packed", Icon: Package },
-  OUT_FOR_DELIVERY: { label: "Out for Delivery", color: "ofd", Icon: Truck },
-  DELIVERED: { label: "Delivered", color: "delivered", Icon: CheckCircle },
-
-  CANCELLED: { label: "Cancelled", color: "cancelled", Icon: XCircle },
-
-  // 🔥 ADD THESE
+  PLACED: { label: "Order Placed", tone: "amber", Icon: CheckSquare },
+  CONFIRMED: { label: "Confirmed", tone: "sky", Icon: BadgeCheck },
+  PACKED: { label: "Packed", tone: "gold", Icon: Package },
+  OUT_FOR_DELIVERY: { label: "Out for Delivery", tone: "sky", Icon: Truck },
+  DELIVERED: { label: "Delivered", tone: "green", Icon: CheckCircle },
+  CANCELLED: { label: "Cancelled", tone: "rose", Icon: XCircle },
   RETURN_REQUESTED: {
     label: "Return Requested",
-    color: "return-requested",
+    tone: "amber",
     Icon: RefreshCcw,
   },
   RETURN_APPROVED: {
     label: "Return Approved",
-    color: "return-approved",
+    tone: "green",
     Icon: CheckCircle2,
   },
   RETURN_REJECTED: {
     label: "Return Rejected",
-    color: "return-rejected",
+    tone: "rose",
     Icon: XCircle,
   },
+};
+
+const STEP_DESC = {
+  PLACED: "Your order has been successfully placed.",
+  CONFIRMED: "Our team has confirmed your order.",
+  PACKED: "Your order is packed and ready for dispatch.",
+  OUT_FOR_DELIVERY: "Your order is on its way to you.",
+  DELIVERED: "Your order has been delivered. Enjoy!",
+  CANCELLED: "This order was cancelled.",
+  RETURN_REQUESTED: "You have requested a return for this order.",
+  RETURN_APPROVED: "Your return has been approved and refund initiated.",
+  RETURN_REJECTED: "Your return request was rejected.",
 };
 
 const TIMELINE_ORDER = [
@@ -78,55 +84,40 @@ const TIMELINE_ORDER = [
   "PACKED",
   "OUT_FOR_DELIVERY",
   "DELIVERED",
-  "RETURN_REQUESTED",
-  "RETURN_APPROVED",
-  "RETURN_REJECTED",
 ];
 
 function getTimeline(status) {
-  // ❌ CANCEL FLOW
   if (status === "CANCELLED") {
     return ["PLACED", "CANCELLED"];
   }
-
-  // 🔁 RETURN FLOW (ALL CASES)
   if (
     status === "RETURN_REQUESTED" ||
     status === "RETURN_APPROVED" ||
     status === "RETURN_REJECTED"
   ) {
-    const base = [
-      "PLACED",
-      "CONFIRMED",
-      "PACKED",
-      "OUT_FOR_DELIVERY",
-      "DELIVERED",
-    ];
-
     if (status === "RETURN_REQUESTED") {
-      return [...base, "RETURN_REQUESTED"];
+      return [...TIMELINE_ORDER, "RETURN_REQUESTED"];
     }
-
-    return [...base, "RETURN_REQUESTED", status];
+    return [...TIMELINE_ORDER, "RETURN_REQUESTED", status];
   }
-
-  // ✅ NORMAL FLOW
-  return TIMELINE_ORDER.slice(0, TIMELINE_ORDER.indexOf(status) + 1);
+  const idx = TIMELINE_ORDER.indexOf(status);
+  return idx >= 0 ? TIMELINE_ORDER.slice(0, idx + 1) : ["PLACED"];
 }
 
-/* ── Payment icon helper ── */
 function PaymentIcon({ method, size = 16 }) {
   const m = (method || "").toLowerCase();
-  if (m.includes("upi")) return <CreditCard size={size} />;
-  if (m.includes("card") || m.includes("credit") || m.includes("debit"))
+  if (m.includes("upi") || m.includes("card") || m.includes("credit") || m.includes("debit")) {
     return <CreditCard size={size} />;
-  if (m.includes("net") || m.includes("banking"))
+  }
+  if (m.includes("net") || m.includes("banking")) {
     return <Building size={size} />;
-  if (m.includes("wallet")) return <Wallet size={size} />;
+  }
+  if (m.includes("wallet")) {
+    return <Wallet size={size} />;
+  }
   return <Banknote size={size} />;
 }
 
-/* ── Format date ── */
 function fmtDate(d) {
   if (!d) return "—";
   return new Date(d).toLocaleDateString("en-IN", {
@@ -138,16 +129,12 @@ function fmtDate(d) {
   });
 }
 
-/* ── Is online payment ── */
 function isOnlinePayment(method) {
   if (!method) return false;
   const m = method.toLowerCase();
   return !m.includes("cash") && !m.includes("cod");
 }
 
-/* ============================================================
-   MAIN COMPONENT — ALL ORIGINAL LOGIC PRESERVED
-   ============================================================ */
 export default function OrderDetail() {
   const { orderNumber } = useParams();
   const navigate = useNavigate();
@@ -156,11 +143,10 @@ export default function OrderDetail() {
   const [loading, setLoading] = useState(true);
   const [showInvoice, setShowInvoice] = useState(false);
   const [invoiceUrl, setInvoiceUrl] = useState(null);
-
   const [returnOrder, setReturnOrder] = useState(null);
+  const [cancelling, setCancelling] = useState(false);
 
-  /* ── LOAD ORDER — original logic ── */
-  const loadOrder = async () => {
+  const loadOrder = useCallback(async () => {
     try {
       const res = await getOrderByNumber(orderNumber);
       setOrder(res.data);
@@ -170,16 +156,38 @@ export default function OrderDetail() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [orderNumber, navigate]);
 
   useEffect(() => {
     loadOrder();
-  }, [orderNumber]);
+  }, [loadOrder]);
 
-  /* ── CANCEL — original logic, improved toast ── */
+  const closeInvoice = useCallback(() => {
+    setInvoiceUrl((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return null;
+    });
+    setShowInvoice(false);
+  }, []);
+
+  useEffect(() => {
+    if (!showInvoice) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e) => {
+      if (e.key === "Escape") closeInvoice();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [showInvoice, closeInvoice]);
+
   const handleCancel = async () => {
     if (!window.confirm("Are you sure you want to cancel this order?")) return;
     try {
+      setCancelling(true);
       await cancelOrder(order.orderNumber);
       toast.success("Your order has been cancelled successfully.");
       loadOrder();
@@ -188,29 +196,11 @@ export default function OrderDetail() {
         e?.response?.data?.message ||
           "Unable to cancel this order at the moment.",
       );
-    }
-  };
-
-  const submitReturn = async () => {
-    if (!returnReason.trim()) {
-      toast.error("Please enter return reason");
-      return;
-    }
-
-    try {
-      setReturnLoading(true);
-      await requestReturn(order.orderNumber, returnReason);
-      toast.success("Return request submitted");
-      setShowReturnModal(false);
-      setReturnReason("");
-      loadOrder();
-    } catch (e) {
-      toast.error(e?.response?.data?.message || "Failed to request return");
     } finally {
-      setReturnLoading(false);
+      setCancelling(false);
     }
   };
-  /* ── INVOICE actions — original logic ── */
+
   const handleViewInvoice = async () => {
     try {
       const res = await getInvoice(order.orderNumber);
@@ -221,12 +211,6 @@ export default function OrderDetail() {
     } catch {
       toast.error("Failed to load invoice. Please try again.");
     }
-  };
-
-  const closeInvoice = () => {
-    if (invoiceUrl) URL.revokeObjectURL(invoiceUrl);
-    setShowInvoice(false);
-    setInvoiceUrl(null);
   };
 
   const handleDownload = async () => {
@@ -254,519 +238,417 @@ export default function OrderDetail() {
     };
   };
 
-  /* ── LOADING ── */
   if (loading || !order) {
     return (
-      <div className="od-loading">
-        <div className="od-spinner" />
-        <p>Loading order details…</p>
+      <div className="rup-page">
+        <PageLoader message="Loading order details…" />
       </div>
     );
   }
 
-  /* ── derived ── */
   const statusCfg = STATUS_CFG[order.orderStatus] || STATUS_CFG.PLACED;
   const StatusIco = statusCfg.Icon;
   const timeline = getTimeline(order.orderStatus);
   const canCancel = ["PLACED", "CONFIRMED"].includes(order.orderStatus);
+  const canReturn = ["DELIVERED", "RETURN_REJECTED"].includes(
+    order.orderStatus,
+  );
   const isOnline = isOnlinePayment(order.paymentMethod);
+  const items = order.items || [];
 
-  /* ── STEP descriptions ── */
-  const STEP_DESC = {
-    PLACED: "Your order has been successfully placed.",
-    CONFIRMED: "Our team has confirmed your order.",
-    PACKED: "Your order is packed and ready for dispatch.",
-    OUT_FOR_DELIVERY: "Your order is on its way to you.",
-    DELIVERED: "Your order has been delivered. Enjoy!",
-    CANCELLED: "This order was cancelled.",
-    RETURN_REQUESTED: "You have requested a return.",
-    RETURN_APPROVED: "Your return has been approved. Refund initiated.",
-    RETURN_REJECTED: "Your return request was rejected.",
-  };
-
-  /* ─────────── RENDER ─────────── */
   return (
-    <div className="od-root">
-      {/* ════════════════════ TOPBAR ════════════════════ */}
-      <div className="od-topbar">
-        <button className="od-back-btn" onClick={() => navigate(-1)}>
+    <div className="rup-page">
+      {/* Breadcrumb */}
+      <div className="rup-crumb-bar">
+        <button
+          type="button"
+          className="rup-btn-outline"
+          onClick={() => navigate("/user/orders")}
+        >
           <ArrowLeft size={15} /> Back to Orders
         </button>
-
-        <div className="od-topbar-main">
-          <div className="od-order-ref">
-            <span className="od-ref-label">Order Reference</span>
-            <span className="od-ref-val">#{order.orderNumber}</span>
-          </div>
-          <span className={`od-status-pill od-status-pill--${statusCfg.color}`}>
-            <StatusIco size={13} /> {statusCfg.label}
-          </span>
-        </div>
-
-        <div className="od-topbar-date">
-          <Clock size={13} />
-          Ordered on {fmtDate(order.createdAt)}
-        </div>
+        <nav className="rup-crumb" aria-label="Breadcrumb">
+          <button type="button" onClick={() => navigate("/user/dashboard")}>
+            Dashboard
+          </button>
+          <span>›</span>
+          <button type="button" onClick={() => navigate("/user/orders")}>
+            Orders
+          </button>
+          <span>›</span>
+          <span className="rup-crumb-cur">#{order.orderNumber}</span>
+        </nav>
       </div>
 
-      {/* ════════════════════ LAYOUT ════════════════════ */}
-      <div className="od-layout">
-        {/* ─────────── LEFT COLUMN ─────────── */}
-        <div className="od-main">
-          {/* ORDER TIMELINE */}
-          <div className="od-card">
-            <div className="od-card-head">
-              <div className="od-card-icon">
-                <Clock size={15} />
+      {/* Hero */}
+      <section className="rup-hero">
+        <div className="rup-hero-left">
+          <span className="rup-eyebrow">
+            <StatusIco size={12} /> {statusCfg.label}
+          </span>
+          <h1 className="rup-title">
+            Order <em>#{order.orderNumber}</em>
+          </h1>
+          <p className="rup-sub" style={{ display: "flex", alignItems: "center", gap: 7 }}>
+            <Clock size={14} /> Placed on {fmtDate(order.createdAt)} ·{" "}
+            {items.length} {items.length === 1 ? "item" : "items"}
+          </p>
+        </div>
+
+        <div className="rup-hero-actions">
+          {order.orderStatus === "DELIVERED" && (
+            <button
+              type="button"
+              className="rup-btn-gold"
+              onClick={handleViewInvoice}
+            >
+              <FileText size={15} /> View Invoice
+            </button>
+          )}
+          {canReturn && (
+            <button
+              type="button"
+              className="rup-btn-ghost"
+              onClick={() => setReturnOrder(order.orderNumber)}
+            >
+              <RefreshCcw size={15} /> Request Return
+            </button>
+          )}
+          {canCancel && (
+            <button
+              type="button"
+              className="rup-btn-danger"
+              disabled={cancelling}
+              onClick={handleCancel}
+            >
+              <XCircle size={15} /> {cancelling ? "Cancelling…" : "Cancel Order"}
+            </button>
+          )}
+        </div>
+      </section>
+
+      {/* Main 2-column layout */}
+      <div className="rup-detail-layout">
+        {/* LEFT COLUMN */}
+        <div className="rup-col">
+          {/* Timeline */}
+          <section className="rup-panel">
+            <div className="rup-section-head">
+              <div className="rup-section-title">
+                <span className="rup-section-ico">
+                  <Clock size={18} />
+                </span>
+                <h2>Order Timeline</h2>
               </div>
-              <h3>Order Timeline</h3>
-            </div>
-            <div className="od-card-body">
-              <div className="od-timeline">
-                {timeline.map((status, idx) => {
-                  const cfg = STATUS_CFG[status] || STATUS_CFG.PLACED;
-                  const Icon = cfg.Icon;
-
-                  // step state logic
-                  const isCompleted = idx < timeline.length - 1;
-                  const isCurrent = idx === timeline.length - 1;
-
-                  const cls = isCurrent
-                    ? "current"
-                    : isCompleted
-                      ? "completed"
-                      : "pending";
-
-                  return (
-                    <div key={status} className={`od-step od-step--${cls}`}>
-                      <div className="od-step-dot">
-                        <Icon size={cls === "pending" ? 14 : 15} />
-                      </div>
-
-                      {idx < timeline.length - 1 && (
-                        <div className={`od-step-line od-step-line--${cls}`} />
-                      )}
-
-                      <div className="od-step-text">
-                        <p className="od-step-title">{cfg.label}</p>
-                        <p className="od-step-desc">{STEP_DESC[status]}</p>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-
-          {/* ORDER ITEMS */}
-          <div className="od-card">
-            <div className="od-card-head">
-              <div className="od-card-icon">
-                <ShoppingCart size={15} />
-              </div>
-              <h3>Order Items</h3>
-              <span className="od-count-pill">
-                {order.items.length}{" "}
-                {order.items.length === 1 ? "item" : "items"}
+              <span className={`rup-badge tone-${statusCfg.tone}`}>
+                <StatusIco size={12} /> {statusCfg.label}
               </span>
             </div>
-            <div className="od-card-body od-card-body--np">
-              {order.items.map((item, idx) => (
-                <div
-                  key={idx}
-                  className={`od-item-row ${idx < order.items.length - 1 ? "od-item-row--border" : ""}`}>
-                  <div className="od-item-icon">
-                    <Package size={18} />
-                  </div>
-                  <div className="od-item-info">
-                    <p className="od-item-name">{item.productName}</p>
-                    <div className="od-item-meta">
-                      <span className="od-item-unit">{item.unit}</span>
-                      <span className="od-item-qty">× {item.quantity}</span>
+
+            <div className="rup-timeline">
+              {timeline.map((status, idx) => {
+                const cfg = STATUS_CFG[status] || STATUS_CFG.PLACED;
+                const Icon = cfg.Icon;
+                const isLast = idx === timeline.length - 1;
+                const isDanger =
+                  status === "CANCELLED" || status === "RETURN_REJECTED";
+                const stateClass = isDanger
+                  ? "is-danger"
+                  : isLast
+                    ? "is-current"
+                    : "is-completed";
+
+                return (
+                  <div key={status} className={`rup-step ${stateClass}`}>
+                    <div className="rup-step-track">
+                      <span className="rup-step-dot">
+                        <Icon size={15} />
+                      </span>
+                      {!isLast && <span className="rup-step-line" />}
+                    </div>
+                    <div className="rup-step-text">
+                      <p className="rup-step-title">{cfg.label}</p>
+                      <p className="rup-step-desc">{STEP_DESC[status]}</p>
                     </div>
                   </div>
-                  <span className="od-item-price">₹{item.totalPrice}</span>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* Items */}
+          <section className="rup-panel">
+            <div className="rup-section-head">
+              <div className="rup-section-title">
+                <span className="rup-section-ico">
+                  <ShoppingBag size={18} />
+                </span>
+                <h2>Order Items</h2>
+              </div>
+              <span className="rup-badge tone-maroon">
+                {items.length} {items.length === 1 ? "item" : "items"}
+              </span>
+            </div>
+
+            <div className="rup-list">
+              {items.map((item, idx) => (
+                <div key={`${item.productName}-${idx}`} className="rup-row">
+                  <span className="rup-stat-ico tone-maroon">
+                    <Package size={18} />
+                  </span>
+                  <div className="rup-row-main">
+                    <p className="rup-row-title">{item.productName}</p>
+                    <p className="rup-row-sub">
+                      {item.unit} · Qty {item.quantity}
+                    </p>
+                  </div>
+                  <span className="rup-row-amt">₹{item.totalPrice}</span>
                 </div>
               ))}
             </div>
-          </div>
+          </section>
 
-          {/* DELIVERY ADDRESS */}
-          <div className="od-card">
-            <div className="od-card-head">
-              <div className="od-card-icon od-card-icon--violet">
-                <MapPin size={15} />
-              </div>
-              <h3>Delivery Address</h3>
-            </div>
-            <div className="od-card-body">
-              <div className="od-address-box">
-                <div className="od-address-pin">
-                  <MapPin size={14} />
-                </div>
-                <p className="od-address-text">{order.deliveryAddress}</p>
-              </div>
-            </div>
-          </div>
-
-          {/* PAYMENT DETAILS (online payments — main column) */}
-          {isOnline && (
-            <div className="od-card od-card--payment">
-              <div className="od-card-head">
-                <div className="od-card-icon od-card-icon--green">
-                  <PaymentIcon method={order.paymentMethod} />
-                </div>
-                <h3>Payment Details</h3>
-                <span className="od-paid-pill">
-                  <CheckCircle size={11} /> Paid
+          {/* Delivery Address */}
+          <section className="rup-panel">
+            <div className="rup-section-head">
+              <div className="rup-section-title">
+                <span className="rup-section-ico">
+                  <MapPin size={18} />
                 </span>
-              </div>
-              <div className="od-card-body">
-                <div className="od-payment-grid">
-                  <div className="od-pay-row">
-                    <div className="od-pay-row-left">
-                      <div className="od-pay-ico">
-                        <PaymentIcon method={order.paymentMethod} />
-                      </div>
-                      <div>
-                        <span className="od-pay-label">Payment Method</span>
-                        <span className="od-pay-val">
-                          {order.paymentMethod || "Online Payment"}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="od-pay-row">
-                    <div className="od-pay-row-left">
-                      <div className="od-pay-ico od-pay-ico--green">
-                        <CheckCircle size={16} />
-                      </div>
-                      <div>
-                        <span className="od-pay-label">Payment Status</span>
-                        <span className="od-pay-val od-pay-val--green">
-                          {order.paymentStatus || "Paid"}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {order.transactionId && (
-                    <div className="od-pay-row">
-                      <div className="od-pay-row-left">
-                        <div className="od-pay-ico">
-                          <Hash size={16} />
-                        </div>
-                        <div>
-                          <span className="od-pay-label">Transaction ID</span>
-                          <span className="od-pay-val od-pay-val--mono">
-                            {order.transactionId}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  <div className="od-pay-row od-pay-row--highlight">
-                    <div className="od-pay-row-left">
-                      <div className="od-pay-ico od-pay-ico--brand">
-                        <IndianRupee size={16} />
-                      </div>
-                      <div>
-                        <span className="od-pay-label">Amount Paid</span>
-                        <span className="od-pay-val od-pay-val--amount">
-                          ₹{order.finalAmount}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
+                <h2>Delivery Address</h2>
               </div>
             </div>
-          )}
+            <div className="rup-info-box">
+              <span className="rup-info-ico">
+                <MapPin size={16} />
+              </span>
+              <div>
+                <p className="rup-info-label">Shipping To</p>
+                <p className="rup-info-val">{order.deliveryAddress || "—"}</p>
+              </div>
+            </div>
+          </section>
 
-          {/* CANCELLATION INFO */}
+          {/* Cancellation charge if any */}
           {order.cancellationCharge > 0 && (
-            <div className="od-card od-card--warn">
-              <div className="od-card-head od-card-head--warn">
-                <div className="od-card-icon od-card-icon--warn">
-                  <AlertTriangle size={15} />
-                </div>
-                <h3>Cancellation Information</h3>
-              </div>
-              <div className="od-card-body">
-                <div className="od-cancel-row">
-                  <span className="od-cancel-label">Cancellation Charge</span>
-                  <span className="od-cancel-val od-cancel-val--red">
-                    − ₹{order.cancellationCharge}
+            <section className="rup-panel">
+              <div className="rup-section-head">
+                <div className="rup-section-title">
+                  <span className="rup-section-ico" style={{ background: "#fff1f2", color: "#be123c" }}>
+                    <AlertTriangle size={18} />
                   </span>
-                </div>
-                <div className="od-cancel-row od-cancel-row--refund">
-                  <span className="od-cancel-label">Refund Amount</span>
-                  <span className="od-cancel-val od-cancel-val--green">
-                    ₹{order.refundAmount}
-                  </span>
+                  <h2>Cancellation Breakdown</h2>
                 </div>
               </div>
-            </div>
+              <div className="rup-kv">
+                <span>Cancellation Charge</span>
+                <strong style={{ color: "#be123c" }}>
+                  − ₹{order.cancellationCharge}
+                </strong>
+              </div>
+              <div className="rup-kv">
+                <span>Refund Amount</span>
+                <strong style={{ color: "#15803d" }}>
+                  ₹{order.refundAmount}
+                </strong>
+              </div>
+            </section>
           )}
         </div>
 
-        {/* ─────────── RIGHT SIDEBAR ─────────── */}
-        <div className="od-sidebar">
-          {/* ORDER SUMMARY */}
-          <div className="od-card od-card--summary">
-            <div className="od-card-head">
-              <div className="od-card-icon">
-                <ClipboardList size={15} />
-              </div>
-              <h3>Order Summary</h3>
+        {/* RIGHT SIDEBAR */}
+        <div className="rup-col">
+          {/* Bill Summary */}
+          <div className="rup-summary-card">
+            <div className="rup-summary-head">
+              <ClipboardList size={18} />
+              <span>Order Summary</span>
             </div>
-            <div className="od-card-body">
-              {/* bill rows */}
-              <div className="od-summary-rows">
-                <div className="od-sum-row">
-                  <span className="od-sum-row-lbl">Items Total</span>
-                  <span className="od-sum-row-val">₹{order.totalAmount}</span>
+            <div className="rup-summary-body">
+              <div className="rup-kv">
+                <span>Items Total</span>
+                <strong>₹{order.totalAmount}</strong>
+              </div>
+              <div className="rup-kv">
+                <span>Delivery Charge</span>
+                <strong
+                  style={{
+                    color: order.deliveryCharge === 0 ? "#15803d" : undefined,
+                  }}
+                >
+                  {order.deliveryCharge === 0
+                    ? "FREE"
+                    : `₹${order.deliveryCharge}`}
+                </strong>
+              </div>
+              {order.discount > 0 && (
+                <div className="rup-kv">
+                  <span>
+                    Coupon Discount
+                    {order.couponCode && (
+                      <span
+                        className="rup-badge tone-gold"
+                        style={{ marginLeft: 6 }}
+                      >
+                        {order.couponCode}
+                      </span>
+                    )}
+                  </span>
+                  <strong style={{ color: "#15803d" }}>
+                    − ₹{order.discount}
+                  </strong>
                 </div>
-                <div className="od-sum-row">
-                  <span className="od-sum-row-lbl">Delivery Charge</span>
-                  <span
-                    className={`od-sum-row-val ${order.deliveryCharge === 0 ? "od-free" : ""}`}>
-                    {order.deliveryCharge === 0
-                      ? "FREE"
-                      : `₹${order.deliveryCharge}`}
+              )}
+
+              <div className="rup-total-box">
+                <div>
+                  <p style={{ fontSize: "0.82rem", fontWeight: 800, color: "#4c0d21" }}>
+                    Total Amount
+                  </p>
+                  <p style={{ fontSize: "0.73rem", color: "#766267" }}>
+                    Inclusive of all taxes
+                  </p>
+                </div>
+                <strong>₹{order.finalAmount}</strong>
+              </div>
+
+              <div className="rup-hr" />
+
+              {/* Consolidated Single Payment Card */}
+              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                  <span className="rup-label" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                    <PaymentIcon method={order.paymentMethod} size={13} /> Payment
+                  </span>
+                  <span className={`rup-badge tone-${isOnline ? "green" : "amber"}`}>
+                    {order.paymentStatus || (isOnline ? "Paid" : "Cash on Delivery")}
                   </span>
                 </div>
-                {order.discount > 0 && (
-                  <div className="od-sum-row od-sum-row--disc">
-                    <span className="od-sum-row-lbl">
-                      Coupon Discount
-                      {order.couponCode && (
-                        <span className="od-coupon-tag">
-                          {order.couponCode}
-                        </span>
-                      )}
+
+                <div className="rup-info-box">
+                  <span className="rup-info-ico">
+                    <PaymentIcon method={order.paymentMethod} size={15} />
+                  </span>
+                  <div>
+                    <p className="rup-info-label">Method</p>
+                    <p className="rup-info-val">
+                      {isOnline
+                        ? order.paymentMethod || "Online Payment"
+                        : "Cash on Delivery"}
+                    </p>
+                  </div>
+                </div>
+
+                {order.transactionId && (
+                  <div className="rup-info-box">
+                    <span className="rup-info-ico">
+                      <Hash size={15} />
                     </span>
-                    <span className="od-sum-row-val">− ₹{order.discount}</span>
-                  </div>
-                )}
-              </div>
-
-              <div className="od-sum-divider" />
-
-              {/* total */}
-              <div className="od-sum-total">
-                <div>
-                  <p className="od-sum-total-label">Total Amount</p>
-                  <p className="od-sum-total-note">Inclusive of all taxes</p>
-                </div>
-                <span className="od-sum-total-val">₹{order.finalAmount}</span>
-              </div>
-
-              {/* PAYMENT in sidebar */}
-              <div className="od-card" style={{ marginBottom: 0 }}>
-                <div className="od-card-head">
-                  <div className="od-card-icon od-card-icon--green">
-                    <PaymentIcon method={order.paymentMethod} />
-                  </div>
-                  <h3>Payment</h3>
-                </div>
-
-                {isOnline ? (
-                  <div className="od-card-body">
-                    <div className="od-payment-grid">
-                      <div className="od-pay-row">
-                        <div className="od-pay-row-left">
-                          <div className="od-pay-ico">
-                            <PaymentIcon method={order.paymentMethod} />
-                          </div>
-                          <div>
-                            <span className="od-pay-label">Method</span>
-                            <span className="od-pay-val">
-                              {order.paymentMethod}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-                      <div className="od-pay-row">
-                        <div className="od-pay-row-left">
-                          <div className="od-pay-ico od-pay-ico--green">
-                            <CheckCircle size={16} />
-                          </div>
-                          <div>
-                            <span className="od-pay-label">Status</span>
-                            <span className="od-pay-val od-pay-val--green">
-                              {order.paymentStatus || "Paid"}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-                      {order.transactionId && (
-                        <div className="od-pay-row">
-                          <div className="od-pay-row-left">
-                            <div className="od-pay-ico">
-                              <Hash size={16} />
-                            </div>
-                            <div>
-                              <span className="od-pay-label">
-                                Transaction ID
-                              </span>
-                              <span className="od-pay-val od-pay-val--mono">
-                                {order.transactionId}
-                              </span>
-                            </div>
-                          </div>
-                        </div>
-                      )}
-                      <div className="od-pay-row od-pay-row--highlight">
-                        <div className="od-pay-row-left">
-                          <div className="od-pay-ico od-pay-ico--brand">
-                            <IndianRupee size={16} />
-                          </div>
-                          <div>
-                            <span className="od-pay-label">Amount Paid</span>
-                            <span className="od-pay-val od-pay-val--amount">
-                              ₹{order.finalAmount}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="od-card-body">
-                    <div className="od-payment-grid">
-                      <div className="od-pay-row">
-                        <div className="od-pay-row-left">
-                          <div className="od-pay-ico">
-                            <Banknote size={16} />
-                          </div>
-                          <div>
-                            <span className="od-pay-label">Payment Method</span>
-                            <span className="od-pay-val">Cash on Delivery</span>
-                          </div>
-                        </div>
-                      </div>
-                      <div className="od-pay-row">
-                        <div className="od-pay-row-left">
-                          <div className="od-pay-ico">
-                            <IndianRupee size={16} />
-                          </div>
-                          <div>
-                            <span className="od-pay-label">Amount to Pay</span>
-                            <span className="od-pay-val od-pay-val--amount">
-                              ₹{order.finalAmount}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
+                    <div>
+                      <p className="rup-info-label">Transaction ID</p>
+                      <p className="rup-info-val is-mono">
+                        {order.transactionId}
+                      </p>
                     </div>
                   </div>
                 )}
+
+                <div className="rup-info-box">
+                  <span className="rup-info-ico">
+                    <IndianRupee size={15} />
+                  </span>
+                  <div>
+                    <p className="rup-info-label">
+                      {isOnline ? "Amount Paid" : "Amount to Pay"}
+                    </p>
+                    <p className="rup-info-val">₹{order.finalAmount}</p>
+                  </div>
+                </div>
               </div>
 
-              {/* cancel button */}
-              {canCancel && (
+              {order.orderStatus === "DELIVERED" && (
                 <>
-                  <div className="od-sum-divider" />
-                  <button className="od-btn-cancel" onClick={handleCancel}>
-                    <XCircle size={15} /> Cancel Order
+                  <div className="rup-hr" />
+                  <button
+                    type="button"
+                    className="rup-btn-primary"
+                    onClick={handleViewInvoice}
+                  >
+                    <FileText size={15} /> View Invoice
                   </button>
                 </>
               )}
 
-              {/* help */}
-              <div className="od-help">
-                <HelpCircle size={18} />
-                <span>Need help with this order?</span>
+              {canCancel && (
                 <button
-                  className="od-help-btn"
-                  onClick={() => navigate("/user/support")}>
-                  Contact Support
+                  type="button"
+                  className="rup-btn-danger"
+                  disabled={cancelling}
+                  onClick={handleCancel}
+                >
+                  <XCircle size={15} />{" "}
+                  {cancelling ? "Cancelling…" : "Cancel Order"}
+                </button>
+              )}
+
+              <div className="rup-hr" />
+
+              <div className="rup-info-box" style={{ alignItems: "center", justifyContent: "space-between", flexWrap: "wrap" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <HelpCircle size={16} color="#6d1431" />
+                  <span style={{ fontSize: "0.81rem", fontWeight: 700, color: "#4a3a3f" }}>
+                    Need help with this order?
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  className="rup-link-btn"
+                  onClick={() => navigate("/user/support")}
+                >
+                  Support
                 </button>
               </div>
             </div>
           </div>
 
-          {/* DELIVERY STATUS CARD */}
+          {/* Delivery Assurance */}
           {order.orderStatus !== "CANCELLED" &&
             order.orderStatus !== "DELIVERED" && (
-              <div className="od-card od-card--delivery">
-                <div className="od-card-head">
-                  <div className="od-card-icon od-card-icon--blue">
-                    <Truck size={15} />
-                  </div>
-                  <h3>Delivery Status</h3>
+              <section className="rup-panel">
+                <div className="rup-section-title">
+                  <span className="rup-section-ico">
+                    <Truck size={18} />
+                  </span>
+                  <h2>Delivery Assurance</h2>
                 </div>
-                <div className="od-card-body">
-                  <div className="od-delivery-feature">
-                    <div className="od-df-ico">
-                      <ShieldCheck size={13} />
+                <div className="rup-list">
+                  {[
+                    {
+                      icon: <ShieldCheck size={15} />,
+                      title: "Safe & Secure Delivery",
+                      sub: "Handled with care from store to doorstep.",
+                    },
+                    {
+                      icon: <BadgeCheck size={15} />,
+                      title: "Quality Checked",
+                      sub: "Every item verified before dispatch.",
+                    },
+                  ].map(({ icon, title, sub }) => (
+                    <div key={title} className="rup-info-box">
+                      <span className="rup-info-ico">{icon}</span>
+                      <div>
+                        <p className="rup-info-val">{title}</p>
+                        <p className="rup-row-sub">{sub}</p>
+                      </div>
                     </div>
-                    <div>
-                      <p className="od-df-title">Safe &amp; Secure Delivery</p>
-                      <p className="od-df-sub">
-                        Your order is being handled with care.
-                      </p>
-                    </div>
-                  </div>
-                  <div className="od-delivery-feature">
-                    <div className="od-df-ico">
-                      <MapPin size={13} />
-                    </div>
-                    <div>
-                      <p className="od-df-title">Doorstep Delivery</p>
-                      <p className="od-df-sub">
-                        Delivered right to your address.
-                      </p>
-                    </div>
-                  </div>
-                  <div className="od-delivery-feature">
-                    <div className="od-df-ico">
-                      <BadgeCheck size={13} />
-                    </div>
-                    <div>
-                      <p className="od-df-title">Quality Checked</p>
-                      <p className="od-df-sub">
-                        Every item verified before dispatch.
-                      </p>
-                    </div>
-                  </div>
+                  ))}
                 </div>
-              </div>
+              </section>
             )}
-
-          {/* DELIVERED SUCCESS */}
-          {order.orderStatus === "DELIVERED" && (
-            <div className="od-card od-card--success">
-              <div className="od-card-body od-delivered-body">
-                <div className="od-delivered-ico">
-                  <CheckCircle size={30} />
-                </div>
-                <p className="od-delivered-title">Order Delivered!</p>
-                <p className="od-delivered-sub">
-                  Thank you for shopping with RAJBHOG. We hope you enjoy your
-                  purchase!
-                </p>
-                <button className="od-btn-invoice" onClick={handleViewInvoice}>
-                  <FileText size={15} /> View Invoice
-                </button>
-                {["DELIVERED", "RETURN_REJECTED"].includes(
-                  order.orderStatus,
-                ) && (
-                  <button
-                    className="od-btn-return"
-                    onClick={() => setReturnOrder(order.orderNumber)}>
-                    <RefreshCcw size={15} /> Return Order
-                  </button>
-                )}
-              </div>
-            </div>
-          )}
         </div>
       </div>
 
+      {/* Return Modal */}
       {returnOrder && (
         <ReturnModal
           orderNumber={returnOrder}
@@ -774,52 +656,73 @@ export default function OrderDetail() {
           onSubmit={async (reason) => {
             try {
               await requestReturn(returnOrder, reason);
-              toast.success("Return request submitted");
+              toast.success(
+                `Return request for Order #${returnOrder} submitted!`,
+              );
               setReturnOrder(null);
               loadOrder();
             } catch (e) {
               toast.error(
                 e?.response?.data?.message || "Failed to request return",
               );
+              throw e;
             }
           }}
         />
       )}
 
-      {/* ════════════════════ INVOICE MODAL ════════════════════ */}
+      {/* Invoice Preview Modal */}
       {showInvoice && (
-        <div className="invoice-modal">
-          <div className="invoice-box">
-            {/* header */}
-            <div className="invoice-header">
-              <div className="invoice-header-left">
-                <div className="invoice-header-ico">
-                  <Receipt size={15} />
+        <div
+          className="rmd-backdrop"
+          onClick={closeInvoice}
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Invoice for order ${order.orderNumber}`}
+        >
+          <div
+            className="rmd-modal rup-invoice-modal"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="rmd-head">
+              <div className="rmd-head-left">
+                <span className="rmd-head-ico">
+                  <Receipt size={18} />
+                </span>
+                <div>
+                  <h3>Invoice</h3>
+                  <p>Order #{order.orderNumber}</p>
                 </div>
-                <h3>Invoice — #{order.orderNumber}</h3>
               </div>
-              <button className="invoice-close" onClick={closeInvoice}>
-                <X size={15} />
+              <button
+                type="button"
+                className="rmd-close"
+                onClick={closeInvoice}
+                aria-label="Close invoice"
+              >
+                <X size={16} />
               </button>
             </div>
 
-            {/* PDF frame */}
             <iframe
               src={invoiceUrl}
-              className="invoice-frame"
+              className="rup-invoice-frame"
               title="Invoice Preview"
             />
 
-            {/* actions */}
-            <div className="invoice-actions">
+            <div className="rmd-foot">
               <button
-                className="invoice-btn invoice-btn--print"
-                onClick={handlePrint}>
-                <Printer size={15} /> Print Invoice
+                type="button"
+                className="rmd-btn-cancel"
+                onClick={handlePrint}
+              >
+                <Printer size={15} /> Print
               </button>
               <button
-                className="invoice-btn invoice-btn--download"
-                onClick={handleDownload}>
+                type="button"
+                className="rmd-btn-submit"
+                onClick={handleDownload}
+              >
                 <Download size={15} /> Download PDF
               </button>
             </div>

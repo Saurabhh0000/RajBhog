@@ -6,7 +6,6 @@ import {
   ArrowRight,
   BadgePercent,
   CheckCircle2,
-  Loader2,
   MapPin,
   Minus,
   Package,
@@ -25,6 +24,7 @@ import {
 } from "../api/user/cartApi";
 import { getMyAddresses } from "../api/user/addressApi";
 import { getAvailableCoupons } from "../api/user/couponApi";
+import PageLoader from "../components/PageLoader";
 import "../styles/UserPortal.css";
 
 export default function UserCart() {
@@ -136,10 +136,7 @@ export default function UserCart() {
   if (loading) {
     return (
       <div className="rup-page">
-        <div className="rup-loading">
-          <Loader2 size={28} className="rup-spin" />
-          <span>Loading your cart…</span>
-        </div>
+        <PageLoader message="Loading your cart…" />
       </div>
     );
   }

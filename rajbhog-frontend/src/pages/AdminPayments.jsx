@@ -22,6 +22,7 @@ import {
   updatePaymentStatus,
 } from "../api/admin/adminPaymentApi";
 import AdminSelect from "../components/AdminSelect";
+import PageLoader from "../components/PageLoader";
 import "../styles/AdminConsole.css";
 
 const PAY_STATUS_OPTIONS = [
@@ -330,11 +331,7 @@ export default function AdminPayments() {
 
         {/* CONTENT */}
         {loading ? (
-          <div className="radx-grid">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="radx-skel-card" />
-            ))}
-          </div>
+          <PageLoader message="Loading payments…" />
         ) : filtered.length === 0 ? (
           <div className="radx-empty">
             <span className="radx-empty-icon">

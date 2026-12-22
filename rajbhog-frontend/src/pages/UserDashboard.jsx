@@ -8,7 +8,6 @@ import {
   Copy,
   IndianRupee,
   LayoutGrid,
-  Loader2,
   Package,
   ShoppingBag,
   Sparkles,
@@ -18,6 +17,7 @@ import {
 import { getCategories } from "../api/public/categoryApi";
 import { getBannerCoupons } from "../api/user/couponApi";
 import { getMyOrders } from "../api/user/orderApi";
+import PageLoader from "../components/PageLoader";
 import "../styles/UserPortal.css";
 
 function statusTone(status = "") {
@@ -263,10 +263,7 @@ export default function UserDashboard() {
         </div>
 
         {loadingCategories ? (
-          <div className="rup-loading">
-            <Loader2 size={24} className="rup-spin" />
-            <span>Loading categories…</span>
-          </div>
+          <PageLoader compact message="Loading categories…" />
         ) : categories.length === 0 ? (
           <p style={{ color: "#766267", fontSize: "0.88rem" }}>
             No categories available right now.
@@ -321,10 +318,7 @@ export default function UserDashboard() {
         </div>
 
         {loadingOrders ? (
-          <div className="rup-loading">
-            <Loader2 size={24} className="rup-spin" />
-            <span>Loading orders…</span>
-          </div>
+          <PageLoader compact message="Loading orders…" />
         ) : orders.length === 0 ? (
           <div className="rup-empty" style={{ border: "none", padding: "32px 12px" }}>
             <span className="rup-empty-ico">

@@ -6,7 +6,6 @@ import {
   Eye,
   LayoutGrid,
   List,
-  Loader2,
   Package,
   RotateCcw,
   Search,
@@ -20,6 +19,7 @@ import { getMyOrders, cancelOrder, requestReturn } from "../api/user/orderApi";
 import { addReview } from "../api/user/reviewApi";
 import UserReviewModal from "../pages/UserReviewModal";
 import ReturnModal from "../pages/ReturnModal";
+import PageLoader from "../components/PageLoader";
 import "../styles/UserPortal.css";
 
 const FILTERS = [
@@ -132,10 +132,7 @@ export default function UserOrders() {
   if (loading) {
     return (
       <div className="rup-page">
-        <div className="rup-loading">
-          <Loader2 size={28} className="rup-spin" />
-          <span>Loading your orders…</span>
-        </div>
+        <PageLoader message="Loading your orders…" />
       </div>
     );
   }

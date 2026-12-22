@@ -1,7 +1,28 @@
-// src/pages/UserProductDetail.jsx
+// src/pages/ProductDetail.jsx
 import { useEffect, useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import toast from "react-hot-toast";
+import {
+  AlertCircle,
+  ArrowLeft,
+  ArrowRight,
+  ChevronDown,
+  ChevronUp,
+  Clock,
+  Info,
+  Leaf,
+  Maximize2,
+  MessageSquare,
+  Package,
+  Scale,
+  ShieldCheck,
+  ShoppingCart,
+  Sparkles,
+  Star,
+  Tag,
+  Truck,
+  X,
+} from "lucide-react";
 
 import {
   getProductBySlug,
@@ -10,530 +31,610 @@ import {
 import { getVariantsByProduct } from "../api/public/variantApi";
 import { addToCart } from "../api/user/cartApi";
 import { getReviewsByVariant } from "../api/user/reviewApi";
+import PageLoader from "../components/PageLoader";
+import "../styles/UserPortal.css";
 
-import "../styles/ProductDetail.css";
-
-import {
-  ArrowLeft,
-  ShoppingCart,
-  Package,
-  ShieldCheck,
-  Leaf,
-  Truck,
-  Clock,
-  Scale,
-  AlertCircle,
-  ArrowRight,
-  Info,
-  Star,
-  MessageSquare,
-  ChevronDown,
-  ChevronUp,
-  Sparkles,
-  Tag,
-  Eye,
-} from "lucide-react";
-
-/* ──────────────────────────────────────────────────
-   HELPERS
-   ────────────────────────────────────────────────── */
-
-/* stars display (no click) */
 function Stars({ rating, size = 14 }) {
-  const filled = Math.floor(Number(rating) || 0);
+  const filled = Math.round(Number(rating) || 0);
   return (
-    <>
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
       {[1, 2, 3, 4, 5].map((i) => (
         <Star
           key={i}
           size={size}
-          className={i <= filled ? "upd__star-f" : "upd__star-e"}
-          fill={i <= filled ? "#f59e0b" : "none"}
-          strokeWidth={i <= filled ? 0 : 1.5}
+          fill={i <= filled ? "#f4c430" : "none"}
+          stroke={i <= filled ? "#d4961a" : "#cbb9a3"}
+          strokeWidth={1.6}
         />
       ))}
-    </>
+    </span>
   );
 }
 
-/* ──────────────────────────────────────────────────
-   RELATED CARD  — premium with hover overlay
-   ────────────────────────────────────────────────── */
-function RelatedCard({ product, onAdd, onView }) {
-  return (
-    <div className="upd__rel-card" onClick={onView}>
-      {/* image box with hover overlay */}
-      <div className="upd__rel-img-box">
-        {product.imageUrl ? (
-          <img
-            src={product.imageUrl}
-            alt={product.name}
-            className="upd__rel-img"
-          />
-        ) : (
-          <div className="upd__rel-img-placeholder">
-            <Package size={36} />
-          </div>
-        )}
-
-        {/* overlay chip on hover */}
-        <div className="upd__rel-img-overlay">
-          <span className="upd__rel-overlay-chip">
-            <Eye size={12} /> View
-          </span>
-        </div>
-      </div>
-
-      {/* body */}
-      <div className="upd__rel-body">
-        <p className="upd__rel-name">{product.name}</p>
-        {product.description && (
-          <p className="upd__rel-desc">
-            {product.description.slice(0, 70)}
-            {product.description.length > 70 ? "…" : ""}
-          </p>
-        )}
-
-        {/* footer */}
-        <div className="upd__rel-footer">
-          <span className="upd__rel-tag">
-            <Tag size={9} /> RAJBHOG
-          </span>
-          <button
-            className="upd__rel-btn"
-            onClick={(e) => {
-              e.stopPropagation();
-              onView();
-            }}>
-            View <ArrowRight size={11} />
-          </button>
-        </div>
-      </div>
-    </div>
-  );
+function fmtReviewDate(d) {
+  if (!d) return "";
+  return new Date(d).toLocaleDateString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
 }
 
-/* ============================================================
-   MAIN COMPONENT — ALL ORIGINAL LOGIC PRESERVED
-   ============================================================ */
 export default function ProductDetail() {
   const { slug } = useParams();
   const navigate = useNavigate();
 
-  /* ── state (all original) ── */
-  const [product, setProduct] = useState(null);
-  const [variants, setVariants] = useState([]);
-  const [selectedVariant, setSelectedVariant] = useState(null);
-  const [loading, setLoading] = useState(false);
-  const [pageLoading, setPageLoading] = useState(true);
+  const [data, setData] = useState({
+    slug: null,
+    product: null,
+    variants: [],
+    related: [],
+  });
+  const [selectedVariantId, setSelectedVariantId] = useState(null);
+  const [adding, setAdding] = useState(false);
   const [showFullDesc, setShowFullDesc] = useState(false);
-  const [reviews, setReviews] = useState([]);
-  const [reviewsLoading, setReviewsLoading] = useState(false);
-  const [relatedProducts, setRelatedProducts] = useState([]);
+  const [zoomOpen, setZoomOpen] = useState(false);
+  const [reviewState, setReviewState] = useState({
+    variantId: null,
+    items: [],
+  });
 
-  /* ── LOAD PRODUCT — original logic ── */
+  const pageLoading = Boolean(slug) && data.slug !== slug;
+  const { product, variants, related } = data;
+  const selectedVariant =
+    variants.find((v) => v.id === selectedVariantId) || variants[0] || null;
+  const reviewsLoading =
+    Boolean(selectedVariant?.id) &&
+    reviewState.variantId !== selectedVariant.id;
+  const reviews =
+    reviewState.variantId === selectedVariant?.id ? reviewState.items : [];
+
   useEffect(() => {
+    let active = true;
     async function load() {
       try {
         const prodRes = await getProductBySlug(slug);
         const productData = prodRes.data;
 
         const varRes = await getVariantsByProduct(productData.id);
-        const activeVariants = varRes.data.filter((v) => v.isActive);
+        const activeVariants = (varRes.data || []).filter((v) => v.isActive);
 
-        setProduct({
-          ...productData,
-          name: productData.name || activeVariants[0]?.productName,
-        });
-        setVariants(activeVariants);
-        if (activeVariants.length > 0) setSelectedVariant(activeVariants[0]);
-
-        /* related products — original logic */
+        let others = [];
         if (productData.categorySlug) {
           try {
             const relRes = await getProductsByCategorySlug(
               productData.categorySlug,
             );
-            const others = (relRes.data || [])
+            others = (relRes.data || [])
               .filter((p) => p.slug !== slug)
-              .slice(0, 6);
-            setRelatedProducts(others);
+              .slice(0, 4);
           } catch {
-            /* silent — related is non-critical */
+            /* related products are non-critical */
           }
+        }
+
+        if (active) {
+          setData({
+            slug,
+            product: {
+              ...productData,
+              name: productData.name || activeVariants[0]?.productName,
+            },
+            variants: activeVariants,
+            related: others,
+          });
+          setSelectedVariantId(activeVariants[0]?.id ?? null);
+          setShowFullDesc(false);
         }
       } catch {
         toast.error("Failed to load product. Please try again.");
-      } finally {
-        setPageLoading(false);
+        if (active) {
+          setData({ slug, product: null, variants: [], related: [] });
+        }
       }
     }
-    load();
+
+    if (slug) load();
+    return () => {
+      active = false;
+    };
   }, [slug]);
 
-  /* ── FETCH REVIEWS — original logic ── */
   useEffect(() => {
-    if (!selectedVariant) return;
-    setReviewsLoading(true);
-    setReviews([]);
-    getReviewsByVariant(selectedVariant.id)
-      .then((res) => setReviews(res.data || []))
-      .catch(() => setReviews([]))
-      .finally(() => setReviewsLoading(false));
-  }, [selectedVariant]);
+    if (!selectedVariant?.id) return;
+    let active = true;
+    const vid = selectedVariant.id;
 
-  /* ── ADD TO CART — original logic ── */
+    getReviewsByVariant(vid)
+      .then((res) => {
+        if (active) setReviewState({ variantId: vid, items: res.data || [] });
+      })
+      .catch(() => {
+        if (active) setReviewState({ variantId: vid, items: [] });
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [selectedVariant?.id]);
+
+  useEffect(() => {
+    if (!zoomOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e) => {
+      if (e.key === "Escape") setZoomOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [zoomOpen]);
+
   const handleAddToCart = async () => {
     if (!selectedVariant) return;
     try {
-      setLoading(true);
+      setAdding(true);
       await addToCart({ productVariantId: selectedVariant.id, quantity: 1 });
-      toast.success("Added to cart successfully 🛒");
+      toast.success("Added to cart successfully");
     } catch {
       toast.error("Couldn't add to cart. Please try again.");
     } finally {
-      setLoading(false);
+      setAdding(false);
     }
   };
 
-  /* ── derived ── */
-  const avgRating = reviews.length
-    ? (reviews.reduce((s, r) => s + r.rating, 0) / reviews.length).toFixed(1)
-    : 0;
-
-  const desc = product?.description || "";
-  const descShort = desc.slice(0, 200);
-  const hasMore = desc.length > 200;
-  const isOutOfStock = selectedVariant ? selectedVariant.stock === 0 : false;
-
-  /* ─────────── PAGE LOADING ─────────── */
   if (pageLoading) {
     return (
-      <div className="upd__loading">
-        <div className="upd__loading-card">
-          <div className="upd__spinner" />
-          <p>Loading product…</p>
-        </div>
+      <div className="rup-page">
+        <PageLoader message="Loading product…" />
       </div>
     );
   }
 
-  /* ─────────── NOT FOUND ─────────── */
   if (!product) {
     return (
-      <div className="upd__notfound">
-        <div className="upd__notfound-card">
-          <div className="upd__notfound-ico">
-            <Package size={40} />
-          </div>
-          <h3 className="upd__notfound-title">Product Not Found</h3>
-          <p className="upd__notfound-sub">
-            We couldn't find the product you're looking for. It may have been
-            removed or the link may be incorrect.
+      <div className="rup-page">
+        <div className="rup-empty">
+          <span className="rup-empty-ico">
+            <Package size={26} />
+          </span>
+          <h3>Product Not Found</h3>
+          <p>
+            We couldn&apos;t find the product you&apos;re looking for. It may
+            have been removed or the link may be incorrect.
           </p>
-          <button className="upd__btn-go-back" onClick={() => navigate(-1)}>
-            <ArrowLeft size={16} /> Go Back
+          <button
+            type="button"
+            className="rup-btn-primary"
+            onClick={() => navigate("/user/categories")}
+          >
+            <ArrowLeft size={15} /> Browse Categories
           </button>
         </div>
       </div>
     );
   }
 
-  /* ─────────── MAIN RENDER ─────────── */
+  const avgRating = reviews.length
+    ? (
+        reviews.reduce((sum, r) => sum + Number(r.rating || 0), 0) /
+        reviews.length
+      ).toFixed(1)
+    : null;
+  const desc = product.description || "";
+  const hasMore = desc.length > 220;
+  const isOutOfStock = selectedVariant ? selectedVariant.stock === 0 : false;
+
   return (
-    <div className="upd__page">
-      {/* ════════════════════ NAV ════════════════════ */}
-      <nav className="upd__nav">
-        <button className="upd__back-btn" onClick={() => navigate(-1)}>
-          <ArrowLeft size={16} /> Back
+    <div className="rup-page">
+      {/* Breadcrumb */}
+      <div className="rup-crumb-bar">
+        <button
+          type="button"
+          className="rup-btn-outline"
+          onClick={() => navigate(-1)}
+        >
+          <ArrowLeft size={15} /> Back
         </button>
+        <nav className="rup-crumb" aria-label="Breadcrumb">
+          <button type="button" onClick={() => navigate("/user/dashboard")}>
+            Dashboard
+          </button>
+          <span>›</span>
+          {product.categorySlug ? (
+            <>
+              <button
+                type="button"
+                onClick={() =>
+                  navigate(`/user/category/${product.categorySlug}`)
+                }
+                style={{ textTransform: "capitalize" }}
+              >
+                {product.categoryName ||
+                  product.categorySlug.replace(/-/g, " ")}
+              </button>
+              <span>›</span>
+            </>
+          ) : null}
+          <span className="rup-crumb-cur">{product.name}</span>
+        </nav>
+      </div>
 
-        <div className="upd__crumb">
-          <a href="/">Home</a>
-          <span className="upd__crumb-sep">›</span>
-          <span>Products</span>
-          <span className="upd__crumb-sep">›</span>
-          <span className="upd__crumb-cur">{product.name}</span>
-        </div>
-      </nav>
-
-      {/* ════════════════════ BODY ════════════════════ */}
-      <div className="upd__body">
-        {/* ── 2-COL MAIN ── */}
-        <div className="upd__grid">
-          {/* LEFT */}
-          <div className="upd__left">
-            {/* image */}
-            <div className="upd__img-card">
-              <div className="upd__img-box">
-                {product.imageUrl ? (
-                  <img
-                    className="upd__img-main"
-                    src={product.imageUrl}
-                    alt={product.name}
-                  />
-                ) : (
-                  <div className="upd__img-fallback">
-                    <Package size={64} />
-                    <span>No image available</span>
-                  </div>
-                )}
-              </div>
-
-              {/* trust pills */}
-              <div className="upd__trust-row">
-                <span className="upd__trust-pill">
-                  <ShieldCheck size={11} /> Quality Assured
-                </span>
-                <span className="upd__trust-dot" />
-                <span className="upd__trust-pill">
-                  <Leaf size={11} /> 100% Pure
-                </span>
-                <span className="upd__trust-dot" />
-                <span className="upd__trust-pill">
-                  <Truck size={11} /> Doorstep Delivery
-                </span>
-                <span className="upd__trust-dot" />
-                <span className="upd__trust-pill">
-                  <Clock size={11} /> Always Fresh
-                </span>
-              </div>
+      {/* Main Split Showcase */}
+      <div className="rup-pdp-grid">
+        {/* LEFT: Pedestal Image Stage */}
+        <div className="rup-pdp-stage-wrap">
+          <div className="rup-pdp-stage">
+            <div className="rup-pdp-pedestal">
+              {product.imageUrl ? (
+                <>
+                  <img src={product.imageUrl} alt={product.name} />
+                  <button
+                    type="button"
+                    className="rup-pdp-zoom-btn"
+                    onClick={() => setZoomOpen(true)}
+                  >
+                    <Maximize2 size={13} /> Zoom
+                  </button>
+                </>
+              ) : (
+                <div
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "center",
+                    gap: 8,
+                    color: "#a9948c",
+                  }}
+                >
+                  <Package size={56} />
+                  <span style={{ fontSize: "0.84rem", fontWeight: 600 }}>
+                    No image available
+                  </span>
+                </div>
+              )}
             </div>
 
-            {/* description */}
-            {desc && (
-              <div className="upd__desc-card">
-                <div className="upd__desc-lbl">
-                  <Info size={13} /> About this product
-                </div>
-                <p className="upd__desc-text">
-                  {showFullDesc ? desc : descShort}
-                  {hasMore && !showFullDesc && "…"}
-                </p>
-                {hasMore && (
-                  <button
-                    className="upd__desc-toggle"
-                    onClick={() => setShowFullDesc((v) => !v)}>
-                    {showFullDesc ? (
-                      <>
-                        <ChevronUp size={13} /> Show less
-                      </>
-                    ) : (
-                      <>
-                        <ChevronDown size={13} /> Read more
-                      </>
-                    )}
-                  </button>
-                )}
-              </div>
+            <div className="rup-trust-strip">
+              <span>
+                <ShieldCheck size={14} /> Quality Checked
+              </span>
+              <span>
+                <Leaf size={14} /> 100% Pure
+              </span>
+              <span>
+                <Truck size={14} /> Local Delivery
+              </span>
+              <span>
+                <Clock size={14} /> Always Fresh
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* RIGHT: Product Details & Variant Selection */}
+        <div className="rup-pdp-info">
+          <div className="rup-pdp-head">
+            <div>
+              <p className="rup-pdp-cat">
+                {product.categoryName || "RAJBHOG ESSENTIAL"}
+              </p>
+              <h1 className="rup-pdp-title">{product.name}</h1>
+            </div>
+            {avgRating && (
+              <span className="rup-rating-pill">
+                <Star size={13} fill="#f4c430" stroke="#d4961a" />
+                {avgRating} ({reviews.length})
+              </span>
             )}
           </div>
 
-          {/* RIGHT */}
-          <div className="upd__right">
-            {/* hero */}
-            <div className="upd__hero-card">
-              <div className="upd__store-tag">
-                <Package size={10} /> RAJBHOG
-              </div>
+          <p style={{ fontSize: "0.84rem", color: "#766267" }}>
+            Curated by <strong style={{ color: "#6d1431" }}>RAJBHOG</strong> ·
+            Quality verified before doorstep delivery
+          </p>
 
-              <div className="upd__name-row">
-                <h1 className="upd__product-name">{product.name}</h1>
-                {reviews.length > 0 && (
-                  <div className="upd__rating-chip">
-                    <span className="upd__rating-chip-score">{avgRating}</span>
-                    <Star
-                      size={12}
-                      fill="#f59e0b"
-                      strokeWidth={0}
-                      className="upd__rating-chip-star"
-                    />
-                    <span className="upd__rating-chip-count">
-                      ({reviews.length})
-                    </span>
-                  </div>
-                )}
-              </div>
-
-              {reviews.length > 0 && (
-                <div className="upd__stars-row">
-                  <Stars rating={Number(avgRating)} size={15} />
-                </div>
-              )}
-
-              <p className="upd__product-tagline">
-                Handpicked from the finest sources — trusted by families across
-                India
-              </p>
-
-              {selectedVariant && (
-                <div className="upd__price-zone">
-                  <span className="upd__price-main">
-                    ₹{selectedVariant.price}
-                  </span>
-                  <span className="upd__price-note">
-                    Inclusive of all taxes
-                  </span>
-                </div>
-              )}
+          {selectedVariant && (
+            <div className="rup-pdp-price">
+              <strong>₹{selectedVariant.price}</strong>
+              <span>Inclusive of all taxes · Fair kirana pricing</span>
             </div>
+          )}
 
-            {/* variants */}
-            <div className="upd__variant-card">
-              <div className="upd__card-label">
+          {/* Variants */}
+          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+              }}
+            >
+              <span
+                className="rup-label"
+                style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
+              >
                 <Scale size={13} /> Select Pack Size
-              </div>
-              <div className="upd__variant-list">
-                {variants.map((v) => {
-                  const isLow = v.stock > 0 && v.stock <= 5;
-                  const isOut = v.stock === 0;
-                  return (
-                    <div
-                      key={v.id}
-                      className={[
-                        "upd__vrow",
-                        selectedVariant?.id === v.id ? "upd__vrow--active" : "",
-                        isOut ? "upd__vrow--disabled" : "",
-                      ].join(" ")}
-                      onClick={() => v.stock > 0 && setSelectedVariant(v)}>
-                      <div className="upd__vrow-radio">
-                        <span className="upd__vrow-radio-dot" />
-                      </div>
-                      <div className="upd__vrow-info">
-                        <span className="upd__vrow-unit">{v.unit}</span>
-                        <div className="upd__vrow-stock">
-                          {isOut && (
-                            <span className="upd__stock-pill upd__stock-pill--out">
-                              Out of stock
-                            </span>
-                          )}
-                          {isLow && (
-                            <span className="upd__stock-pill upd__stock-pill--low">
-                              Only {v.stock} left!
-                            </span>
-                          )}
-                          {!isOut && !isLow && (
-                            <span className="upd__stock-pill upd__stock-pill--in">
-                              In stock
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                      <span className="upd__vrow-price">₹{v.price}</span>
-                    </div>
-                  );
-                })}
-              </div>
+              </span>
+              {selectedVariant && (
+                <span
+                  style={{
+                    fontSize: "0.8rem",
+                    fontWeight: 800,
+                    color: "#4c0d21",
+                  }}
+                >
+                  {selectedVariant.unit}
+                </span>
+              )}
             </div>
 
-            {/* actions */}
-            <div className="upd__action-card">
-              {isOutOfStock ? (
-                <div className="upd__out-msg">
-                  <AlertCircle size={15} /> This variant is currently out of
-                  stock
-                </div>
-              ) : (
-                <button
-                  className="upd__btn-primary"
-                  disabled={!selectedVariant || loading}
-                  onClick={handleAddToCart}>
-                  <ShoppingCart size={17} />
-                  {loading ? "Adding to cart…" : "Add to Cart"}
-                </button>
-              )}
-
-              <button
-                className="upd__btn-secondary"
-                onClick={() => navigate("/user/cart")}>
-                <ArrowRight size={16} /> Proceed to Cart
-              </button>
-
-              {/* assurance strip */}
-              <div className="upd__assurance-row">
-                {[
-                  { icon: <Truck size={13} />, label: "Doorstep Delivery" },
-                  {
-                    icon: <ShieldCheck size={13} />,
-                    label: "Quality Verified",
-                  },
-                  { icon: <Leaf size={13} />, label: "100% Pure" },
-                  { icon: <Clock size={13} />, label: "Always Fresh" },
-                ].map(({ icon, label }) => (
-                  <div key={label} className="upd__assurance-item">
-                    <span className="upd__assurance-ico">{icon}</span>
-                    <span className="upd__assurance-lbl">{label}</span>
-                  </div>
-                ))}
-              </div>
+            <div className="rup-variant-grid">
+              {variants.map((v) => {
+                const active = selectedVariant?.id === v.id;
+                const isOut = v.stock === 0;
+                const isLow = v.stock > 0 && v.stock <= 5;
+                return (
+                  <button
+                    key={v.id}
+                    type="button"
+                    disabled={isOut}
+                    className={`rup-variant-tile ${active ? "is-active" : ""}`}
+                    onClick={() => setSelectedVariantId(v.id)}
+                  >
+                    <span className="rup-variant-unit">{v.unit}</span>
+                    <span className="rup-variant-price">₹{v.price}</span>
+                    <span
+                      className={`rup-variant-stock ${isOut ? "is-out" : isLow ? "is-low" : "is-in"}`}
+                    >
+                      {isOut
+                        ? "Out of stock"
+                        : isLow
+                          ? `Only ${v.stock} left`
+                          : "In stock"}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </div>
-        </div>
 
-        {/* ════════════════════ RELATED PRODUCTS ════════════════════ */}
-        {relatedProducts.length > 0 && (
-          <section className="upd__related">
-            {/* header */}
-            <div className="upd__related-head">
-              <div className="upd__related-head-left">
-                <div className="upd__related-icon">
-                  <Sparkles size={18} />
-                </div>
-                <div>
-                  <h2 className="upd__related-title">You May Also Like</h2>
-                  <p className="upd__related-sub">
-                    More fresh picks from the same category
-                  </p>
-                </div>
-              </div>
+          {isOutOfStock && (
+            <div className="rup-alert-note is-error">
+              <AlertCircle size={15} style={{ flexShrink: 0, marginTop: 1 }} />
+              <span>This pack size is currently out of stock.</span>
+            </div>
+          )}
 
-              {product.categorySlug && (
+          {/* Actions */}
+          <div className="rup-pdp-actions">
+            <button
+              type="button"
+              className="rup-btn-primary"
+              disabled={!selectedVariant || isOutOfStock || adding}
+              onClick={handleAddToCart}
+            >
+              <ShoppingCart size={16} />
+              {adding
+                ? "Adding…"
+                : isOutOfStock
+                  ? "Out of Stock"
+                  : selectedVariant
+                    ? `Add to Cart · ₹${selectedVariant.price}`
+                    : "Add to Cart"}
+            </button>
+            <button
+              type="button"
+              className="rup-btn-outline"
+              onClick={() => navigate("/user/cart")}
+            >
+              Proceed to Cart <ArrowRight size={15} />
+            </button>
+          </div>
+
+          {/* Description */}
+          {desc && (
+            <div className="rup-desc-box">
+              <span
+                className="rup-label"
+                style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
+              >
+                <Info size={13} /> About this Product
+              </span>
+              <p className="rup-desc-text">
+                {showFullDesc || !hasMore ? desc : `${desc.slice(0, 220)}…`}
+              </p>
+              {hasMore && (
                 <button
-                  className="upd__related-see-all"
-                  onClick={() =>
-                    navigate(`/user/category/${product.categorySlug}`)
-                  }>
-                  See all <ArrowRight size={13} />
+                  type="button"
+                  className="rup-desc-toggle"
+                  onClick={() => setShowFullDesc((v) => !v)}
+                >
+                  {showFullDesc ? (
+                    <>
+                      <ChevronUp size={14} /> Show less
+                    </>
+                  ) : (
+                    <>
+                      <ChevronDown size={14} /> Read more
+                    </>
+                  )}
                 </button>
               )}
             </div>
-
-            {/* cards grid */}
-            <div className="upd__related-grid">
-              {relatedProducts.map((rp) => (
-                <RelatedCard
-                  key={rp.id}
-                  product={rp}
-                  onView={() => navigate(`/user/product/${rp.slug}`)}
-                />
-              ))}
-            </div>
-          </section>
-        )}
+          )}
+        </div>
       </div>
 
-      {/* ════════════════════ MOBILE STICKY BAR ════════════════════ */}
+      {/* Customer Reviews Section */}
+      <section className="rup-panel">
+        <div className="rup-section-head">
+          <div className="rup-section-title">
+            <span className="rup-section-ico">
+              <MessageSquare size={18} />
+            </span>
+            <h2>
+              Customer Reviews
+              {selectedVariant ? ` · ${selectedVariant.unit}` : ""}
+            </h2>
+          </div>
+          {avgRating && (
+            <span className="rup-rating-pill">
+              <Star size={13} fill="#f4c430" stroke="#d4961a" />
+              {avgRating} average · {reviews.length}{" "}
+              {reviews.length === 1 ? "review" : "reviews"}
+            </span>
+          )}
+        </div>
+
+        {reviewsLoading ? (
+          <PageLoader compact message="Loading reviews…" />
+        ) : reviews.length === 0 ? (
+          <p style={{ fontSize: "0.86rem", color: "#766267" }}>
+            No reviews yet for this pack size. Share yours after your order is
+            delivered!
+          </p>
+        ) : (
+          <div className="rup-review-grid">
+            {reviews.map((r, i) => (
+              <article key={r.id ?? i} className="rup-review-card">
+                <div className="rup-review-head">
+                  <div>
+                    <p className="rup-review-author">
+                      {r.userName || r.customerName || "Verified Customer"}
+                    </p>
+                    {r.createdAt && (
+                      <p className="rup-review-date">
+                        {fmtReviewDate(r.createdAt)}
+                      </p>
+                    )}
+                  </div>
+                  <Stars rating={r.rating} size={13} />
+                </div>
+                {r.comment && <p className="rup-review-comment">{r.comment}</p>}
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* Related Products */}
+      {related.length > 0 && (
+        <section className="rup-panel">
+          <div className="rup-section-head">
+            <div className="rup-section-title">
+              <span className="rup-section-ico">
+                <Sparkles size={18} />
+              </span>
+              <h2>You May Also Like</h2>
+            </div>
+            {product.categorySlug && (
+              <button
+                type="button"
+                className="rup-link-btn"
+                onClick={() =>
+                  navigate(`/user/category/${product.categorySlug}`)
+                }
+              >
+                See all <ArrowRight size={13} />
+              </button>
+            )}
+          </div>
+
+          <div className="rup-prod-grid">
+            {related.map((rp) => (
+              <article
+                key={rp.id}
+                className="rup-prod-card"
+                onClick={() => navigate(`/user/product/${rp.slug}`)}
+              >
+                <div className="rup-prod-media">
+                  <span className="rup-prod-tag">
+                    <Tag size={9} /> RAJBHOG
+                  </span>
+                  {rp.imageUrl ? (
+                    <img src={rp.imageUrl} alt={rp.name} loading="lazy" />
+                  ) : (
+                    <span className="rup-prod-ph">
+                      <Package size={40} />
+                    </span>
+                  )}
+                </div>
+                <div className="rup-prod-body">
+                  <h3 className="rup-prod-name">{rp.name}</h3>
+                  {rp.description && (
+                    <p className="rup-prod-desc">{rp.description}</p>
+                  )}
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Spacer for mobile sticky bar */}
+      <div className="rup-pdp-spacer" />
+
+      {/* Mobile Sticky Bottom Action Bar */}
       {selectedVariant && (
-        <div className="upd__sticky-bar">
-          <div className="upd__sticky-price">
-            <span className="upd__sticky-price-val">
-              ₹{selectedVariant.price}
-            </span>
-            <span className="upd__sticky-price-note">
-              {selectedVariant.unit}
-            </span>
+        <div className="rup-sticky-bar">
+          <div>
+            <strong>₹{selectedVariant.price}</strong>
+            <small>{selectedVariant.unit}</small>
           </div>
           <button
-            className="upd__sticky-btn"
-            disabled={isOutOfStock || loading}
-            onClick={handleAddToCart}>
-            <ShoppingCart size={16} />
-            {loading
+            type="button"
+            className="rup-btn-gold"
+            disabled={isOutOfStock || adding}
+            onClick={handleAddToCart}
+          >
+            <ShoppingCart size={15} />
+            {adding
               ? "Adding…"
               : isOutOfStock
                 ? "Out of Stock"
                 : "Add to Cart"}
           </button>
+        </div>
+      )}
+
+      {/* Image Zoom Lightbox */}
+      {zoomOpen && product.imageUrl && (
+        <div
+          className="rmd-backdrop"
+          onClick={() => setZoomOpen(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Zoomed view of ${product.name}`}
+        >
+          <div
+            style={{
+              position: "relative",
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              gap: 12,
+              maxWidth: "min(92vw, 760px)",
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              className="rmd-close"
+              onClick={() => setZoomOpen(false)}
+              aria-label="Close zoom"
+              style={{ alignSelf: "flex-end" }}
+            >
+              <X size={16} />
+            </button>
+            <img
+              src={product.imageUrl}
+              alt={product.name}
+              className="rup-lightbox-img"
+            />
+          </div>
         </div>
       )}
     </div>

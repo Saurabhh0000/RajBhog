@@ -25,6 +25,7 @@ import {
   toggleCouponStatus,
 } from "../api/admin/adminCouponApi";
 import AdminSelect from "../components/AdminSelect";
+import PageLoader from "../components/PageLoader";
 import "../styles/AdminConsole.css";
 
 const EMPTY_FORM = {
@@ -394,11 +395,7 @@ export default function AdminCoupons() {
 
         {/* CONTENT */}
         {loading ? (
-          <div className="radx-grid">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="radx-skel-card" />
-            ))}
-          </div>
+          <PageLoader message="Loading coupons…" />
         ) : filtered.length === 0 ? (
           <div className="radx-empty">
             <span className="radx-empty-icon">

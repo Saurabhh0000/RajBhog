@@ -1,342 +1,334 @@
 // src/pages/CategoryProducts.jsx
-import { useEffect, useState, useMemo } from "react";
-import { useParams, useNavigate } from "react-router-dom";
-import { getCategories } from "../api/public/categoryApi";
-import { getProductsByCategory } from "../api/public/productApi";
-import "../styles/CategoryProducts.css";
-
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
 import {
   ArrowLeft,
-  Package,
+  Eye,
+  Layers,
   LayoutGrid,
   List,
+  Package,
   Search,
-  X,
-  ArrowUpDown,
-  Eye,
   ShoppingBag,
   Tag,
-  Layers,
+  X,
 } from "lucide-react";
 
-/* ============================================================
-   MAIN COMPONENT — ALL ORIGINAL LOGIC PRESERVED
-   ============================================================ */
+import { getCategories } from "../api/public/categoryApi";
+import { getProductsByCategory } from "../api/public/productApi";
+import PageLoader from "../components/PageLoader";
+import "../styles/UserPortal.css";
+
+const SORT_OPTIONS = [
+  { key: "default", label: "Featured" },
+  { key: "az", label: "A → Z" },
+  { key: "za", label: "Z → A" },
+];
+
 export default function CategoryProducts() {
   const { slug } = useParams();
   const navigate = useNavigate();
 
-  const [products, setProducts] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [categoryName, setCategoryName] = useState("");
-
-  /* ── UI state (no backend) ── */
+  const [catalog, setCatalog] = useState({
+    slug: null,
+    categoryName: "",
+    products: [],
+  });
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState("default");
   const [viewMode, setViewMode] = useState("grid");
 
-  /* ── LOAD — original logic ── */
+  const loading = Boolean(slug) && catalog.slug !== slug;
+  const { categoryName, products } = catalog;
+
   useEffect(() => {
+    let active = true;
+    const fallbackName = (slug || "").replace(/-/g, " ");
+
     async function load() {
       try {
         const catRes = await getCategories();
-        const category = catRes.data.find((c) => c.slug === slug);
+        const category = (catRes.data || []).find((c) => c.slug === slug);
 
         if (!category) {
-          setProducts([]);
-          setCategoryName(slug.replace(/-/g, " "));
+          if (active) {
+            setCatalog({ slug, categoryName: fallbackName, products: [] });
+          }
           return;
         }
 
-        setCategoryName(category.name);
         const prodRes = await getProductsByCategory(category.id);
-        setProducts(prodRes.data);
+        if (active) {
+          setCatalog({
+            slug,
+            categoryName: category.name,
+            products: prodRes.data || [],
+          });
+        }
       } catch {
-        setProducts([]);
-        setCategoryName(slug.replace(/-/g, " "));
-      } finally {
-        setLoading(false);
+        if (active) {
+          setCatalog({ slug, categoryName: fallbackName, products: [] });
+        }
       }
     }
 
-    load();
+    if (slug) load();
+    return () => {
+      active = false;
+    };
   }, [slug]);
 
-  /* ── FILTER + SORT (client-side) ── */
   const filtered = useMemo(() => {
     let list = [...products];
-
     if (search.trim()) {
       const kw = search.toLowerCase();
       list = list.filter(
         (p) =>
-          p.name.toLowerCase().includes(kw) ||
+          (p.name || "").toLowerCase().includes(kw) ||
           (p.description || "").toLowerCase().includes(kw),
       );
     }
-
     if (sort === "az") list.sort((a, b) => a.name.localeCompare(b.name));
     if (sort === "za") list.sort((a, b) => b.name.localeCompare(a.name));
-
     return list;
   }, [products, search, sort]);
 
-  /* ─────────── LOADING ─────────── */
   if (loading) {
     return (
-      <div className="cpr__loading">
-        <div className="cpr__loading-card">
-          <div className="cpr__spinner" />
-          <p>Loading products…</p>
-        </div>
+      <div className="rup-page">
+        <PageLoader message="Loading products…" />
       </div>
     );
   }
 
-  /* ─────────── NO PRODUCTS IN CATEGORY ─────────── */
-  if (!products.length) {
-    return (
-      <div className="cpr__empty">
-        <div className="cpr__empty-card">
-          <div className="cpr__empty-icon">
-            <Package size={44} />
-          </div>
-          <h3 className="cpr__empty-title">No Products Available</h3>
-          <p className="cpr__empty-sub">
-            We're currently updating the{" "}
-            <strong style={{ color: "#6f3b18" }}>{categoryName}</strong>{" "}
-            category. Fresh products will be added soon — check back later!
-          </p>
-          <div className="cpr__empty-hint">
-            💡 Tip — Browse other categories to find what you need
-          </div>
-          <button className="cpr__btn-browse" onClick={() => navigate("/")}>
-            <Layers size={16} />
-            Browse All Categories
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  /* ─────────── MAIN ─────────── */
   return (
-    <div className="cpr__page">
-      <div className="cpr__inner">
-        {/* ══════════ TOPBAR ══════════ */}
-        <div className="cpr__topbar">
-          <button className="cpr__back-btn" onClick={() => navigate(-1)}>
-            <ArrowLeft size={15} /> Back
+    <div className="rup-page">
+      {/* Breadcrumb */}
+      <div className="rup-crumb-bar">
+        <button
+          type="button"
+          className="rup-btn-outline"
+          onClick={() => navigate("/user/categories")}
+        >
+          <ArrowLeft size={15} /> All Categories
+        </button>
+        <nav className="rup-crumb" aria-label="Breadcrumb">
+          <button type="button" onClick={() => navigate("/user/dashboard")}>
+            Dashboard
           </button>
-          <nav className="cpr__crumb">
-            <a href="/">Home</a>
-            <span className="cpr__crumb-sep">›</span>
-            <span>Categories</span>
-            <span className="cpr__crumb-sep">›</span>
-            <span
-              className="cpr__crumb-cur"
-              style={{ textTransform: "capitalize" }}>
-              {categoryName}
-            </span>
-          </nav>
+          <span>›</span>
+          <button type="button" onClick={() => navigate("/user/categories")}>
+            Categories
+          </button>
+          <span>›</span>
+          <span
+            className="rup-crumb-cur"
+            style={{ textTransform: "capitalize" }}
+          >
+            {categoryName}
+          </span>
+        </nav>
+      </div>
+
+      {/* Hero */}
+      <section className="rup-hero">
+        <div className="rup-hero-left">
+          <span className="rup-eyebrow">
+            <Tag size={12} /> Category Collection
+          </span>
+          <h1 className="rup-title" style={{ textTransform: "capitalize" }}>
+            {categoryName}
+          </h1>
+          <p className="rup-sub">
+            Freshly stocked essentials carefully selected for quality, purity,
+            and fair neighbourhood pricing.
+          </p>
         </div>
-
-        {/* ══════════ HERO BANNER ══════════ */}
-        <div className="cpr__hero">
-          <div className="cpr__hero-inner">
-            <div className="cpr__hero-left">
-              <div className="cpr__hero-tag">
-                <Tag size={11} /> Category
-              </div>
-              <h1
-                className="cpr__hero-title"
-                style={{ textTransform: "capitalize" }}>
-                {categoryName}
-              </h1>
-            </div>
-            <div className="cpr__product-count-badge">
-              <ShoppingBag size={15} />
-              {products.length} {products.length === 1 ? "Product" : "Products"}
-            </div>
-          </div>
-        </div>
-
-        {/* ══════════ CONTROLS BAR ══════════ */}
-        <div className="cpr__controls">
-          {/* search */}
-          <div className="cpr__search">
-            <span className="cpr__search-ico">
-              <Search size={15} />
-            </span>
-            <input
-              type="text"
-              className="cpr__search-input"
-              placeholder={`Search in ${categoryName}…`}
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-            {search && (
-              <button
-                className="cpr__search-clear"
-                onClick={() => setSearch("")}>
-                <X size={11} />
-              </button>
-            )}
-          </div>
-
-          <div className="cpr__ctrl-div" />
-
-          {/* sort */}
-          <div className="cpr__sort-wrap">
-            <ArrowUpDown size={14} className="cpr__sort-ico" />
-            <select
-              className="cpr__sort-sel"
-              value={sort}
-              onChange={(e) => setSort(e.target.value)}>
-              <option value="default">Default</option>
-              <option value="az">A → Z</option>
-              <option value="za">Z → A</option>
-            </select>
-          </div>
-
-          <div className="cpr__ctrl-div" />
-
-          {/* view toggle */}
-          <div className="cpr__view-toggle">
-            <button
-              className={`cpr__view-btn ${viewMode === "grid" ? "cpr__view-btn--on" : ""}`}
-              onClick={() => setViewMode("grid")}
-              title="Grid view">
-              <LayoutGrid size={15} />
-            </button>
-            <button
-              className={`cpr__view-btn ${viewMode === "list" ? "cpr__view-btn--on" : ""}`}
-              onClick={() => setViewMode("list")}
-              title="List view">
-              <List size={15} />
-            </button>
-          </div>
-        </div>
-
-        {/* ══════════ META ══════════ */}
-        <div className="cpr__meta">
-          <span className="cpr__meta-count">
-            Showing <strong>{filtered.length}</strong> of {products.length}{" "}
-            products
+        <div className="rup-hero-actions">
+          <span className="rup-btn-ghost" style={{ cursor: "default" }}>
+            <ShoppingBag size={15} />
+            {products.length} {products.length === 1 ? "Product" : "Products"}
           </span>
         </div>
+      </section>
 
-        {/* ══════════ CONTENT ══════════ */}
-        {filtered.length === 0 ? (
-          <div className="cpr__no-results">
-            <Search size={48} />
-            <h4>No products match your search</h4>
-            <p>
-              No results for <strong>"{search}"</strong> in {categoryName}. Try
-              a different keyword.
-            </p>
-            <button
-              className="cpr__btn-clear-search"
-              onClick={() => setSearch("")}>
-              <X size={12} /> Clear Search
-            </button>
+      {products.length === 0 ? (
+        <div className="rup-empty">
+          <span className="rup-empty-ico">
+            <Package size={26} />
+          </span>
+          <h3>No Products Available Yet</h3>
+          <p>
+            We&apos;re updating the <strong>{categoryName}</strong> collection.
+            Explore other fresh categories in the meantime.
+          </p>
+          <button
+            type="button"
+            className="rup-btn-primary"
+            onClick={() => navigate("/user/categories")}
+          >
+            <Layers size={15} /> Browse All Categories
+          </button>
+        </div>
+      ) : (
+        <>
+          {/* Toolbar */}
+          <div className="rup-toolbar">
+            <div className="rup-search">
+              <Search size={16} className="rup-search-ico" />
+              <input
+                type="text"
+                placeholder={`Search in ${categoryName}…`}
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+              {search && (
+                <button
+                  type="button"
+                  className="rup-search-clear"
+                  onClick={() => setSearch("")}
+                  aria-label="Clear search"
+                >
+                  <X size={12} />
+                </button>
+              )}
+            </div>
+
+            <div className="rup-pills" role="group" aria-label="Sort products">
+              {SORT_OPTIONS.map((opt) => (
+                <button
+                  key={opt.key}
+                  type="button"
+                  className={`rup-pill ${sort === opt.key ? "is-active" : ""}`}
+                  onClick={() => setSort(opt.key)}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="rup-view-toggle">
+              <button
+                type="button"
+                className={`rup-view-btn ${viewMode === "grid" ? "is-active" : ""}`}
+                onClick={() => setViewMode("grid")}
+                aria-label="Grid view"
+              >
+                <LayoutGrid size={16} />
+              </button>
+              <button
+                type="button"
+                className={`rup-view-btn ${viewMode === "list" ? "is-active" : ""}`}
+                onClick={() => setViewMode("list")}
+                aria-label="List view"
+              >
+                <List size={16} />
+              </button>
+            </div>
           </div>
-        ) : viewMode === "grid" ? (
-          /* ── GRID VIEW ── */
-          <div className="cpr__grid">
-            {filtered.map((p) => (
-              <div
-                key={p.id}
-                className="cpr__gcard"
-                onClick={() => navigate(`/user/product/${p.slug}`)}>
-                {/* image */}
-                <div className="cpr__gcard-img-wrap">
-                  {p.imageUrl ? (
-                    <img
-                      src={p.imageUrl}
-                      alt={p.name}
-                      className="cpr__gcard-img"
-                    />
-                  ) : (
-                    <div className="cpr__gcard-img-placeholder">
-                      <Package size={52} />
-                    </div>
-                  )}
 
-                  {/* hover overlay */}
-                  <div className="cpr__gcard-overlay">
-                    <span className="cpr__hover-chip">
-                      <Eye size={13} /> View Details
+          <p style={{ fontSize: "0.82rem", color: "#766267", fontWeight: 600 }}>
+            Showing <strong style={{ color: "#1e0d12" }}>{filtered.length}</strong>{" "}
+            of {products.length} {products.length === 1 ? "product" : "products"}
+          </p>
+
+          {filtered.length === 0 ? (
+            <div className="rup-empty">
+              <span className="rup-empty-ico">
+                <Search size={24} />
+              </span>
+              <h3>No matching products</h3>
+              <p>
+                No results for <strong>&ldquo;{search}&rdquo;</strong> in{" "}
+                {categoryName}.
+              </p>
+              <button
+                type="button"
+                className="rup-btn-outline"
+                onClick={() => setSearch("")}
+              >
+                <X size={14} /> Clear Search
+              </button>
+            </div>
+          ) : viewMode === "grid" ? (
+            <div className="rup-prod-grid">
+              {filtered.map((p) => (
+                <article
+                  key={p.id}
+                  className="rup-prod-card"
+                  onClick={() => navigate(`/user/product/${p.slug}`)}
+                >
+                  <div className="rup-prod-media">
+                    <span className="rup-prod-tag">
+                      <Tag size={9} /> RAJBHOG
                     </span>
+                    {p.imageUrl ? (
+                      <img src={p.imageUrl} alt={p.name} loading="lazy" />
+                    ) : (
+                      <span className="rup-prod-ph">
+                        <Package size={44} />
+                      </span>
+                    )}
                   </div>
-
-                  {/* floating category pill */}
-                  <span className="cpr__gcard-cat">
-                    <Tag size={9} /> RAJBHOG
-                  </span>
-                </div>
-
-                {/* info */}
-                <div className="cpr__gcard-info">
-                  <p className="cpr__gcard-name">{p.name}</p>
-                  {p.description && (
-                    <p className="cpr__gcard-desc">
-                      {p.description.slice(0, 70)}
-                      {p.description.length > 70 ? "…" : ""}
-                    </p>
-                  )}
-                </div>
-
-                {/* footer button */}
-                <div className="cpr__gcard-foot">
-                  <button className="cpr__btn-view">
-                    <Eye size={13} /> View Product
+                  <div className="rup-prod-body">
+                    <h3 className="rup-prod-name">{p.name}</h3>
+                    {p.description && (
+                      <p className="rup-prod-desc">{p.description}</p>
+                    )}
+                  </div>
+                  <div className="rup-prod-foot">
+                    <button
+                      type="button"
+                      className="rup-btn-primary"
+                      style={{ width: "100%", minHeight: 38 }}
+                    >
+                      <Eye size={14} /> View Product
+                    </button>
+                  </div>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <div className="rup-list">
+              {filtered.map((p) => (
+                <div
+                  key={p.id}
+                  className="rup-row is-clickable"
+                  onClick={() => navigate(`/user/product/${p.slug}`)}
+                >
+                  <div className="rup-prod-thumb">
+                    {p.imageUrl ? (
+                      <img src={p.imageUrl} alt={p.name} loading="lazy" />
+                    ) : (
+                      <Package size={24} color="#a9948c" />
+                    )}
+                  </div>
+                  <div className="rup-row-main">
+                    <p className="rup-row-title">{p.name}</p>
+                    {p.description && (
+                      <p className="rup-row-sub">
+                        {p.description.length > 110
+                          ? `${p.description.slice(0, 110)}…`
+                          : p.description}
+                      </p>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    className="rup-link-btn"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      navigate(`/user/product/${p.slug}`);
+                    }}
+                  >
+                    <Eye size={14} /> View
                   </button>
                 </div>
-              </div>
-            ))}
-          </div>
-        ) : (
-          /* ── LIST VIEW ── */
-          <div className="cpr__list">
-            {filtered.map((p) => (
-              <div
-                key={p.id}
-                className="cpr__lrow"
-                onClick={() => navigate(`/product/${p.slug}`)}>
-                {/* thumbnail */}
-                <div className="cpr__lrow-thumb">
-                  {p.imageUrl ? (
-                    <img src={p.imageUrl} alt={p.name} />
-                  ) : (
-                    <div className="cpr__lrow-thumb-ph">
-                      <Package size={28} />
-                    </div>
-                  )}
-                </div>
-
-                {/* info */}
-                <div className="cpr__lrow-info">
-                  <div className="cpr__lrow-name">{p.name}</div>
-                  {p.description && (
-                    <p className="cpr__lrow-desc">
-                      {p.description.slice(0, 120)}
-                      {p.description.length > 120 ? "…" : ""}
-                    </p>
-                  )}
-                </div>
-
-                {/* action */}
-                <div className="cpr__lrow-right">
-                  <button className="cpr__btn-view-sm">
-                    <Eye size={13} /> View
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+              ))}
+            </div>
+          )}
+        </>
+      )}
     </div>
   );
 }
