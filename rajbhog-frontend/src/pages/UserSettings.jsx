@@ -1,33 +1,43 @@
-import { useEffect, useState } from "react";
+// src/pages/UserSettings.jsx
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import {
   AlertTriangle,
+  ArrowRight,
+  BadgeCheck,
   Check,
+  Headphones,
+  LogOut,
   Mail,
   MapPin,
+  Package,
   Phone,
   Plus,
   Save,
-  Sparkles,
+  ShieldCheck,
   Star,
   Trash2,
   User,
+  Wallet,
   X,
 } from "lucide-react";
+
 import { getMyProfile, updateFullName } from "../api/user/profileApi";
-import PageLoader from "../components/PageLoader";
 import {
-  getPhones,
   addPhone,
-  makePrimaryPhone,
   deletePhone,
+  getPhones,
+  makePrimaryPhone,
 } from "../api/user/phoneApi";
 import {
-  getMyAddresses,
   addAddress,
-  makeDefaultAddress,
   deleteAddress,
+  getMyAddresses,
+  makeDefaultAddress,
 } from "../api/user/addressApi";
+import PageLoader from "../components/PageLoader";
+import { getErrorMessage } from "../utils/getErrorMessage";
 import "../styles/UserPortal.css";
 
 const EMPTY_ADDR = {
@@ -39,10 +49,26 @@ const EMPTY_ADDR = {
   isDefault: false,
 };
 
+function getInitials(name, email) {
+  const source = (name || email || "R").trim();
+  const parts = source.split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  }
+  return source.slice(0, 2).toUpperCase();
+}
+
 export default function UserSettings() {
+  const navigate = useNavigate();
+
   const [activeTab, setActiveTab] = useState("profile");
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [savingName, setSavingName] = useState(false);
+  const [savingPhone, setSavingPhone] = useState(false);
+  const [savingAddr, setSavingAddr] = useState(false);
+  const [busyId, setBusyId] = useState(null);
+
   const [fullName, setFullName] = useState("");
   const [phones, setPhones] = useState([]);
   const [addresses, setAddresses] = useState([]);
@@ -53,6 +79,26 @@ export default function UserSettings() {
 
   const [phoneInput, setPhoneInput] = useState("");
   const [addressInput, setAddressInput] = useState(EMPTY_ADDR);
+
+  const anyModalOpen = showPhoneModal || showAddressModal || Boolean(deleteTarget);
+
+  useEffect(() => {
+    if (!anyModalOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e) => {
+      if (e.key === "Escape") {
+        setShowPhoneModal(false);
+        setShowAddressModal(false);
+        setDeleteTarget(null);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [anyModalOpen]);
 
   const loadAll = async () => {
     try {
@@ -65,8 +111,8 @@ export default function UserSettings() {
       setFullName(p.data?.fullName || "");
       setPhones(Array.isArray(ph.data) ? ph.data : []);
       setAddresses(Array.isArray(ad.data) ? ad.data : []);
-    } catch {
-      toast.error("Could not load your account details");
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Could not load your account details"));
     } finally {
       setLoading(false);
     }
@@ -82,8 +128,12 @@ export default function UserSettings() {
         setPhones(Array.isArray(ph.data) ? ph.data : []);
         setAddresses(Array.isArray(ad.data) ? ad.data : []);
       })
-      .catch(() => {
-        if (active) toast.error("Could not load your account details");
+      .catch((err) => {
+        if (active) {
+          toast.error(
+            getErrorMessage(err, "Could not load your account details"),
+          );
+        }
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -93,121 +143,258 @@ export default function UserSettings() {
     };
   }, []);
 
+  const primaryPhone = useMemo(
+    () => phones.find((p) => p.isPrimary) || phones[0] || null,
+    [phones],
+  );
+  const defaultAddress = useMemo(
+    () => addresses.find((a) => a.isDefault) || addresses[0] || null,
+    [addresses],
+  );
+
   const saveName = async () => {
-    if (!fullName.trim()) {
-      toast.error("Full name cannot be empty");
+    const trimmed = fullName.trim();
+    if (!trimmed || trimmed.length < 3) {
+      toast.error("Please enter your full name (at least 3 characters)");
       return;
     }
     try {
-      await updateFullName(fullName.trim());
-      localStorage.setItem("fullName", fullName.trim());
-      toast.success("Name updated successfully");
+      setSavingName(true);
+      await updateFullName(trimmed);
+      localStorage.setItem("fullName", trimmed);
+      toast.success("Profile name updated");
       await loadAll();
-    } catch {
-      toast.error("Failed to update name");
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Failed to update name"));
+    } finally {
+      setSavingName(false);
     }
   };
 
   const savePhone = async () => {
-    if (!/^[0-9]{10}$/.test(phoneInput.trim())) {
-      toast.error("Enter a valid 10-digit mobile number");
+    const clean = phoneInput.replace(/\D/g, "");
+    if (!/^[6-9]\d{9}$/.test(clean)) {
+      toast.error("Enter a valid 10-digit Indian mobile number");
       return;
     }
     try {
-      await addPhone({ phoneNumber: phoneInput.trim() });
+      setSavingPhone(true);
+      await addPhone({ phoneNumber: clean });
       toast.success("Phone number added");
       setPhoneInput("");
       setShowPhoneModal(false);
       await loadAll();
-    } catch {
-      toast.error("Failed to add phone number");
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Failed to add phone number"));
+    } finally {
+      setSavingPhone(false);
     }
   };
 
   const saveAddress = async () => {
     const { addressLine1, city, state, pincode } = addressInput;
-    if (!addressLine1.trim() || !city.trim() || !state.trim() || !/^[0-9]{6}$/.test(pincode.trim())) {
+    if (
+      !addressLine1.trim() ||
+      !city.trim() ||
+      !state.trim() ||
+      !/^\d{6}$/.test(pincode.trim())
+    ) {
       toast.error("Fill all required fields with a valid 6-digit pincode");
       return;
     }
     try {
-      await addAddress(addressInput);
+      setSavingAddr(true);
+      await addAddress({
+        ...addressInput,
+        addressLine1: addressLine1.trim(),
+        addressLine2: addressInput.addressLine2.trim(),
+        city: city.trim(),
+        state: state.trim(),
+        pincode: pincode.trim(),
+      });
       toast.success("Delivery address added");
       setShowAddressModal(false);
       setAddressInput(EMPTY_ADDR);
       await loadAll();
-    } catch {
-      toast.error("Failed to add address");
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Failed to add address"));
+    } finally {
+      setSavingAddr(false);
+    }
+  };
+
+  const handleSetPrimaryPhone = async (id) => {
+    try {
+      setBusyId(`ph-${id}`);
+      await makePrimaryPhone(id);
+      toast.success("Primary phone updated");
+      await loadAll();
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Could not update primary phone"));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleSetDefaultAddress = async (id) => {
+    try {
+      setBusyId(`ad-${id}`);
+      await makeDefaultAddress(id);
+      toast.success("Default delivery address updated");
+      await loadAll();
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Could not update default address"));
+    } finally {
+      setBusyId(null);
     }
   };
 
   const confirmDelete = async () => {
     if (!deleteTarget) return;
     try {
+      setBusyId(`del-${deleteTarget.id}`);
       if (deleteTarget.type === "phone") {
         await deletePhone(deleteTarget.id);
-        toast.success("Phone removed");
+        toast.success("Phone number removed");
       } else {
         await deleteAddress(deleteTarget.id);
         toast.success("Address removed");
       }
       setDeleteTarget(null);
       await loadAll();
-    } catch {
-      toast.error("Could not delete item");
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Could not delete item"));
+    } finally {
+      setBusyId(null);
     }
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("role");
+    localStorage.removeItem("fullName");
+    toast.success("Signed out successfully");
+    navigate("/login");
   };
 
   if (loading) {
     return (
       <div className="rup-page">
-        <PageLoader message="Loading your account…" />
+        <PageLoader message="Loading your profile…" />
       </div>
     );
   }
 
   if (!profile) return null;
 
-  const completion =
-    (profile.fullName ? 34 : 0) +
-    (phones.length > 0 ? 33 : 0) +
-    (addresses.length > 0 ? 33 : 0);
+  const hasName = Boolean(profile.fullName?.trim());
+  const hasPhone = phones.length > 0;
+  const hasAddr = addresses.length > 0;
+  const completion = (hasName ? 34 : 0) + (hasPhone ? 33 : 0) + (hasAddr ? 33 : 0);
+  const nameChanged = fullName.trim() !== (profile.fullName || "").trim();
 
   return (
     <div className="rup-page">
-      <section className="rup-hero">
-        <div className="rup-hero-left">
-          <span className="rup-eyebrow">
-            <Sparkles size={11} /> Account Preferences
-          </span>
-          <h1 className="rup-title">
-            {profile.fullName || <em>Your Account</em>}
-          </h1>
-          <p className="rup-sub" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-            <Mail size={13} /> {profile.email}
-          </p>
+      {/* MODERN IDENTITY HERO */}
+      <section className="rup-prof-hero">
+        <div className="rup-prof-identity">
+          <div className="rup-avatar" aria-hidden="true">
+            {getInitials(profile.fullName, profile.email)}
+            <span className="rup-avatar-dot" title="Verified account">
+              <Check size={12} strokeWidth={3} />
+            </span>
+          </div>
+
+          <div className="rup-prof-meta">
+            <span className="rup-eyebrow">
+              <BadgeCheck size={12} /> Verified RAJBHOG Member
+            </span>
+            <h1 className="rup-title">
+              {profile.fullName || <em>Your Profile</em>}
+            </h1>
+            <div className="rup-prof-chips">
+              <span className="rup-prof-chip">
+                <Mail size={12} /> {profile.email}
+              </span>
+              {primaryPhone && (
+                <span className="rup-prof-chip">
+                  <Phone size={12} /> +91 {primaryPhone.phoneNumber}
+                </span>
+              )}
+            </div>
+          </div>
         </div>
 
-        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-          <div style={{ fontSize: 11, fontWeight: 800, color: "#fde68a", textTransform: "uppercase", letterSpacing: "0.08em" }}>
-            Profile {completion}% complete
+        <div className="rup-prof-progress-card">
+          <div className="rup-prof-prog-top">
+            <span>Profile Strength</span>
+            <span>{completion}%</span>
           </div>
-          <div className="rup-progress">
+          <div className="rup-progress" style={{ width: "100%" }}>
             <i style={{ width: `${completion}%` }} />
+          </div>
+          <div className="rup-prof-checklist">
+            <span className={`rup-prof-check ${hasName ? "is-done" : ""}`}>
+              <Check size={10} /> Name
+            </span>
+            <span className={`rup-prof-check ${hasPhone ? "is-done" : ""}`}>
+              <Check size={10} /> Phone
+            </span>
+            <span className={`rup-prof-check ${hasAddr ? "is-done" : ""}`}>
+              <Check size={10} /> Address
+            </span>
           </div>
         </div>
       </section>
 
-      <div className="rup-tabs">
+      {/* SNAPSHOT STATS */}
+      <section className="rup-stats">
+        <div className="rup-stat">
+          <span className="rup-stat-ico tone-maroon">
+            <Phone size={20} />
+          </span>
+          <div className="rup-stat-body">
+            <span className="rup-stat-label">Saved Phones</span>
+            <strong className="rup-stat-value">{phones.length}</strong>
+          </div>
+        </div>
+        <div className="rup-stat">
+          <span className="rup-stat-ico tone-gold">
+            <MapPin size={20} />
+          </span>
+          <div className="rup-stat-body">
+            <span className="rup-stat-label">Delivery Addresses</span>
+            <strong className="rup-stat-value">{addresses.length}</strong>
+          </div>
+        </div>
+        <div className="rup-stat">
+          <span className="rup-stat-ico tone-green">
+            <ShieldCheck size={20} />
+          </span>
+          <div className="rup-stat-body">
+            <span className="rup-stat-label">Default Pincode</span>
+            <strong className="rup-stat-value">
+              {defaultAddress?.pincode || "—"}
+            </strong>
+          </div>
+        </div>
+      </section>
+
+      {/* TABS */}
+      <div className="rup-tabs" role="tablist">
         <button
           type="button"
+          role="tab"
+          aria-selected={activeTab === "profile"}
           className={`rup-tab ${activeTab === "profile" ? "is-active" : ""}`}
           onClick={() => setActiveTab("profile")}
         >
-          <User size={15} /> Profile
+          <User size={15} /> Profile Overview
         </button>
         <button
           type="button"
+          role="tab"
+          aria-selected={activeTab === "phones"}
           className={`rup-tab ${activeTab === "phones" ? "is-active" : ""}`}
           onClick={() => setActiveTab("phones")}
         >
@@ -215,6 +402,8 @@ export default function UserSettings() {
         </button>
         <button
           type="button"
+          role="tab"
+          aria-selected={activeTab === "addresses"}
           className={`rup-tab ${activeTab === "addresses" ? "is-active" : ""}`}
           onClick={() => setActiveTab("addresses")}
         >
@@ -222,49 +411,152 @@ export default function UserSettings() {
         </button>
       </div>
 
-      {/* PROFILE */}
+      {/* PROFILE TAB */}
       {activeTab === "profile" && (
-        <section className="rup-panel" style={{ maxWidth: 680 }}>
-          <div className="rup-section-title">
-            <span className="rup-section-ico">
-              <User size={18} />
-            </span>
-            <h2>Personal Information</h2>
-          </div>
+        <div className="rup-prof-grid">
+          <section className="rup-panel">
+            <div className="rup-section-title">
+              <span className="rup-section-ico">
+                <User size={18} />
+              </span>
+              <h2>Personal Information</h2>
+            </div>
 
-          <div className="rup-field">
-            <label className="rup-label">Full Name</label>
-            <input
-              type="text"
-              className="rup-input"
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              placeholder="Enter your full name"
-            />
-          </div>
+            <div className="rup-field">
+              <label className="rup-label" htmlFor="prof-fullname">
+                Full Name
+              </label>
+              <div className="rup-input-wrap">
+                <User size={16} className="rup-input-ico" />
+                <input
+                  id="prof-fullname"
+                  type="text"
+                  className="rup-input has-ico"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  placeholder="Enter your full name"
+                />
+              </div>
+            </div>
 
-          <div className="rup-field">
-            <label className="rup-label">Email Address</label>
-            <input
-              type="email"
-              className="rup-input"
-              value={profile.email}
-              disabled
-            />
-          </div>
+            <div className="rup-field">
+              <label className="rup-label" htmlFor="prof-email">
+                Verified Email Address
+              </label>
+              <div className="rup-input-wrap">
+                <Mail size={16} className="rup-input-ico" />
+                <input
+                  id="prof-email"
+                  type="email"
+                  className="rup-input has-ico"
+                  value={profile.email}
+                  disabled
+                />
+              </div>
+              <span style={{ fontSize: "0.75rem", color: "#15803d", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 4 }}>
+                <BadgeCheck size={13} /> Used for OTP login &amp; order invoices
+              </span>
+            </div>
 
-          <button
-            type="button"
-            className="rup-btn-primary"
-            style={{ alignSelf: "flex-start" }}
-            onClick={saveName}
-          >
-            <Save size={15} /> Save Changes
-          </button>
-        </section>
+            <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
+              <button
+                type="button"
+                className="rup-btn-primary"
+                disabled={savingName || !nameChanged}
+                onClick={saveName}
+              >
+                <Save size={15} />
+                {savingName ? "Saving…" : "Save Changes"}
+              </button>
+              {nameChanged && (
+                <button
+                  type="button"
+                  className="rup-btn-outline"
+                  onClick={() => setFullName(profile.fullName || "")}
+                >
+                  Reset
+                </button>
+              )}
+            </div>
+          </section>
+
+          <div className="rup-col">
+            <section className="rup-panel">
+              <div className="rup-section-title">
+                <span className="rup-section-ico">
+                  <ShieldCheck size={18} />
+                </span>
+                <h2>Quick Access</h2>
+              </div>
+
+              <div className="rup-list">
+                <button
+                  type="button"
+                  className="rup-shortcut-btn"
+                  onClick={() => navigate("/user/orders")}
+                >
+                  <span className="rup-shortcut-left">
+                    <span className="rup-shortcut-ico">
+                      <Package size={16} />
+                    </span>
+                    My Orders &amp; Invoices
+                  </span>
+                  <ArrowRight size={15} color="#766267" />
+                </button>
+
+                <button
+                  type="button"
+                  className="rup-shortcut-btn"
+                  onClick={() => navigate("/user/wallet")}
+                >
+                  <span className="rup-shortcut-left">
+                    <span className="rup-shortcut-ico">
+                      <Wallet size={16} />
+                    </span>
+                    RAJBHOG Wallet &amp; Refunds
+                  </span>
+                  <ArrowRight size={15} color="#766267" />
+                </button>
+
+                <button
+                  type="button"
+                  className="rup-shortcut-btn"
+                  onClick={() => navigate("/user/my-contacts")}
+                >
+                  <span className="rup-shortcut-left">
+                    <span className="rup-shortcut-ico">
+                      <Headphones size={16} />
+                    </span>
+                    Support Tickets
+                  </span>
+                  <ArrowRight size={15} color="#766267" />
+                </button>
+              </div>
+
+              <div className="rup-hr" />
+
+              <div className="rup-alert-note is-success">
+                <ShieldCheck size={16} style={{ flexShrink: 0, marginTop: 1 }} />
+                <span>
+                  Secured with <strong>passwordless OTP login</strong>. No
+                  password to remember or leak.
+                </span>
+              </div>
+
+              <button
+                type="button"
+                className="rup-btn-danger"
+                style={{ width: "100%" }}
+                onClick={handleLogout}
+              >
+                <LogOut size={15} /> Sign Out of Account
+              </button>
+            </section>
+          </div>
+        </div>
       )}
 
-      {/* PHONES */}
+      {/* PHONES TAB */}
       {activeTab === "phones" && (
         <section className="rup-panel">
           <div className="rup-section-head">
@@ -284,52 +576,75 @@ export default function UserSettings() {
           </div>
 
           {phones.length === 0 ? (
-            <div className="rup-empty" style={{ border: "none", padding: "32px 12px" }}>
-              <p>No phone numbers saved yet.</p>
+            <div className="rup-empty" style={{ border: "none", padding: "36px 12px" }}>
+              <span className="rup-empty-ico">
+                <Phone size={24} />
+              </span>
+              <h3>No phone numbers saved</h3>
+              <p>Add a mobile number so our delivery partner can reach you easily.</p>
+              <button
+                type="button"
+                className="rup-btn-primary"
+                onClick={() => setShowPhoneModal(true)}
+              >
+                <Plus size={15} /> Add Your First Phone
+              </button>
             </div>
           ) : (
-            <div className="rup-list">
+            <div className="rup-entity-grid">
               {phones.map((p) => (
-                <div key={p.id} className="rup-row">
-                  <span className="rup-stat-ico tone-maroon">
-                    <Phone size={17} />
-                  </span>
-                  <div className="rup-row-main">
-                    <div className="rup-row-title">{p.phoneNumber}</div>
+                <article
+                  key={p.id}
+                  className={`rup-entity-card ${p.isPrimary ? "is-primary" : ""}`}
+                >
+                  <div className="rup-entity-top">
+                    <span className={`rup-stat-ico ${p.isPrimary ? "tone-gold" : "tone-maroon"}`}>
+                      <Phone size={18} />
+                    </span>
+                    <div className="rup-entity-main">
+                      <p className="rup-entity-title">+91 {p.phoneNumber}</p>
+                      <p className="rup-entity-sub">
+                        {p.isPrimary
+                          ? "Used for order updates & doorstep delivery"
+                          : "Alternate contact number"}
+                      </p>
+                    </div>
                     {p.isPrimary && (
-                      <span className="rup-badge tone-gold" style={{ marginTop: 4 }}>
+                      <span className="rup-badge tone-gold">
                         <Star size={10} /> Primary
                       </span>
                     )}
                   </div>
-                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+
+                  <div className="rup-entity-foot">
                     {!p.isPrimary && (
                       <button
                         type="button"
                         className="rup-btn-outline"
-                        style={{ minHeight: 34, padding: "0 12px", fontSize: 12 }}
-                        onClick={() => makePrimaryPhone(p.id).then(loadAll)}
+                        disabled={busyId === `ph-${p.id}`}
+                        style={{ minHeight: 34, padding: "0 13px", fontSize: 12 }}
+                        onClick={() => handleSetPrimaryPhone(p.id)}
                       >
-                        Make Primary
+                        {busyId === `ph-${p.id}` ? "Updating…" : "Make Primary"}
                       </button>
                     )}
                     <button
                       type="button"
                       className="rup-btn-danger"
-                      style={{ minHeight: 34, padding: "0 12px", fontSize: 12 }}
+                      style={{ minHeight: 34, padding: "0 13px", fontSize: 12 }}
                       onClick={() => setDeleteTarget({ type: "phone", id: p.id })}
                     >
                       <Trash2 size={13} /> Delete
                     </button>
                   </div>
-                </div>
+                </article>
               ))}
             </div>
           )}
         </section>
       )}
 
-      {/* ADDRESSES */}
+      {/* ADDRESSES TAB */}
       {activeTab === "addresses" && (
         <section className="rup-panel">
           <div className="rup-section-head">
@@ -349,122 +664,175 @@ export default function UserSettings() {
           </div>
 
           {addresses.length === 0 ? (
-            <div className="rup-empty" style={{ border: "none", padding: "32px 12px" }}>
-              <p>No delivery addresses saved yet.</p>
+            <div className="rup-empty" style={{ border: "none", padding: "36px 12px" }}>
+              <span className="rup-empty-ico">
+                <MapPin size={24} />
+              </span>
+              <h3>No delivery addresses saved</h3>
+              <p>Save your home or shop address for faster one-tap checkout.</p>
+              <button
+                type="button"
+                className="rup-btn-primary"
+                onClick={() => setShowAddressModal(true)}
+              >
+                <Plus size={15} /> Add Delivery Address
+              </button>
             </div>
           ) : (
-            <div className="rup-list">
+            <div className="rup-entity-grid">
               {addresses.map((a) => (
-                <div key={a.id} className="rup-row">
-                  <span className="rup-stat-ico tone-gold">
-                    <MapPin size={17} />
-                  </span>
-                  <div className="rup-row-main">
-                    <div className="rup-row-title">{a.addressLine1}</div>
-                    <div className="rup-row-sub">
-                      {a.addressLine2 ? `${a.addressLine2}, ` : ""}
-                      {a.city}, {a.state} — {a.pincode}
+                <article
+                  key={a.id}
+                  className={`rup-entity-card ${a.isDefault ? "is-primary" : ""}`}
+                >
+                  <div className="rup-entity-top">
+                    <span className={`rup-stat-ico ${a.isDefault ? "tone-green" : "tone-maroon"}`}>
+                      <MapPin size={18} />
+                    </span>
+                    <div className="rup-entity-main">
+                      <p className="rup-entity-title">{a.addressLine1}</p>
+                      <p className="rup-entity-sub">
+                        {a.addressLine2 ? `${a.addressLine2}, ` : ""}
+                        {a.city}, {a.state} — <strong>{a.pincode}</strong>
+                      </p>
                     </div>
                     {a.isDefault && (
-                      <span className="rup-badge tone-green" style={{ marginTop: 5 }}>
+                      <span className="rup-badge tone-green">
                         <Check size={10} /> Default
                       </span>
                     )}
                   </div>
-                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+
+                  <div className="rup-entity-foot">
                     {!a.isDefault && (
                       <button
                         type="button"
                         className="rup-btn-outline"
-                        style={{ minHeight: 34, padding: "0 12px", fontSize: 12 }}
-                        onClick={() => makeDefaultAddress(a.id).then(loadAll)}
+                        disabled={busyId === `ad-${a.id}`}
+                        style={{ minHeight: 34, padding: "0 13px", fontSize: 12 }}
+                        onClick={() => handleSetDefaultAddress(a.id)}
                       >
-                        Make Default
+                        {busyId === `ad-${a.id}` ? "Updating…" : "Make Default"}
                       </button>
                     )}
                     <button
                       type="button"
                       className="rup-btn-danger"
-                      style={{ minHeight: 34, padding: "0 12px", fontSize: 12 }}
+                      style={{ minHeight: 34, padding: "0 13px", fontSize: 12 }}
                       onClick={() => setDeleteTarget({ type: "address", id: a.id })}
                     >
                       <Trash2 size={13} /> Delete
                     </button>
                   </div>
-                </div>
+                </article>
               ))}
             </div>
           )}
         </section>
       )}
 
-      {/* PHONE MODAL */}
+      {/* ADD PHONE MODAL */}
       {showPhoneModal && (
-        <div className="rup-backdrop" onClick={() => setShowPhoneModal(false)}>
-          <div className="rup-modal" onClick={(e) => e.stopPropagation()}>
-            <div className="rup-modal-head">
-              <h3>Add Phone Number</h3>
+        <div
+          className="rmd-backdrop"
+          onClick={() => setShowPhoneModal(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Add phone number"
+        >
+          <div className="rmd-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="rmd-head">
+              <div className="rmd-head-left">
+                <span className="rmd-head-ico">
+                  <Phone size={18} />
+                </span>
+                <div>
+                  <h3>Add Phone Number</h3>
+                  <p>Used for delivery coordination</p>
+                </div>
+              </div>
               <button
                 type="button"
-                className="rup-btn-outline"
-                style={{ minHeight: 32, padding: "0 8px" }}
+                className="rmd-close"
                 onClick={() => setShowPhoneModal(false)}
+                aria-label="Close"
               >
                 <X size={16} />
               </button>
             </div>
-            <div className="rup-modal-body">
+            <div className="rmd-body">
               <div className="rup-field">
-                <label className="rup-label">10-Digit Mobile Number</label>
+                <label className="rup-label" htmlFor="modal-phone-input">
+                  10-Digit Mobile Number
+                </label>
                 <input
+                  id="modal-phone-input"
                   type="tel"
                   maxLength={10}
                   className="rup-input"
                   value={phoneInput}
-                  onChange={(e) => setPhoneInput(e.target.value)}
+                  onChange={(e) => setPhoneInput(e.target.value.replace(/\D/g, ""))}
                   placeholder="9876543210"
                 />
               </div>
             </div>
-            <div className="rup-modal-foot">
+            <div className="rmd-foot">
               <button
                 type="button"
-                className="rup-btn-outline"
+                className="rmd-btn-cancel"
                 onClick={() => setShowPhoneModal(false)}
               >
                 Cancel
               </button>
               <button
                 type="button"
-                className="rup-btn-primary"
+                className="rmd-btn-submit"
+                disabled={savingPhone}
                 onClick={savePhone}
               >
-                Save Phone
+                {savingPhone ? "Saving…" : "Save Phone"}
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* ADDRESS MODAL */}
+      {/* ADD ADDRESS MODAL */}
       {showAddressModal && (
-        <div className="rup-backdrop" onClick={() => setShowAddressModal(false)}>
-          <div className="rup-modal" onClick={(e) => e.stopPropagation()}>
-            <div className="rup-modal-head">
-              <h3>Add Delivery Address</h3>
+        <div
+          className="rmd-backdrop"
+          onClick={() => setShowAddressModal(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Add delivery address"
+        >
+          <div className="rmd-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="rmd-head">
+              <div className="rmd-head-left">
+                <span className="rmd-head-ico">
+                  <MapPin size={18} />
+                </span>
+                <div>
+                  <h3>Add Delivery Address</h3>
+                  <p>Nokha, Sasaram &amp; nearby Rohtas areas</p>
+                </div>
+              </div>
               <button
                 type="button"
-                className="rup-btn-outline"
-                style={{ minHeight: 32, padding: "0 8px" }}
+                className="rmd-close"
                 onClick={() => setShowAddressModal(false)}
+                aria-label="Close"
               >
                 <X size={16} />
               </button>
             </div>
-            <div className="rup-modal-body">
+            <div className="rmd-body">
               <div className="rup-field">
-                <label className="rup-label">Address Line 1 *</label>
+                <label className="rup-label" htmlFor="addr-line1">
+                  Address Line 1 *
+                </label>
                 <input
+                  id="addr-line1"
                   className="rup-input"
                   value={addressInput.addressLine1}
                   onChange={(e) =>
@@ -474,103 +842,136 @@ export default function UserSettings() {
                 />
               </div>
               <div className="rup-field">
-                <label className="rup-label">Address Line 2</label>
+                <label className="rup-label" htmlFor="addr-line2">
+                  Address Line 2 (Optional)
+                </label>
                 <input
+                  id="addr-line2"
                   className="rup-input"
                   value={addressInput.addressLine2}
                   onChange={(e) =>
                     setAddressInput({ ...addressInput, addressLine2: e.target.value })
                   }
-                  placeholder="Street, Landmark (optional)"
+                  placeholder="Street, Landmark"
                 />
               </div>
               <div className="rup-row-2">
                 <div className="rup-field">
-                  <label className="rup-label">City *</label>
+                  <label className="rup-label" htmlFor="addr-city">
+                    City *
+                  </label>
                   <input
+                    id="addr-city"
                     className="rup-input"
                     value={addressInput.city}
                     onChange={(e) =>
                       setAddressInput({ ...addressInput, city: e.target.value })
                     }
+                    placeholder="Nokha"
                   />
                 </div>
                 <div className="rup-field">
-                  <label className="rup-label">State *</label>
+                  <label className="rup-label" htmlFor="addr-state">
+                    State *
+                  </label>
                   <input
+                    id="addr-state"
                     className="rup-input"
                     value={addressInput.state}
                     onChange={(e) =>
                       setAddressInput({ ...addressInput, state: e.target.value })
                     }
+                    placeholder="Bihar"
                   />
                 </div>
               </div>
               <div className="rup-field">
-                <label className="rup-label">Pincode *</label>
+                <label className="rup-label" htmlFor="addr-pin">
+                  Pincode *
+                </label>
                 <input
+                  id="addr-pin"
                   className="rup-input"
                   maxLength={6}
                   value={addressInput.pincode}
                   onChange={(e) =>
-                    setAddressInput({ ...addressInput, pincode: e.target.value })
+                    setAddressInput({
+                      ...addressInput,
+                      pincode: e.target.value.replace(/\D/g, ""),
+                    })
                   }
                   placeholder="802215"
                 />
               </div>
             </div>
-            <div className="rup-modal-foot">
+            <div className="rmd-foot">
               <button
                 type="button"
-                className="rup-btn-outline"
+                className="rmd-btn-cancel"
                 onClick={() => setShowAddressModal(false)}
               >
                 Cancel
               </button>
               <button
                 type="button"
-                className="rup-btn-primary"
+                className="rmd-btn-submit"
+                disabled={savingAddr}
                 onClick={saveAddress}
               >
-                Save Address
+                {savingAddr ? "Saving…" : "Save Address"}
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* DELETE MODAL */}
+      {/* DELETE CONFIRMATION MODAL */}
       {deleteTarget && (
-        <div className="rup-backdrop" onClick={() => setDeleteTarget(null)}>
-          <div className="rup-modal" style={{ maxWidth: 400 }} onClick={(e) => e.stopPropagation()}>
-            <div className="rup-modal-head">
-              <h3>Confirm Deletion</h3>
+        <div
+          className="rmd-backdrop"
+          onClick={() => setDeleteTarget(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Confirm deletion"
+        >
+          <div className="rmd-modal" style={{ maxWidth: 420 }} onClick={(e) => e.stopPropagation()}>
+            <div className="rmd-head">
+              <div className="rmd-head-left">
+                <span className="rmd-head-ico">
+                  <AlertTriangle size={18} />
+                </span>
+                <div>
+                  <h3>Confirm Deletion</h3>
+                  <p>Saved {deleteTarget.type}</p>
+                </div>
+              </div>
               <button
                 type="button"
-                className="rup-btn-outline"
-                style={{ minHeight: 32, padding: "0 8px" }}
+                className="rmd-close"
                 onClick={() => setDeleteTarget(null)}
+                aria-label="Close"
               >
                 <X size={16} />
               </button>
             </div>
-            <div className="rup-modal-body">
-              <p style={{ display: "flex", alignItems: "center", gap: 8, color: "#4a3a3f", fontSize: "0.88rem" }}>
-                <AlertTriangle size={18} color="#be123c" />
-                Delete this saved {deleteTarget.type}? This cannot be undone.
+            <div className="rmd-body">
+              <p style={{ margin: 0, color: "#4a3a3f", fontSize: "0.9rem", lineHeight: 1.55 }}>
+                Are you sure you want to remove this saved {deleteTarget.type}?
+                This action cannot be undone.
               </p>
             </div>
-            <div className="rup-modal-foot">
+            <div className="rmd-foot">
               <button
                 type="button"
-                className="rup-btn-outline"
+                className="rmd-btn-cancel"
                 onClick={() => setDeleteTarget(null)}
               >
                 Cancel
               </button>
               <button
                 type="button"
-                className="rup-btn-danger"
+                className="rmd-btn-submit"
+                disabled={busyId === `del-${deleteTarget.id}`}
                 onClick={confirmDelete}
               >
                 <Trash2 size={14} /> Delete

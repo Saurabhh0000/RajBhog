@@ -1,54 +1,30 @@
-// src/components/ProfileSetupDialog.jsx
-import { useState } from "react";
-import toast from "react-hot-toast";
+// src/pages/ProfileSetupDialog.jsx
+import { Fragment, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
+import toast from "react-hot-toast";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  MapPin,
+  Phone,
+  ShieldCheck,
+  User,
+} from "lucide-react";
 
 import { updateFullName } from "../api/user/profileApi";
 import { addPhone } from "../api/user/phoneApi";
 import { addAddress } from "../api/user/addressApi";
+import { getErrorMessage } from "../utils/getErrorMessage";
+import "../styles/UserPortal.css";
 
-import "../styles/ProfileSetupDialog.css";
-
-import {
-  User,
-  Phone,
-  MapPin,
-  ArrowRight,
-  CheckCircle,
-  Loader,
-  ShieldCheck,
-  Lock,
-} from "lucide-react";
-
-/* ── Step metadata ── */
 const STEPS = [
-  { num: 1, label: "Profile", Icon: User },
-  { num: 2, label: "Phone", Icon: Phone },
-  { num: 3, label: "Address", Icon: MapPin },
+  { num: 1, label: "Profile", title: "Complete Your Profile", sub: "Let's start with your full name", Icon: User },
+  { num: 2, label: "Phone", title: "Add Phone Number", sub: "Your primary doorstep delivery contact", Icon: Phone },
+  { num: 3, label: "Address", title: "Add Delivery Address", sub: "Where should we deliver your groceries?", Icon: MapPin },
 ];
 
-/* ── Step dot component ── */
-function StepDot({ stepNum, currentStep }) {
-  const done = stepNum < currentStep;
-  const active = stepNum === currentStep;
-  const { Icon } = STEPS.find((s) => s.num === stepNum);
-
-  return (
-    <div
-      className={[
-        "psd__step-dot",
-        done ? "psd__step-dot--done" : "",
-        active ? "psd__step-dot--active" : "",
-      ].join(" ")}>
-      {done ? <CheckCircle size={14} /> : <Icon size={14} />}
-    </div>
-  );
-}
-
-/* ============================================================
-   MAIN COMPONENT — ALL ORIGINAL LOGIC PRESERVED
-   props: open, onSuccess
-   ============================================================ */
 export default function ProfileSetupDialog({ open, onSuccess }) {
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
@@ -64,211 +40,178 @@ export default function ProfileSetupDialog({ open, onSuccess }) {
     pincode: "",
   });
 
+  useEffect(() => {
+    if (!open) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [open]);
+
   if (!open) return null;
 
-  /* ── step config for the header ── */
-  const stepMeta = {
-    1: {
-      Icon: User,
-      title: "Complete Your Profile",
-      sub: "Let's start with your full name",
-    },
-    2: {
-      Icon: Phone,
-      title: "Add Phone Number",
-      sub: "This will be your primary contact",
-    },
-    3: {
-      Icon: MapPin,
-      title: "Add Delivery Address",
-      sub: "We'll deliver your orders here",
-    },
-  };
-  const { Icon: StepIcon, title, sub } = stepMeta[step];
+  const current = STEPS[step - 1] || STEPS[0];
+  const StepIcon = current.Icon;
 
-  /* ── STEP 1 — original logic, improved toast ── */
   const handleName = async () => {
-    if (!fullName.trim()) {
-      toast.error("Full name is required");
-      return;
-    }
-
-    if (fullName.trim().length < 3) {
+    const trimmed = fullName.trim();
+    if (!trimmed || trimmed.length < 3) {
       toast.error("Name must be at least 3 characters");
       return;
     }
     try {
       setLoading(true);
-      await updateFullName(fullName);
-      localStorage.setItem("fullName", fullName);
+      await updateFullName(trimmed);
+      localStorage.setItem("fullName", trimmed);
       setStep(2);
-    } catch {
-      toast.error("Failed to update your name. Please try again.");
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Failed to update your name."));
     } finally {
       setLoading(false);
     }
   };
 
-  /* ── STEP 2 — original logic, improved toast ── */
   const handlePhone = async () => {
-    if (!phone.trim()) {
-      toast.error("Phone number is required");
-      return;
-    }
-
-    if (!/^[6-9]\d{9}$/.test(phone)) {
-      toast.error("Enter valid 10-digit mobile number");
+    const clean = phone.replace(/\D/g, "");
+    if (!/^[6-9]\d{9}$/.test(clean)) {
+      toast.error("Enter a valid 10-digit Indian mobile number");
       return;
     }
     try {
       setLoading(true);
-      const res = await addPhone({ phoneNumber: phone });
+      await addPhone({ phoneNumber: clean });
       setStep(3);
-    } catch {
-      toast.error("Failed to save phone number. Please try again.");
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Failed to save phone number."));
     } finally {
       setLoading(false);
     }
   };
 
-  /* ── STEP 3 — original logic, improved toast ── */
   const handleAddress = async () => {
     const { addressLine1, city, state, pincode } = address;
-    if (!addressLine1.trim()) {
-      toast.error("Address Line 1 is required");
+    if (!addressLine1.trim() || !city.trim() || !state.trim()) {
+      toast.error("Please fill Address Line 1, City, and State");
       return;
     }
-
-    if (!city.trim()) {
-      toast.error("City is required");
-      return;
-    }
-
-    if (!state.trim()) {
-      toast.error("State is required");
-      return;
-    }
-
-    if (!/^\d{6}$/.test(pincode)) {
-      toast.error("Enter valid 6-digit pincode");
+    if (!/^\d{6}$/.test(pincode.trim())) {
+      toast.error("Enter a valid 6-digit pincode");
       return;
     }
     try {
       setLoading(true);
-      const res = await addAddress(address);
-
-      const firstName = getFirstName();
-      toast.success(`Welcome ${firstName} 👋 — Your profile is ready!`);
+      await addAddress({
+        addressLine1: addressLine1.trim(),
+        addressLine2: address.addressLine2.trim(),
+        city: city.trim(),
+        state: state.trim(),
+        pincode: pincode.trim(),
+      });
+      const firstName = fullName.trim().split(" ")[0] || "Friend";
+      toast.success(`Welcome ${firstName} — your profile is ready!`);
       setTimeout(() => {
-        onSuccess(); // close modal
-        navigate("/user/dashboard"); // 🔥 redirect
-      }, 800);
-    } catch {
-      toast.error("Failed to save your address. Please try again.");
+        onSuccess?.();
+        navigate("/user/dashboard");
+      }, 650);
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Failed to save your address."));
     } finally {
       setLoading(false);
     }
   };
 
-  const getFirstName = () => {
-    return fullName?.trim().split(" ")[0] || "User";
-  };
-
-  /* ─────────── RENDER ─────────── */
-  return (
-    <div className="psd__overlay">
-      <div className="psd__dialog">
-        {/* ════════ BRANDED HEADER ════════ */}
-        <div className="psd__top-strip">
-          <div className="psd__top-inner">
-            <div className="psd__top-icon">
-              <StepIcon size={24} />
-            </div>
-            <div className="psd__top-text">
-              <h2 className="psd__top-title">{title}</h2>
-              <p className="psd__top-sub">{sub}</p>
+  return createPortal(
+    <div className="rmd-backdrop" role="dialog" aria-modal="true" aria-label={current.title}>
+      <div className="rmd-modal" style={{ maxWidth: 500 }}>
+        <div className="rmd-head">
+          <div className="rmd-head-left">
+            <span className="rmd-head-ico">
+              <StepIcon size={18} />
+            </span>
+            <div>
+              <h3>{current.title}</h3>
+              <p>{current.sub}</p>
             </div>
           </div>
         </div>
 
-        {/* ════════ STEP INDICATOR ════════ */}
-        <div className="psd__steps">
-          {STEPS.map(({ num, label }, idx) => (
-            <div key={num} className="psd__step-item">
-              <div className="psd__step-dot-wrap">
-                <StepDot stepNum={num} currentStep={step} />
+        <div className="rup-psd-steps">
+          {STEPS.map((s, idx) => {
+            const done = s.num < step;
+            const active = s.num === step;
+            return (
+              <Fragment key={s.num}>
                 <span
-                  className={[
-                    "psd__step-label",
-                    num === step ? "psd__step-label--active" : "",
-                    num < step ? "psd__step-label--done" : "",
-                  ].join(" ")}>
-                  {label}
+                  className={`rup-psd-step ${done ? "is-done" : ""} ${active ? "is-active" : ""}`}
+                >
+                  <span className="rup-psd-dot">
+                    {done ? <Check size={14} strokeWidth={3} /> : s.num}
+                  </span>
+                  <span>{s.label}</span>
                 </span>
-              </div>
-
-              {/* connector line — not after last */}
-              {idx < STEPS.length - 1 && (
-                <div
-                  className={`psd__step-line ${num < step ? "psd__step-line--done" : ""}`}
-                />
-              )}
-            </div>
-          ))}
+                {idx < STEPS.length - 1 && (
+                  <span className={`rup-psd-line ${done ? "is-done" : ""}`} />
+                )}
+              </Fragment>
+            );
+          })}
         </div>
 
-        {/* ════════ BODY ════════ */}
-        <div className="psd__body">
-          {/* ── STEP 1: Full Name ── */}
+        <div className="rmd-body">
           {step === 1 && (
-            <div className="psd__field">
-              <div className="psd__field-label">
-                <User size={12} /> Full Name
-                <span className="psd__required-dot" />
+            <div className="rup-field">
+              <label className="rup-label" htmlFor="psd-name">
+                Full Name *
+              </label>
+              <div className="rup-input-wrap">
+                <User size={16} className="rup-input-ico" />
+                <input
+                  id="psd-name"
+                  type="text"
+                  className="rup-input has-ico"
+                  placeholder="e.g. Ananya Sharma"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && handleName()}
+                  autoFocus
+                />
               </div>
-              <input
-                type="text"
-                className="psd__input"
-                placeholder="e.g. Ananya Sharma"
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && handleName()}
-                autoFocus
-              />
             </div>
           )}
 
-          {/* ── STEP 2: Phone ── */}
           {step === 2 && (
-            <div className="psd__field">
-              <div className="psd__field-label">
-                <Phone size={12} /> Phone Number
-                <span className="psd__required-dot" />
+            <div className="rup-field">
+              <label className="rup-label" htmlFor="psd-phone">
+                10-Digit Mobile Number *
+              </label>
+              <div className="rup-input-wrap">
+                <Phone size={16} className="rup-input-ico" />
+                <input
+                  id="psd-phone"
+                  type="tel"
+                  maxLength={10}
+                  className="rup-input has-ico"
+                  placeholder="e.g. 9876543210"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))}
+                  onKeyDown={(e) => e.key === "Enter" && handlePhone()}
+                  autoFocus
+                />
               </div>
-              <input
-                type="tel"
-                className="psd__input"
-                placeholder="e.g. 9876543210"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && handlePhone()}
-                autoFocus
-              />
             </div>
           )}
 
-          {/* ── STEP 3: Address ── */}
           {step === 3 && (
             <>
-              {/* Address Line 1 */}
-              <div className="psd__field">
-                <div className="psd__field-label">
-                  <MapPin size={12} /> Address Line 1
-                  <span className="psd__required-dot" />
-                </div>
+              <div className="rup-field">
+                <label className="rup-label" htmlFor="psd-addr1">
+                  Address Line 1 *
+                </label>
                 <input
+                  id="psd-addr1"
                   type="text"
-                  className="psd__input"
+                  className="rup-input"
                   placeholder="House / Flat / Building"
                   value={address.addressLine1}
                   onChange={(e) =>
@@ -277,20 +220,14 @@ export default function ProfileSetupDialog({ open, onSuccess }) {
                 />
               </div>
 
-              {/* Address Line 2 */}
-              <div className="psd__field">
-                <div
-                  className="psd__field-label"
-                  style={{ justifyContent: "space-between" }}>
-                  <span
-                    style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                    <MapPin size={12} /> Address Line 2
-                  </span>
-                  <span className="psd__optional-tag">optional</span>
-                </div>
+              <div className="rup-field">
+                <label className="rup-label" htmlFor="psd-addr2">
+                  Address Line 2 (Optional)
+                </label>
                 <input
+                  id="psd-addr2"
                   type="text"
-                  className="psd__input"
+                  className="rup-input"
                   placeholder="Street / Area / Landmark"
                   value={address.addressLine2}
                   onChange={(e) =>
@@ -299,32 +236,31 @@ export default function ProfileSetupDialog({ open, onSuccess }) {
                 />
               </div>
 
-              {/* City + State (2-col) */}
-              <div className="psd__field-row">
-                <div className="psd__field">
-                  <div className="psd__field-label">
-                    <MapPin size={12} /> City
-                    <span className="psd__required-dot" />
-                  </div>
+              <div className="rup-row-2">
+                <div className="rup-field">
+                  <label className="rup-label" htmlFor="psd-city">
+                    City *
+                  </label>
                   <input
+                    id="psd-city"
                     type="text"
-                    className="psd__input"
-                    placeholder="City"
+                    className="rup-input"
+                    placeholder="Nokha"
                     value={address.city}
                     onChange={(e) =>
                       setAddress({ ...address, city: e.target.value })
                     }
                   />
                 </div>
-                <div className="psd__field">
-                  <div className="psd__field-label">
-                    <MapPin size={12} /> State
-                    <span className="psd__required-dot" />
-                  </div>
+                <div className="rup-field">
+                  <label className="rup-label" htmlFor="psd-state">
+                    State *
+                  </label>
                   <input
+                    id="psd-state"
                     type="text"
-                    className="psd__input"
-                    placeholder="State"
+                    className="rup-input"
+                    placeholder="Bihar"
                     value={address.state}
                     onChange={(e) =>
                       setAddress({ ...address, state: e.target.value })
@@ -333,18 +269,17 @@ export default function ProfileSetupDialog({ open, onSuccess }) {
                 </div>
               </div>
 
-              {/* Pincode */}
-              <div className="psd__field">
-                <div className="psd__field-label">
-                  <Lock size={12} /> Pincode
-                  <span className="psd__required-dot" />
-                </div>
+              <div className="rup-field">
+                <label className="rup-label" htmlFor="psd-pin">
+                  Pincode *
+                </label>
                 <input
+                  id="psd-pin"
                   type="text"
-                  className="psd__input"
-                  placeholder="e.g. 500001"
-                  value={address.pincode}
+                  className="rup-input"
+                  placeholder="802215"
                   maxLength={6}
+                  value={address.pincode}
                   onChange={(e) =>
                     setAddress({
                       ...address,
@@ -355,37 +290,60 @@ export default function ProfileSetupDialog({ open, onSuccess }) {
               </div>
             </>
           )}
+
+          <p
+            style={{
+              margin: 0,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 6,
+              fontSize: "0.76rem",
+              fontWeight: 600,
+              color: "#766267",
+            }}
+          >
+            <ShieldCheck size={13} color="#15803d" />
+            Step {step} of {STEPS.length} — your details stay private &amp; secure
+          </p>
         </div>
 
-        {/* ════════ FOOTER ════════ */}
-        <div className="psd__footer">
+        <div className="rmd-foot">
+          {step > 1 ? (
+            <button
+              type="button"
+              className="rmd-btn-cancel"
+              disabled={loading}
+              onClick={() => setStep((s) => s - 1)}
+            >
+              <ArrowLeft size={14} /> Back
+            </button>
+          ) : (
+            <span />
+          )}
           <button
-            className="psd__btn-primary"
+            type="button"
+            className="rmd-btn-submit"
             disabled={loading}
             onClick={
               step === 1 ? handleName : step === 2 ? handlePhone : handleAddress
-            }>
+            }
+          >
             {loading ? (
-              <>
-                <span className="psd__btn-spin" /> Saving…
-              </>
+              "Saving…"
             ) : step === 3 ? (
               <>
-                <CheckCircle size={17} /> Complete Setup
+                <Check size={15} /> Complete Setup
               </>
             ) : (
               <>
-                Continue <ArrowRight size={17} />
+                Continue <ArrowRight size={15} />
               </>
             )}
           </button>
-
-          <p className="psd__progress-note">
-            <ShieldCheck size={12} />
-            Step {step} of {STEPS.length} — your data is secure
-          </p>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
