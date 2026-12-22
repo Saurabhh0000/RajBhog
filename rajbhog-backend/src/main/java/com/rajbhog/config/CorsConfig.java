@@ -31,6 +31,8 @@ public class CorsConfig {
                                 "Accept",
                                 "Cache-Control"));
 
+                config.setExposedHeaders(List.of("Content-Disposition"));
+
                 config.setAllowCredentials(true);
 
                 UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();

@@ -18,9 +18,6 @@ import com.rajbhog.dto.request.PlaceOrderRequest;
 import com.rajbhog.dto.response.OrderEmailDto;
 import com.rajbhog.dto.response.OrderResponse;
 import com.rajbhog.dto.response.PlaceOrderResponse;
-import com.rajbhog.entity.Order;
-import com.rajbhog.entity.Payment;
-import com.rajbhog.repository.PaymentRepository;
 import com.rajbhog.service.InvoiceService;
 import com.rajbhog.service.OrderService;
 
@@ -35,7 +32,6 @@ public class OrderController {
 
     private final OrderService orderService;
     private final InvoiceService invoiceService;
-    private final PaymentRepository paymentRepository;
 
     @PostMapping
     public ResponseEntity<PlaceOrderResponse> placeOrder(
@@ -83,45 +79,12 @@ public class OrderController {
     
     @GetMapping("/{orderNumber}/invoice")
     public ResponseEntity<byte[]> downloadInvoice(@PathVariable String orderNumber) {
-
-        Order order = orderService.getByOrderNumber(orderNumber);
-        
-
-        Payment payment = paymentRepository.findByOrder(order).orElse(null);
-
-        String txnId = "N/A";
-        if (payment != null && payment.getTransactionId() != null) {
-            txnId = payment.getTransactionId();
-        }
-
-        OrderEmailDto dto = OrderEmailDto.builder()
-                .orderNumber(order.getOrderNumber())
-                .customerName(order.getUser().getFullName())
-                .customerEmail(order.getUser().getEmail())
-                .transactionId(txnId)
-                .address(order.getDeliveryAddress())
-                .total(order.getFinalAmount())
-                .subtotal(order.getTotalAmount())
-                .delivery(order.getDeliveryCharge())
-                .discount(order.getDiscount())
-                .paymentMethod(order.getPaymentMethod())
-                .paymentStatus(order.getPaymentStatus())
-                .orderStatus(order.getOrderStatus())
-                .items(order.getItems().stream().map(i ->
-                        OrderEmailDto.Item.builder()
-                                .name(i.getProductName())
-                                .unit(i.getUnit())
-                                .quantity(i.getQuantity())
-                                .price(i.getTotalPrice())
-                                .build()
-                ).toList())
-                .build();
-
+        OrderEmailDto dto = orderService.getInvoiceEmailDto(orderNumber);
         byte[] pdf = invoiceService.generateInvoiceFromDto(dto);
 
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION,
-                        "attachment; filename=invoice_" + orderNumber + ".pdf")
+                        "inline; filename=invoice_" + orderNumber + ".pdf")
                 .contentType(MediaType.APPLICATION_PDF)
                 .body(pdf);
     }

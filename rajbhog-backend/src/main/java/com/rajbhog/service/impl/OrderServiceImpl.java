@@ -8,6 +8,7 @@ import java.util.List;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
+import com.rajbhog.dto.response.OrderEmailDto;
 import com.rajbhog.dto.response.OrderItemResponse;
 import com.rajbhog.dto.response.OrderResponse;
 import com.rajbhog.dto.response.PlaceOrderResponse;
@@ -424,16 +425,49 @@ public class OrderServiceImpl implements OrderService {
 	@Override
 	public Order getByOrderNumber(String orderNumber) {
 
-	    User user = getCurrentUser(); // 🔥 ADD
+	    User user = getCurrentUser();
 
 	    Order order = orderRepository.findByOrderNumber(orderNumber)
-	            .orElseThrow(() -> new RuntimeException("Order not found"));
+	            .orElseThrow(() -> new OrderException("Order not found"));
 
-	    if (!order.getUser().getId().equals(user.getId())) { // 🔥 ADD
+	    if (!order.getUser().getId().equals(user.getId())) {
 	        throw new OrderException("Access denied");
 	    }
 
 	    return order;
+	}
+
+	@Override
+	public OrderEmailDto getInvoiceEmailDto(String orderNumber) {
+	    Order order = getByOrderNumber(orderNumber);
+	    Payment payment = paymentRepository.findByOrder(order).orElse(null);
+	    String txnId = (payment != null && payment.getTransactionId() != null && !payment.getTransactionId().isBlank())
+	            ? payment.getTransactionId()
+	            : "N/A";
+	    List<OrderItem> items = orderItemRepository.findByOrder(order);
+
+	    return OrderEmailDto.builder()
+	            .orderNumber(order.getOrderNumber())
+	            .customerName(order.getUser().getFullName())
+	            .customerEmail(order.getUser().getEmail())
+	            .transactionId(txnId)
+	            .address(order.getDeliveryAddress())
+	            .total(order.getFinalAmount())
+	            .subtotal(order.getTotalAmount())
+	            .delivery(order.getDeliveryCharge())
+	            .discount(order.getDiscount())
+	            .paymentMethod(order.getPaymentMethod())
+	            .paymentStatus(order.getPaymentStatus())
+	            .orderStatus(order.getOrderStatus())
+	            .items(items.stream().map(i ->
+	                    OrderEmailDto.Item.builder()
+	                            .name(i.getProductName())
+	                            .unit(i.getUnit())
+	                            .quantity(i.getQuantity())
+	                            .price(i.getTotalPrice())
+	                            .build()
+	            ).toList())
+	            .build();
 	}
 
 	// ---------- helpers ----------

@@ -204,12 +204,34 @@ export default function OrderDetail() {
   const handleViewInvoice = async () => {
     try {
       const res = await getInvoice(order.orderNumber);
+      if (res.data?.type && res.data.type.includes("json")) {
+        const text = await res.data.text();
+        let msg = "Failed to load invoice. Please try again.";
+        try {
+          msg = JSON.parse(text)?.message || msg;
+        } catch {
+          /* ignore parse error */
+        }
+        toast.error(msg);
+        return;
+      }
       const blob = new Blob([res.data], { type: "application/pdf" });
       const url = URL.createObjectURL(blob);
       setInvoiceUrl(url);
       setShowInvoice(true);
-    } catch {
-      toast.error("Failed to load invoice. Please try again.");
+    } catch (err) {
+      let msg = "Failed to load invoice. Please try again.";
+      if (err?.response?.data instanceof Blob) {
+        try {
+          const text = await err.response.data.text();
+          msg = JSON.parse(text)?.message || msg;
+        } catch {
+          /* ignore parse error */
+        }
+      } else if (err?.response?.data?.message) {
+        msg = err.response.data.message;
+      }
+      toast.error(msg);
     }
   };
 

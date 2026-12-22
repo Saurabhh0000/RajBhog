@@ -2,6 +2,7 @@ package com.rajbhog.service;
 
 import java.util.List;
 
+import com.rajbhog.dto.response.OrderEmailDto;
 import com.rajbhog.dto.response.OrderResponse;
 import com.rajbhog.dto.response.PlaceOrderResponse;
 import com.rajbhog.entity.Order;
@@ -18,5 +19,7 @@ public interface OrderService {
     OrderResponse getOrderByOrderNumber(String orderNumber);
     
     Order getByOrderNumber(String orderNumber);
+
+    OrderEmailDto getInvoiceEmailDto(String orderNumber);
 }
 

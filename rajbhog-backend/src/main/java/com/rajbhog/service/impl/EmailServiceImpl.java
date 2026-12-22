@@ -5,6 +5,7 @@ import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.Year;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
@@ -24,6 +25,9 @@ public class EmailServiceImpl implements EmailService {
 
     private final InvoiceService invoiceService;
     private final BrevoEmailService brevoEmailService;
+
+    @Value("${app.frontend-url:https://rajbhog-store.netlify.app}")
+    private String frontendUrl;
 
     // ---------- OTP EMAIL ----------
     @Override
@@ -142,7 +146,12 @@ public class EmailServiceImpl implements EmailService {
                 ? "FREE"
                 : "&#8377;" + formatAmount(dto.getDelivery());
 
+        String cleanFrontendUrl = frontendUrl != null && frontendUrl.endsWith("/")
+                ? frontendUrl.substring(0, frontendUrl.length() - 1)
+                : (frontendUrl != null ? frontendUrl : "https://rajbhog-store.netlify.app");
+
         return template
+                .replace("{{FRONTEND_URL}}", cleanFrontendUrl)
                 .replace("{{CUSTOMER_NAME}}", escapeHtml(customerName))
                 .replace("{{ORDER_NUMBER}}", escapeHtml(nullToEmpty(dto.getOrderNumber())))
                 .replace("{{PAYMENT_METHOD}}", escapeHtml(paymentMethod))
