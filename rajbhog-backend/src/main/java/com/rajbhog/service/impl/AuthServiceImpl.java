@@ -52,9 +52,16 @@ public class AuthServiceImpl implements AuthService {
                             .email(email)
                             .role(Role.CUSTOMER)
                             .isVerified(true)
+                            .active(true)
                             .build()
             );
             isCreatedNow = true;
+        }
+
+        if (user.getRole() == Role.DELIVERY_BOY && !user.isActiveAccount()) {
+            throw new com.rajbhog.exception.ApiException(
+                    "Your delivery partner account has been deactivated. Please contact the store admin."
+            );
         }
 
      // profile-based new user

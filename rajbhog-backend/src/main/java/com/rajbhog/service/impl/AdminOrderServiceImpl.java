@@ -287,6 +287,16 @@ public class AdminOrderServiceImpl implements AdminOrderService {
                         .map(UserPhone::getPhoneNumber)
                         .orElse(null));
 
+        String riderPhone = null;
+        if (order.getDeliveryBoy() != null) {
+            riderPhone = userPhoneRepository.findByUserAndIsPrimaryTrue(order.getDeliveryBoy())
+                    .map(UserPhone::getPhoneNumber)
+                    .orElseGet(() -> userPhoneRepository.findByUser(order.getDeliveryBoy()).stream()
+                            .findFirst()
+                            .map(UserPhone::getPhoneNumber)
+                            .orElse(null));
+        }
+
         return AdminOrderResponse.builder()
                 .orderNumber(order.getOrderNumber())
                 .customerName(order.getUser().getFullName())
@@ -313,6 +323,11 @@ public class AdminOrderServiceImpl implements AdminOrderService {
                 .qcCheckedAt(order.getQcCheckedAt())
                 .qcNotes(order.getQcNotes())
                 .qcCheckedBy(order.getQcCheckedBy())
+                .deliveryBoyId(order.getDeliveryBoy() != null ? order.getDeliveryBoy().getId() : null)
+                .deliveryBoyName(order.getDeliveryBoy() != null ? order.getDeliveryBoy().getFullName() : null)
+                .deliveryBoyEmail(order.getDeliveryBoy() != null ? order.getDeliveryBoy().getEmail() : null)
+                .deliveryBoyPhone(riderPhone)
+                .assignedAt(order.getAssignedAt())
                 .items(
                         items.stream()
                                 .map(i -> OrderItemResponse.builder()

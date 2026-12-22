@@ -98,6 +98,12 @@ public class Order {
     private LocalDateTime deliveredAt;
 
     // ── Return Pickup & Quality Check (ready for DELIVERY_BOY role) ──
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "delivery_boy_id")
+    private User deliveryBoy;
+
+    private LocalDateTime assignedAt;
+
     private LocalDateTime pickupScheduledAt;
 
     private LocalDateTime qcCheckedAt;

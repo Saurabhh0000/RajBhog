@@ -38,6 +38,10 @@ import {
   updateOrderStatus,
   updatePaymentStatus,
 } from "../api/admin/adminOrderApi";
+import {
+  assignDeliveryBoyToOrder,
+  fetchDeliveryBoys,
+} from "../api/admin/adminDeliveryApi";
 import { getErrorMessage, getErrorMessageAsync } from "../utils/getErrorMessage";
 import "../styles/AdminOrders.css";
 
@@ -138,6 +142,8 @@ export default function AdminOrders() {
   const [busyOrder, setBusyOrder] = useState(null);
   const [busyPayment, setBusyPayment] = useState(null);
   const [busyReceipt, setBusyReceipt] = useState(null);
+  const [busyAssign, setBusyAssign] = useState(null);
+  const [deliveryBoys, setDeliveryBoys] = useState([]);
   const [receiptModal, setReceiptModal] = useState(null);
   const [copiedId, setCopiedId] = useState(null);
 
@@ -166,10 +172,37 @@ export default function AdminOrders() {
       .finally(() => {
         if (active) setLoading(false);
       });
+    fetchDeliveryBoys()
+      .then((res) => {
+        if (active) setDeliveryBoys(Array.isArray(res.data) ? res.data : []);
+      })
+      .catch(() => {
+        // Non-blocking: orders page still works without riders
+      });
     return () => {
       active = false;
     };
   }, []);
+
+  const handleAssignRider = async (orderNumber, deliveryBoyId) => {
+    try {
+      setBusyAssign(orderNumber);
+      await assignDeliveryBoyToOrder(
+        orderNumber,
+        deliveryBoyId ? Number(deliveryBoyId) : null,
+      );
+      toast.success(
+        deliveryBoyId
+          ? `Assigned delivery partner to #${orderNumber}`
+          : `Unassigned delivery partner from #${orderNumber}`,
+      );
+      await refreshOrders();
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Failed to assign delivery partner"));
+    } finally {
+      setBusyAssign(null);
+    }
+  };
 
   const refreshOrders = async () => {
     try {
@@ -631,6 +664,9 @@ export default function AdminOrders() {
                 onStatusChange={handleOrderStatus}
                 onPaymentChange={handlePaymentStatus}
                 onPrintReceipt={() => handleOpenReceipt(o.orderNumber)}
+                deliveryBoys={deliveryBoys}
+                busyAssign={busyAssign === o.orderNumber}
+                onAssignRider={handleAssignRider}
               />
             ))}
           </div>
@@ -773,10 +809,13 @@ function OrderCard({
   busyOrder,
   busyPayment,
   busyReceipt,
+  busyAssign,
+  deliveryBoys = [],
   onCopy,
   onStatusChange,
   onPaymentChange,
   onPrintReceipt,
+  onAssignRider,
 }) {
   const [openMenu, setOpenMenu] = useState(false);
   const cfg = STATUS_MAP[o.orderStatus] || ORDER_STATUSES[0];
@@ -946,6 +985,73 @@ function OrderCard({
       )}
 
       <div className="rao-card-foot" style={{ flexDirection: "column", gap: 8 }}>
+        {deliveryBoys.length > 0 &&
+          o.orderStatus !== "CANCELLED" &&
+          o.orderStatus !== "DELIVERED" &&
+          o.orderStatus !== "QC_PASSED" &&
+          o.orderStatus !== "QC_FAILED" && (
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 8,
+                width: "100%",
+              }}
+            >
+              <Truck size={14} style={{ color: "#6d1431", flexShrink: 0 }} />
+              <select
+                aria-label="Assign delivery partner"
+                disabled={busyAssign}
+                value={o.deliveryBoyId || ""}
+                onChange={(e) => onAssignRider(o.orderNumber, e.target.value)}
+                style={{
+                  flex: 1,
+                  height: 36,
+                  padding: "0 10px",
+                  borderRadius: 10,
+                  border: "1px solid #e5d8c5",
+                  background: "#fcf8f2",
+                  color: "#1e0d12",
+                  fontSize: "0.78rem",
+                  fontWeight: 700,
+                  fontFamily: "inherit",
+                  outline: "none",
+                  cursor: "pointer",
+                }}
+              >
+                <option value="">Assign delivery boy…</option>
+                {deliveryBoys
+                  .filter((r) => r.active || r.id === o.deliveryBoyId)
+                  .map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.fullName}
+                      {r.active ? "" : " (Inactive)"}
+                    </option>
+                  ))}
+              </select>
+            </div>
+          )}
+
+        {o.deliveryBoyName &&
+          (o.orderStatus === "DELIVERED" ||
+            o.orderStatus === "QC_PASSED" ||
+            o.orderStatus === "QC_FAILED") && (
+            <div
+              style={{
+                fontSize: "0.74rem",
+                fontWeight: 700,
+                color: "#5f4c51",
+                display: "flex",
+                alignItems: "center",
+                gap: 6,
+                width: "100%",
+              }}
+            >
+              <Truck size={13} style={{ color: "#15803d" }} />
+              <span>Handled by {o.deliveryBoyName}</span>
+            </div>
+          )}
+
         <div className="rao-card-actions">
           <div className="rao-card-sel">
             <StatusDropdown

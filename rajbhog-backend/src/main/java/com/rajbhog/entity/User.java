@@ -46,7 +46,14 @@ public class User {
     @Column(nullable = false)
     private boolean isVerified = false;
 
+    @Column(columnDefinition = "boolean default true")
+    private Boolean active = true;
+
     @CreationTimestamp
     @Column(updatable = false)
     private LocalDateTime createdAt;
+
+    public boolean isActiveAccount() {
+        return !Boolean.FALSE.equals(this.active);
+    }
 }

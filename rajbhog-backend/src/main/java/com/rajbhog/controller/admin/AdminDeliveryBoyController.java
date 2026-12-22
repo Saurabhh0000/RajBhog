@@ -1,0 +1,73 @@
+package com.rajbhog.controller.admin;
+
+import java.util.List;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.rajbhog.dto.request.AssignDeliveryBoyRequest;
+import com.rajbhog.dto.request.CreateDeliveryBoyRequest;
+import com.rajbhog.dto.request.UpdateDeliveryBoyRequest;
+import com.rajbhog.dto.response.DeliveryBoyResponse;
+import com.rajbhog.service.AdminDeliveryBoyService;
+
+import lombok.RequiredArgsConstructor;
+
+@RestController
+@RequestMapping("/api/admin/delivery-boys")
+@RequiredArgsConstructor
+public class AdminDeliveryBoyController {
+
+    private final AdminDeliveryBoyService adminDeliveryBoyService;
+
+    @GetMapping
+    public ResponseEntity<List<DeliveryBoyResponse>> getAll() {
+        return ResponseEntity.ok(adminDeliveryBoyService.getAllDeliveryBoys());
+    }
+
+    @PostMapping
+    public ResponseEntity<DeliveryBoyResponse> create(
+            @Validated @RequestBody CreateDeliveryBoyRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(adminDeliveryBoyService.createDeliveryBoy(request));
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<DeliveryBoyResponse> update(
+            @PathVariable Long id,
+            @Validated @RequestBody UpdateDeliveryBoyRequest request) {
+        return ResponseEntity.ok(adminDeliveryBoyService.updateDeliveryBoy(id, request));
+    }
+
+    @PatchMapping("/{id}/status")
+    public ResponseEntity<DeliveryBoyResponse> updateStatus(
+            @PathVariable Long id,
+            @RequestParam boolean active) {
+        return ResponseEntity.ok(adminDeliveryBoyService.updateActiveStatus(id, active));
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> delete(@PathVariable Long id) {
+        adminDeliveryBoyService.deleteDeliveryBoy(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PutMapping("/orders/{orderNumber}/assign")
+    public ResponseEntity<Void> assignOrder(
+            @PathVariable String orderNumber,
+            @RequestBody AssignDeliveryBoyRequest request) {
+        adminDeliveryBoyService.assignOrder(orderNumber, request.getDeliveryBoyId());
+        return ResponseEntity.noContent().build();
+    }
+}

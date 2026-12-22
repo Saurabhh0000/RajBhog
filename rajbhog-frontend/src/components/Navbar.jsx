@@ -68,6 +68,7 @@ export default function Navbar({
     setMobileMenuOpen(false);
     if (!role) return navigate("/");
     if (role === "ADMIN") return navigate("/admin/dashboard");
+    if (role === "DELIVERY_BOY") return navigate("/delivery/dashboard");
     if (role === "CUSTOMER") return navigate("/user/dashboard");
     navigate("/");
   };

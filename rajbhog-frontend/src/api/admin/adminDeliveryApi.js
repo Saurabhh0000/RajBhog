@@ -1,0 +1,23 @@
+import adminAxios from "./adminAxios";
+
+export const fetchDeliveryBoys = () =>
+  adminAxios.get("/api/admin/delivery-boys");
+
+export const createDeliveryBoy = (payload) =>
+  adminAxios.post("/api/admin/delivery-boys", payload);
+
+export const updateDeliveryBoy = (id, payload) =>
+  adminAxios.put(`/api/admin/delivery-boys/${id}`, payload);
+
+export const toggleDeliveryBoyStatus = (id, active) =>
+  adminAxios.patch(`/api/admin/delivery-boys/${id}/status`, null, {
+    params: { active },
+  });
+
+export const deleteDeliveryBoy = (id) =>
+  adminAxios.delete(`/api/admin/delivery-boys/${id}`);
+
+export const assignDeliveryBoyToOrder = (orderNumber, deliveryBoyId) =>
+  adminAxios.put(`/api/admin/delivery-boys/orders/${orderNumber}/assign`, {
+    deliveryBoyId: deliveryBoyId || null,
+  });

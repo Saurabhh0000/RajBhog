@@ -43,5 +43,11 @@ public class AdminOrderResponse {
     private String qcNotes;
     private String qcCheckedBy;
 
+    private Long deliveryBoyId;
+    private String deliveryBoyName;
+    private String deliveryBoyEmail;
+    private String deliveryBoyPhone;
+    private LocalDateTime assignedAt;
+
     private List<OrderItemResponse> items;
 }

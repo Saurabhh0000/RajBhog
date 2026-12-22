@@ -253,7 +253,8 @@ export default function Login() {
       localStorage.setItem("token", res.data.token);
       localStorage.setItem("role", res.data.role);
 
-      const pendingCart = localStorage.getItem("pendingCart");
+      const pendingCart =
+        res.data.role === "CUSTOMER" ? localStorage.getItem("pendingCart") : null;
       if (pendingCart) {
         try {
           await addToCart(JSON.parse(pendingCart));
@@ -269,8 +270,13 @@ export default function Login() {
         }
       }
       setTimeout(() => {
-        window.location.href =
-          res.data.role === "ADMIN" ? "/admin/dashboard" : "/user/dashboard";
+        if (res.data.role === "ADMIN") {
+          window.location.href = "/admin/dashboard";
+        } else if (res.data.role === "DELIVERY_BOY") {
+          window.location.href = "/delivery/dashboard";
+        } else {
+          window.location.href = "/user/dashboard";
+        }
       }, 900);
     } catch {
       setOtpStatus("error");

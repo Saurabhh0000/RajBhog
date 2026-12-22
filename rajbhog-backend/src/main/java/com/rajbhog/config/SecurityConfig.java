@@ -66,6 +66,10 @@ public class SecurityConfig {
                         .requestMatchers("/api/admin/**")
                         .hasRole("ADMIN")
 
+                        // DELIVERY BOY APIs
+                        .requestMatchers("/api/delivery/**")
+                        .hasRole("DELIVERY_BOY")
+
                         .anyRequest().authenticated())
 
                 // 🔥 REGISTER JWT FILTER (MOST IMPORTANT LINE)

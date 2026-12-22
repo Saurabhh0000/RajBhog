@@ -24,6 +24,12 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     // Admin use (future)
     List<Order> findByOrderStatus(OrderStatus orderStatus);
 
+    // Delivery partner queries
+    List<Order> findByDeliveryBoyOrderByCreatedAtDesc(User deliveryBoy);
+    long countByDeliveryBoy(User deliveryBoy);
+    long countByDeliveryBoyAndOrderStatus(User deliveryBoy, OrderStatus status);
+    long countByDeliveryBoyAndOrderStatusIn(User deliveryBoy, List<OrderStatus> statuses);
+
     // 24h auto-cancel scheduler query
     List<Order> findByOrderStatusInAndCreatedAtBefore(List<OrderStatus> statuses, LocalDateTime cutoff);
     

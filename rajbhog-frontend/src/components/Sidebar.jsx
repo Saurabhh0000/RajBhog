@@ -18,6 +18,8 @@ import {
   faLayerGroup,
   faHeadset,
   faWallet,
+  faTruckFast,
+  faClockRotateLeft,
 } from "@fortawesome/free-solid-svg-icons";
 import toast from "react-hot-toast";
 
@@ -71,10 +73,43 @@ const ADMIN_ITEMS = [
     path: "/admin/contacts",
   },
   {
+    icon: faTruckFast,
+    label: "Delivery Boys",
+    shortLabel: "Riders",
+    path: "/admin/delivery-boys",
+  },
+  {
     icon: faGear,
     label: "Settings",
     shortLabel: "Settings",
     path: "/admin/settings",
+  },
+];
+
+const DELIVERY_BOY_ITEMS = [
+  {
+    icon: faChartLine,
+    label: "Dashboard",
+    shortLabel: "Dashboard",
+    path: "/delivery/dashboard",
+  },
+  {
+    icon: faTruckFast,
+    label: "Deliveries",
+    shortLabel: "Deliveries",
+    path: "/delivery/deliveries",
+  },
+  {
+    icon: faBox,
+    label: "Return Pickups",
+    shortLabel: "Pickups",
+    path: "/delivery/pickups",
+  },
+  {
+    icon: faClockRotateLeft,
+    label: "Completed",
+    shortLabel: "History",
+    path: "/delivery/history",
   },
 ];
 
@@ -144,7 +179,9 @@ export default function Sidebar({ expanded, setExpanded }) {
       ? ADMIN_ITEMS
       : role === "CUSTOMER"
         ? CUSTOMER_ITEMS
-        : [];
+        : role === "DELIVERY_BOY"
+          ? DELIVERY_BOY_ITEMS
+          : [];
 
   /* Clear pending hover timers on unmount */
   useEffect(() => {

@@ -14,7 +14,12 @@ import AdminCoupons from "../pages/AdminCoupons";
 import AdminReviews from "../pages/AdminReviews";
 import AdminContacts from "../pages/AdminContacts";
 import AdminSettings from "../pages/AdminSettings";
+import AdminDeliveryBoys from "../pages/AdminDeliveryBoys";
 import AdminLayout from "../layouts/AdminLayout";
+
+/* DELIVERY BOY */
+import DeliveryLayout from "../layouts/DeliveryLayout";
+import DeliveryDashboard from "../pages/DeliveryDashboard";
 
 /* USER */
 import UserDashboard from "../pages/UserDashboard";
@@ -83,7 +88,23 @@ export default function AppRoutes() {
           <Route path="coupons" element={<AdminCoupons />} />
           <Route path="reviews" element={<AdminReviews />} />
           <Route path="contacts" element={<AdminContacts />} />
+          <Route path="delivery-boys" element={<AdminDeliveryBoys />} />
           <Route path="settings" element={<AdminSettings />} />
+        </Route>
+
+        {/* DELIVERY BOY */}
+        <Route
+          path="/delivery"
+          element={
+            <ProtectedRoute allowedRoles={["DELIVERY_BOY"]}>
+              <DeliveryLayout />
+            </ProtectedRoute>
+          }>
+          <Route index element={<Navigate to="dashboard" replace />} />
+          <Route path="dashboard" element={<DeliveryDashboard defaultTab="deliveries" />} />
+          <Route path="deliveries" element={<DeliveryDashboard defaultTab="deliveries" />} />
+          <Route path="pickups" element={<DeliveryDashboard defaultTab="pickups" />} />
+          <Route path="history" element={<DeliveryDashboard defaultTab="completed" />} />
         </Route>
 
         {/* USER */}
