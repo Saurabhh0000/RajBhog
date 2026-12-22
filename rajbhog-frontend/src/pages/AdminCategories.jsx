@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import {
   AlertCircle,
   ArrowUpDown,
   Check,
   CheckCircle2,
+  ChevronDown,
   Copy,
   Edit3,
   ExternalLink,
@@ -454,20 +455,7 @@ export default function AdminCategories() {
               ))}
             </div>
 
-            <div className="rac-sort-wrap">
-              <ArrowUpDown size={14} className="rac-sort-icon" />
-              <select
-                className="rac-sort"
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value)}
-                aria-label="Sort categories"
-              >
-                <option value="order">Order (Low → High)</option>
-                <option value="name-asc">Name (A → Z)</option>
-                <option value="name-desc">Name (Z → A)</option>
-                <option value="status">Active First</option>
-              </select>
-            </div>
+            <SortDropdown value={sortBy} onChange={setSortBy} />
 
             <div className="rac-view-toggle" aria-label="View mode">
               <button
@@ -1117,6 +1105,85 @@ function CategoryRow({
           </span>
         </button>
       </div>
+    </div>
+  );
+}
+
+/* ============================================================
+   CUSTOM SORT DROPDOWN (matches Royal theme)
+   ============================================================ */
+const SORT_OPTIONS = [
+  { value: "order", label: "Order (Low → High)" },
+  { value: "name-asc", label: "Name (A → Z)" },
+  { value: "name-desc", label: "Name (Z → A)" },
+  { value: "status", label: "Active First" },
+];
+
+function SortDropdown({ value, onChange }) {
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef(null);
+  const activeOption =
+    SORT_OPTIONS.find((opt) => opt.value === value) || SORT_OPTIONS[0];
+
+  useEffect(() => {
+    if (!open) return;
+    const handleClickOutside = (e) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target)) {
+        setOpen(false);
+      }
+    };
+    const handleEscape = (e) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    window.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      window.removeEventListener("keydown", handleEscape);
+    };
+  }, [open]);
+
+  return (
+    <div className="rac-dd" ref={wrapRef}>
+      <button
+        type="button"
+        className={`rac-dd-trigger ${open ? "is-open" : ""}`}
+        onClick={() => setOpen((prev) => !prev)}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label="Sort categories"
+      >
+        <ArrowUpDown size={14} className="rac-dd-lead" />
+        <span className="rac-dd-label">{activeOption.label}</span>
+        <ChevronDown
+          size={15}
+          className={`rac-dd-chevron ${open ? "is-rotated" : ""}`}
+        />
+      </button>
+
+      {open && (
+        <div className="rac-dd-menu" role="listbox" aria-label="Sort options">
+          {SORT_OPTIONS.map((opt) => {
+            const selected = opt.value === value;
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                role="option"
+                aria-selected={selected}
+                className={`rac-dd-option ${selected ? "is-selected" : ""}`}
+                onClick={() => {
+                  onChange(opt.value);
+                  setOpen(false);
+                }}
+              >
+                <span>{opt.label}</span>
+                {selected && <Check size={14} />}
+              </button>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

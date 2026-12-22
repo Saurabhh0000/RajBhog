@@ -1,175 +1,277 @@
 import { useEffect, useState } from "react";
+import toast from "react-hot-toast";
+import {
+  Boxes,
+  CheckCircle2,
+  EyeOff,
+  Image as ImageIcon,
+  Layers,
+  Loader2,
+  Package,
+  Plus,
+  Edit3,
+  X,
+} from "lucide-react";
 import {
   fetchVariantsByProduct,
   createVariant,
   updateVariant,
   toggleVariantStatus,
 } from "../api/admin/adminProductVariantApi";
-
 import VariantForm from "./VariantForm";
-
 import "../styles/AdminProductVariants.css";
-
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import {
-  faTimes,
-  faPlus,
-  faCube,
-  faBoxes,
-  faCheckCircle,
-  faTimesCircle,
-  faLayerGroup,
-  faEdit,
-  faImage,
-  faTag,
-  faHashtag,
-  faRupeeSign,
-  faWarehouse,
-} from "@fortawesome/free-solid-svg-icons";
-
-/* ============================================================
-   PRODUCT VARIANT DRAWER — all original logic unchanged
-   ============================================================ */
 
 export default function ProductVariantDrawer({ product, onClose }) {
   const [variants, setVariants] = useState([]);
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [togglingId, setTogglingId] = useState(null);
 
-  const load = () => {
-    setLoading(true);
+  /* Initial fetch */
+  useEffect(() => {
+    let active = true;
     fetchVariantsByProduct(product.id)
-      .then((r) => setVariants(r.data))
-      .finally(() => setLoading(false));
+      .then((res) => {
+        if (active) setVariants(Array.isArray(res.data) ? res.data : []);
+      })
+      .catch(() => {
+        if (active) toast.error("Failed to load variants");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [product.id]);
+
+  /* Body scroll lock & Escape */
+  useEffect(() => {
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKeyDown = (e) => {
+      if (e.key === "Escape" && !showForm) onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [onClose, showForm]);
+
+  const reloadVariants = async () => {
+    try {
+      const res = await fetchVariantsByProduct(product.id);
+      setVariants(Array.isArray(res.data) ? res.data : []);
+    } catch {
+      toast.error("Failed to refresh variants");
+    }
   };
 
-  useEffect(() => {
-    load();
-  }, []);
-
-  const saveVariant = (data) => {
-    const api = editing ? updateVariant(editing.id, data) : createVariant(data);
-    api.then(() => {
+  const saveVariant = async (data) => {
+    try {
+      if (editing) {
+        await updateVariant(editing.id, data);
+        toast.success("Variant updated");
+      } else {
+        await createVariant(data);
+        toast.success("Variant added");
+      }
       setShowForm(false);
       setEditing(null);
-      load();
-    });
+      await reloadVariants();
+    } catch {
+      toast.error("Failed to save variant");
+    }
+  };
+
+  const handleToggle = async (v) => {
+    try {
+      setTogglingId(v.id);
+      const res = await toggleVariantStatus(v.id);
+      const updated = res.data;
+      setVariants((prev) =>
+        prev.map((item) => (item.id === updated.id ? updated : item)),
+      );
+      toast.success(
+        `${v.unit || v.name || "Variant"} marked as ${
+          updated.isActive ? "Active" : "Hidden"
+        }`,
+      );
+    } catch {
+      toast.error("Failed to update variant status");
+    } finally {
+      setTogglingId(null);
+    }
   };
 
   const activeCount = variants.filter((v) => v.isActive).length;
-  const inactiveCount = variants.filter((v) => !v.isActive).length;
+  const inactiveCount = variants.length - activeCount;
 
   return (
     <>
-      <div className="vd-backdrop" onClick={onClose} />
+      <div className="rvd-backdrop" onClick={onClose} aria-hidden="true" />
 
-      <div className="vd-drawer">
-        {/* ── Header ── */}
-        <div className="vd-header">
-          <div className="vd-header-left">
-            <div className="vd-header-icon">
-              <FontAwesomeIcon icon={faCube} />
-            </div>
-            <div className="vd-header-text">
+      <aside
+        className="rvd-drawer"
+        role="dialog"
+        aria-modal="true"
+        aria-label={`${product.name} variants`}
+      >
+        <div className="rvd-header">
+          <div className="rvd-header-left">
+            <span className="rvd-header-icon">
+              <Package size={19} />
+            </span>
+            <div className="rvd-header-text">
               <h2 title={product.name}>{product.name}</h2>
-              <p>Product Variants</p>
+              <p>Pack Sizes &amp; Variants</p>
             </div>
           </div>
-          <button className="vd-close-btn" onClick={onClose} title="Close">
-            <FontAwesomeIcon icon={faTimes} />
+          <button
+            type="button"
+            className="rvd-close-btn"
+            onClick={onClose}
+            aria-label="Close variants drawer"
+          >
+            <X size={18} />
           </button>
         </div>
 
-        {/* ── Stats ── */}
-        <div className="vd-stats">
-          <div className="vd-stat">
-            <div className="vd-stat-icon total">
-              <FontAwesomeIcon icon={faBoxes} />
-            </div>
-            <div className="vd-stat-info">
-              <span className="vd-stat-value">{variants.length}</span>
-              <span className="vd-stat-label">Total</span>
-            </div>
-          </div>
-          <div className="vd-stat">
-            <div className="vd-stat-icon active">
-              <FontAwesomeIcon icon={faCheckCircle} />
-            </div>
-            <div className="vd-stat-info">
-              <span className="vd-stat-value">{activeCount}</span>
-              <span className="vd-stat-label">Active</span>
+        <div className="rvd-stats">
+          <div className="rvd-stat">
+            <span className="rvd-stat-icon is-maroon">
+              <Boxes size={15} />
+            </span>
+            <div>
+              <strong>{variants.length}</strong>
+              <span>Total</span>
             </div>
           </div>
-          <div className="vd-stat">
-            <div className="vd-stat-icon inactive">
-              <FontAwesomeIcon icon={faTimesCircle} />
+          <div className="rvd-stat">
+            <span className="rvd-stat-icon is-green">
+              <CheckCircle2 size={15} />
+            </span>
+            <div>
+              <strong>{activeCount}</strong>
+              <span>Active</span>
             </div>
-            <div className="vd-stat-info">
-              <span className="vd-stat-value">{inactiveCount}</span>
-              <span className="vd-stat-label">Inactive</span>
+          </div>
+          <div className="rvd-stat">
+            <span className="rvd-stat-icon is-rose">
+              <EyeOff size={15} />
+            </span>
+            <div>
+              <strong>{inactiveCount}</strong>
+              <span>Hidden</span>
             </div>
           </div>
         </div>
 
-        {/* ── Add button ── */}
-        <div className="vd-add-row">
+        <div className="rvd-add-bar">
           <button
-            className="vd-btn-add"
+            type="button"
+            className="rvd-btn-add"
             onClick={() => {
               setEditing(null);
               setShowForm(true);
-            }}>
-            <FontAwesomeIcon icon={faPlus} />
+            }}
+          >
+            <Plus size={16} strokeWidth={2.5} />
             <span>Add New Variant</span>
           </button>
         </div>
 
-        {/* ── Variants list ── */}
-        <div className="vd-body">
+        <div className="rvd-body">
           {loading ? (
-            <div className="vd-loading">
-              <div className="vd-spinner" />
+            <div className="rvd-state">
+              <Loader2 size={28} className="rvd-spin" />
               <p>Loading variants…</p>
             </div>
           ) : variants.length === 0 ? (
-            <div className="vd-empty">
-              <div className="vd-empty-icon">
-                <FontAwesomeIcon icon={faLayerGroup} />
-              </div>
+            <div className="rvd-state">
+              <span className="rvd-empty-icon">
+                <Layers size={26} />
+              </span>
               <h3>No Variants Yet</h3>
-              <p>Create your first variant to get started.</p>
-              <button
-                className="vd-btn-empty"
-                onClick={() => setShowForm(true)}>
-                <FontAwesomeIcon icon={faPlus} /> Create Variant
-              </button>
+              <p>Add pack sizes like 250g, 500g, or 1L with pricing &amp; stock.</p>
             </div>
           ) : (
-            variants.map((v) => (
-              <VariantItem
-                key={v.id}
-                variant={v}
-                onEdit={() => {
-                  setEditing(v);
-                  setShowForm(true);
-                }}
-                onToggle={() =>
-                  toggleVariantStatus(v.id).then((res) => {
-                    const updated = res.data;
-                    setVariants((prev) =>
-                      prev.map((item) =>
-                        item.id === updated.id ? updated : item,
-                      ),
-                    );
-                  })
-                }
-              />
-            ))
+            variants.map((v) => {
+              const title = v.unit || v.name || "Standard Pack";
+              const lowStock = v.stock != null && Number(v.stock) <= 5;
+              return (
+                <div
+                  key={v.id}
+                  className={`rvd-card ${!v.isActive ? "is-hidden" : ""}`}
+                >
+                  <div className="rvd-card-top">
+                    <div className="rvd-card-thumb">
+                      {v.imageUrl ? (
+                        <img src={v.imageUrl} alt={title} />
+                      ) : (
+                        <ImageIcon size={18} />
+                      )}
+                    </div>
+                    <div className="rvd-card-info">
+                      <span className="rvd-card-title">{title}</span>
+                      <div className="rvd-tags">
+                        {v.price != null && (
+                          <span className="rvd-tag is-price">
+                            ₹{Number(v.price).toLocaleString("en-IN")}
+                          </span>
+                        )}
+                        {v.stock != null && (
+                          <span
+                            className={`rvd-tag ${
+                              lowStock ? "is-low" : "is-stock"
+                            }`}
+                          >
+                            {v.stock} in stock
+                          </span>
+                        )}
+                        {v.sku && <span className="rvd-tag">#{v.sku}</span>}
+                      </div>
+                    </div>
+                    <span
+                      className={`rvd-badge ${
+                        v.isActive ? "is-active" : "is-hidden"
+                      }`}
+                    >
+                      {v.isActive ? "Live" : "Hidden"}
+                    </span>
+                  </div>
+
+                  <div className="rvd-card-actions">
+                    <button
+                      type="button"
+                      className="rvd-btn-edit"
+                      onClick={() => {
+                        setEditing(v);
+                        setShowForm(true);
+                      }}
+                    >
+                      <Edit3 size={13} />
+                      <span>Edit</span>
+                    </button>
+                    <button
+                      type="button"
+                      className={`rvd-switch ${v.isActive ? "on" : "off"}`}
+                      disabled={togglingId === v.id}
+                      onClick={() => handleToggle(v)}
+                      title={v.isActive ? "Hide variant" : "Activate variant"}
+                      aria-label={`Toggle ${title}`}
+                    >
+                      <span className="rvd-switch-thumb" />
+                    </button>
+                  </div>
+                </div>
+              );
+            })
           )}
         </div>
 
-        {/* ── Variant Form ── */}
         {showForm && (
           <VariantForm
             productId={product.id}
@@ -181,89 +283,7 @@ export default function ProductVariantDrawer({ product, onClose }) {
             }}
           />
         )}
-      </div>
+      </aside>
     </>
-  );
-}
-
-/* ============================================================
-   VARIANT ITEM
-   ============================================================ */
-function VariantItem({ variant: v, onEdit, onToggle }) {
-  return (
-    <div
-      className={`vd-variant-card ${v.isActive ? "is-active" : "is-inactive"}`}>
-      {/* main row */}
-      <div className="vd-vc-main">
-        {/* thumbnail */}
-        <div className="vd-vc-img">
-          {v.imageUrl ? (
-            <img src={v.imageUrl} alt={v.name} />
-          ) : (
-            <FontAwesomeIcon icon={faImage} />
-          )}
-        </div>
-
-        {/* info */}
-        <div className="vd-vc-info">
-          <span className="vd-vc-name" title={v.name}>
-            {v.name}
-          </span>
-          <div className="vd-vc-tags">
-            {v.price != null && (
-              <span className="vd-vc-tag price">
-                <FontAwesomeIcon icon={faRupeeSign} />
-                {Number(v.price).toFixed(2)}
-              </span>
-            )}
-            {v.stock != null && (
-              <span className="vd-vc-tag stock">
-                <FontAwesomeIcon icon={faWarehouse} />
-                {v.stock} in stock
-              </span>
-            )}
-            {v.sku && (
-              <span className="vd-vc-tag sku">
-                <FontAwesomeIcon icon={faHashtag} />
-                {v.sku}
-              </span>
-            )}
-            {v.color && (
-              <span className="vd-vc-tag color">
-                <span
-                  className="vd-color-swatch"
-                  style={{ background: v.color }}
-                />
-                {v.color}
-              </span>
-            )}
-            {v.size && (
-              <span className="vd-vc-tag sku">
-                <FontAwesomeIcon icon={faTag} />
-                {v.size}
-              </span>
-            )}
-          </div>
-        </div>
-
-        {/* status */}
-        <span className={`vd-vc-badge ${v.isActive ? "active" : "inactive"}`}>
-          {v.isActive ? "Active" : "Inactive"}
-        </span>
-      </div>
-
-      {/* actions */}
-      <div className="vd-vc-actions">
-        <button className="vd-vc-edit-btn" onClick={onEdit}>
-          <FontAwesomeIcon icon={faEdit} /> Edit
-        </button>
-        <button
-          className={`vd-toggle ${v.isActive ? "on" : "off"}`}
-          onClick={onToggle}
-          title={v.isActive ? "Deactivate" : "Activate"}>
-          <span className="vd-toggle-thumb" />
-        </button>
-      </div>
-    </div>
   );
 }

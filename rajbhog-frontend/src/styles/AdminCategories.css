@@ -335,7 +335,6 @@
 .rac-search input:focus {
   background: var(--rc-white);
   border-color: var(--rc-maroon-600);
-  box-shadow: 0 0 0 3px rgba(139, 30, 63, 0.09);
 }
 
 .rac-search-clear {
@@ -410,35 +409,110 @@
   background: var(--rc-maroon-soft);
 }
 
-.rac-sort-wrap {
+/* Custom Sort Dropdown */
+.rac-dd {
   position: relative;
   display: inline-flex;
   align-items: center;
 }
 
-.rac-sort-icon {
-  position: absolute;
-  left: 11px;
-  color: var(--rc-muted);
-  pointer-events: none;
-}
-
-.rac-sort {
+.rac-dd-trigger {
   height: 40px;
-  padding: 0 14px 0 32px;
+  min-width: 196px;
+  padding: 0 12px;
   border-radius: 12px;
   border: 1px solid var(--rc-border);
   background: #fcfaf6;
   color: var(--rc-ink);
   font-family: inherit;
-  font-size: 0.8rem;
+  font-size: 0.81rem;
   font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   cursor: pointer;
-  outline: none;
+  transition: border-color 0.2s ease, background 0.2s ease;
 }
 
-.rac-sort:focus {
+.rac-dd-trigger:hover {
+  background: var(--rc-white);
+  border-color: rgba(139, 30, 63, 0.35);
+}
+
+.rac-dd-trigger.is-open {
+  background: var(--rc-white);
   border-color: var(--rc-maroon-600);
+}
+
+.rac-dd-lead {
+  color: var(--rc-maroon-600);
+  flex-shrink: 0;
+}
+
+.rac-dd-label {
+  flex: 1;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.rac-dd-chevron {
+  color: var(--rc-muted);
+  flex-shrink: 0;
+  transition: transform 0.2s ease, color 0.2s ease;
+}
+
+.rac-dd-chevron.is-rotated {
+  transform: rotate(180deg);
+  color: var(--rc-maroon-600);
+}
+
+.rac-dd-menu {
+  position: absolute;
+  top: calc(100% + 7px);
+  right: 0;
+  min-width: 100%;
+  width: 214px;
+  padding: 6px;
+  border-radius: 14px;
+  background: #ffffff;
+  border: 1px solid var(--rc-border);
+  box-shadow: 0 18px 38px -12px rgba(27, 4, 12, 0.22);
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  animation: racFadeIn 0.16s ease;
+}
+
+.rac-dd-option {
+  width: 100%;
+  min-height: 36px;
+  padding: 0 11px;
+  border-radius: 9px;
+  border: none;
+  background: transparent;
+  color: var(--rc-body);
+  font-family: inherit;
+  font-size: 0.81rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+
+.rac-dd-option:hover {
+  background: #faf3e9;
+  color: var(--rc-ink);
+}
+
+.rac-dd-option.is-selected {
+  background: var(--rc-maroon-soft);
+  color: var(--rc-maroon-700);
+  font-weight: 700;
 }
 
 .rac-view-toggle {
@@ -1288,7 +1362,6 @@
 .rac-textarea:focus {
   background: var(--rc-white);
   border-color: var(--rc-maroon-600);
-  box-shadow: 0 0 0 3px rgba(139, 30, 63, 0.09);
 }
 
 .rac-input.has-error {
@@ -1495,11 +1568,19 @@
     justify-content: center;
   }
 
-  .rac-sort-wrap {
+  .rac-dd {
     flex: 1;
+    min-width: 0;
   }
 
-  .rac-sort {
+  .rac-dd-trigger {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .rac-dd-menu {
+    left: 0;
+    right: 0;
     width: 100%;
   }
 
@@ -1542,12 +1623,16 @@
   }
 }
 
-/* Focus accessibility */
-.rac-page button:focus-visible,
-.rac-page a:focus-visible,
+/* Focus accessibility — single crisp border on inputs/selects/textareas */
 .rac-page input:focus-visible,
 .rac-page select:focus-visible,
-.rac-page textarea:focus-visible {
+.rac-page textarea:focus-visible,
+.rac-dd-trigger:focus-visible {
+  outline: none;
+}
+
+.rac-page button:focus-visible:not(.rac-dd-trigger),
+.rac-page a:focus-visible {
   outline: 2px solid var(--rc-gold-600);
   outline-offset: 2px;
 }

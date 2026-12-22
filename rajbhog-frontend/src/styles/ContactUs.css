@@ -786,11 +786,14 @@ a.rbc-method:hover {
   }
 }
 
-/* Focus accessibility */
-.rbc-root button:focus-visible,
-.rbc-root a:focus-visible,
+/* Focus accessibility — single crisp border on inputs/textareas */
 .rbc-root input:focus-visible,
 .rbc-root textarea:focus-visible {
+  outline: none;
+}
+
+.rbc-root button:focus-visible,
+.rbc-root a:focus-visible {
   outline: 2px solid var(--rbc-gold-500);
   outline-offset: 2px;
 }

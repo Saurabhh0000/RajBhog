@@ -1,5 +1,33 @@
-// src/pages/AdminProducts.jsx
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import toast from "react-hot-toast";
+import {
+  AlertCircle,
+  ArrowUpDown,
+  Box,
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  Copy,
+  Edit3,
+  ExternalLink,
+  Eye,
+  EyeOff,
+  FileText,
+  Image as ImageIcon,
+  Layers,
+  LayoutGrid,
+  Link2,
+  List,
+  Loader2,
+  Package,
+  Plus,
+  RefreshCw,
+  RotateCcw,
+  Search,
+  Sparkles,
+  Tag,
+  X,
+} from "lucide-react";
 import {
   fetchProducts,
   createProduct,
@@ -8,507 +36,932 @@ import {
 } from "../api/admin/adminProductApi";
 import { fetchCategories } from "../api/admin/adminCategoryApi";
 import ProductVariantDrawer from "../components/ProductVariantDrawer";
-
 import "../styles/AdminProducts.css";
 
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import {
-  faPlus,
-  faEdit,
-  faBoxOpen,
-  faImage,
-  faSearch,
-  faTag,
-  faLayerGroup,
-  faTimes,
-  faFilter,
-  faCheckCircle,
-  faTimesCircle,
-  faAlignLeft,
-  faThLarge,
-  faList,
-  faLink,
-} from "@fortawesome/free-solid-svg-icons";
+const EMPTY_FORM = {
+  categoryId: "",
+  name: "",
+  slug: "",
+  description: "",
+  imageUrl: "",
+  isActive: true,
+};
 
-/* ============================================================
-   TOAST
-   ============================================================ */
-function Toast({ message, onClose }) {
-  useEffect(() => {
-    const t = setTimeout(onClose, 3000);
-    return () => clearTimeout(t);
-  }, [onClose]);
+const SORT_OPTIONS = [
+  { value: "name-asc", label: "Name (A → Z)" },
+  { value: "name-desc", label: "Name (Z → A)" },
+  { value: "category", label: "Category (A → Z)" },
+  { value: "status", label: "Active First" },
+];
 
-  return (
-    <div className="ap-toast">
-      <div className="ap-toast-body">
-        <FontAwesomeIcon icon={faCheckCircle} size="sm" />
-        <span>{message}</span>
-      </div>
-      <button className="ap-toast-close" onClick={onClose}>
-        <FontAwesomeIcon icon={faTimes} size="xs" />
-      </button>
-    </div>
-  );
-}
+const toSlug = (value) =>
+  value
+    .toLowerCase()
+    .trim()
+    .replace(/\s+/g, "-")
+    .replace(/[^a-z0-9-]/g, "")
+    .replace(/-+/g, "-");
 
-/* ============================================================
-   MAIN COMPONENT
-   ============================================================ */
 export default function AdminProducts() {
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+
   const [search, setSearch] = useState("");
-  const [showForm, setShowForm] = useState(false);
-  const [editing, setEditing] = useState(null);
-  const [toast, setToast] = useState(null);
-  const [selectedProduct, setSelectedProduct] = useState(null);
   const [filterStatus, setFilterStatus] = useState("all");
+  const [filterCategory, setFilterCategory] = useState("all");
+  const [sortBy, setSortBy] = useState("name-asc");
   const [viewMode, setViewMode] = useState("grid");
 
-  const [form, setForm] = useState({
-    categoryId: "",
-    name: "",
-    slug: "",
-    description: "",
-    imageUrl: "",
-    isActive: true,
-  });
+  const [showForm, setShowForm] = useState(false);
+  const [editing, setEditing] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [form, setForm] = useState(EMPTY_FORM);
+  const [errors, setErrors] = useState({});
 
-  /* ---- load ---- */
-  const loadData = async () => {
+  const [selectedProduct, setSelectedProduct] = useState(null);
+  const [togglingId, setTogglingId] = useState(null);
+  const [copiedId, setCopiedId] = useState(null);
+
+  /* Initial fetch */
+  useEffect(() => {
+    let active = true;
+    Promise.all([fetchProducts(), fetchCategories()])
+      .then(([pRes, cRes]) => {
+        if (!active) return;
+        setProducts(Array.isArray(pRes.data) ? pRes.data : []);
+        setCategories(Array.isArray(cRes.data) ? cRes.data : []);
+      })
+      .catch(() => {
+        if (active) toast.error("Failed to load products");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const refreshData = async () => {
     try {
-      setLoading(true);
+      setRefreshing(true);
       const [pRes, cRes] = await Promise.all([
         fetchProducts(),
         fetchCategories(),
       ]);
-      setProducts(pRes.data);
-      setCategories(cRes.data);
+      setProducts(Array.isArray(pRes.data) ? pRes.data : []);
+      setCategories(Array.isArray(cRes.data) ? cRes.data : []);
     } catch {
-      setToast("Failed to load data");
+      toast.error("Failed to refresh products");
     } finally {
-      setLoading(false);
+      setRefreshing(false);
     }
   };
-  useEffect(() => {
-    loadData();
-  }, []);
 
-  /* ---- filter ---- */
-  const filteredProducts = useMemo(() => {
-    return products.filter((p) => {
+  /* Modal scroll lock & Escape */
+  useEffect(() => {
+    if (!showForm) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKeyDown = (e) => {
+      if (e.key === "Escape" && !submitting) setShowForm(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [showForm, submitting]);
+
+  /* KPI stats */
+  const stats = useMemo(() => {
+    const total = products.length;
+    const active = products.filter((p) => p.isActive).length;
+    const inactive = total - active;
+    const activeRate = total > 0 ? Math.round((active / total) * 100) : 0;
+    const withImage = products.filter(
+      (p) => typeof p.imageUrl === "string" && p.imageUrl.trim().length > 0,
+    ).length;
+    return {
+      total,
+      active,
+      inactive,
+      activeRate,
+      withImage,
+      categories: categories.length,
+    };
+  }, [products, categories]);
+
+  const categoryFilterOptions = useMemo(
+    () => [
+      { value: "all", label: "All Categories" },
+      ...categories.map((c) => ({
+        value: String(c.id),
+        label: c.isActive ? c.name : `${c.name} (Hidden)`,
+      })),
+    ],
+    [categories],
+  );
+
+  const formCategoryOptions = useMemo(
+    () =>
+      categories.map((c) => ({
+        value: String(c.id),
+        label: c.isActive ? c.name : `${c.name} (Hidden)`,
+      })),
+    [categories],
+  );
+
+  const selectedCategoryName = useMemo(() => {
+    const found = categories.find(
+      (c) => String(c.id) === String(form.categoryId),
+    );
+    return found?.name || "Select category";
+  }, [categories, form.categoryId]);
+
+  /* Filter & sort */
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const list = products.filter((p) => {
       const matchSearch =
-        p.name.toLowerCase().includes(search.toLowerCase()) ||
-        p.slug.toLowerCase().includes(search.toLowerCase()) ||
-        (p.categoryName || "").toLowerCase().includes(search.toLowerCase());
+        !q ||
+        p.name?.toLowerCase().includes(q) ||
+        p.slug?.toLowerCase().includes(q) ||
+        (p.categoryName || "").toLowerCase().includes(q) ||
+        (p.description || "").toLowerCase().includes(q);
       const matchStatus =
         filterStatus === "all" ||
         (filterStatus === "active" && p.isActive) ||
         (filterStatus === "inactive" && !p.isActive);
-      return matchSearch && matchStatus;
+      const matchCat =
+        filterCategory === "all" ||
+        String(p.categoryId) === String(filterCategory);
+      return matchSearch && matchStatus && matchCat;
     });
-  }, [products, search, filterStatus]);
 
-  /* ---- form helpers ---- */
-  const resetForm = () => {
-    setForm({
-      categoryId: "",
-      name: "",
-      slug: "",
-      description: "",
-      imageUrl: "",
-      isActive: true,
+    return [...list].sort((a, b) => {
+      if (sortBy === "name-desc") {
+        return (b.name || "").localeCompare(a.name || "");
+      }
+      if (sortBy === "category") {
+        const cmp = (a.categoryName || "").localeCompare(b.categoryName || "");
+        return cmp !== 0 ? cmp : (a.name || "").localeCompare(b.name || "");
+      }
+      if (sortBy === "status") {
+        if (Boolean(b.isActive) !== Boolean(a.isActive)) {
+          return Number(Boolean(b.isActive)) - Number(Boolean(a.isActive));
+        }
+      }
+      return (a.name || "").localeCompare(b.name || "");
     });
-    setEditing(null);
-    setShowForm(false);
-  };
+  }, [products, search, filterStatus, filterCategory, sortBy]);
 
-  const submitForm = async () => {
-    try {
-      editing
-        ? await updateProduct(editing.id, form)
-        : await createProduct(form);
-      setToast(`Product ${editing ? "updated" : "created"} successfully`);
-      resetForm();
-      loadData();
-    } catch {
-      setToast("Failed to save product");
+  /* Validation */
+  const validateForm = () => {
+    const next = {};
+    if (!form.categoryId) next.categoryId = "Please choose a category";
+    if (!form.name.trim()) next.name = "Product name is required";
+    if (!form.slug.trim()) next.slug = "URL slug is required";
+    else if (!/^[a-z0-9-]+$/.test(form.slug)) {
+      next.slug = "Use only lowercase letters, numbers & hyphens";
     }
+    if (form.imageUrl.trim()) {
+      try {
+        const parsed = new URL(form.imageUrl.trim());
+        if (!["http:", "https:"].includes(parsed.protocol)) {
+          next.imageUrl = "URL must start with http:// or https://";
+        }
+      } catch {
+        if (!form.imageUrl.trim().startsWith("/")) {
+          next.imageUrl = "Enter a valid image URL";
+        }
+      }
+    }
+    setErrors(next);
+    return Object.keys(next).length === 0;
   };
 
-  const startEdit = (p, e) => {
-    e.stopPropagation();
-    setEditing(p);
-    setForm({
-      categoryId: Number(p.categoryId),
-      name: p.name,
-      slug: p.slug,
-      description: p.description || "",
-      imageUrl: p.imageUrl || "",
-      isActive: p.isActive,
-    });
+  /* Form handlers */
+  const openCreateForm = () => {
+    setEditing(null);
+    setForm(EMPTY_FORM);
+    setErrors({});
     setShowForm(true);
   };
 
-  const handleToggle = (p, e) => {
-    e.stopPropagation();
-    toggleProductStatus(p.id).then((res) => {
+  const openEditForm = (p) => {
+    setEditing(p);
+    setForm({
+      categoryId: p.categoryId ? String(p.categoryId) : "",
+      name: p.name || "",
+      slug: p.slug || "",
+      description: p.description || "",
+      imageUrl: p.imageUrl || "",
+      isActive: Boolean(p.isActive),
+    });
+    setErrors({});
+    setShowForm(true);
+  };
+
+  const closeModal = () => {
+    if (submitting) return;
+    setShowForm(false);
+  };
+
+  const handleNameChange = (e) => {
+    const name = e.target.value;
+    setForm((prev) => ({
+      ...prev,
+      name,
+      slug: editing ? prev.slug : toSlug(name),
+    }));
+    if (errors.name) setErrors((prev) => ({ ...prev, name: undefined }));
+  };
+
+  const handleSubmit = async (e) => {
+    e?.preventDefault();
+    if (!validateForm()) return;
+    const payload = {
+      ...form,
+      categoryId: Number(form.categoryId),
+      name: form.name.trim(),
+      slug: form.slug.trim().toLowerCase(),
+      description: form.description.trim(),
+      imageUrl: form.imageUrl.trim(),
+    };
+    try {
+      setSubmitting(true);
+      if (editing) {
+        await updateProduct(editing.id, payload);
+        toast.success(`"${payload.name}" updated`);
+      } else {
+        await createProduct(payload);
+        toast.success(`"${payload.name}" created`);
+      }
+      setShowForm(false);
+      await refreshData();
+    } catch {
+      toast.error(
+        editing ? "Failed to update product" : "Failed to create product",
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleToggle = async (p) => {
+    try {
+      setTogglingId(p.id);
+      const res = await toggleProductStatus(p.id);
       const updated = res.data;
       setProducts((prev) =>
         prev.map((prod) => (prod.id === updated.id ? updated : prod)),
       );
-    });
+      toast.success(
+        `${p.name} marked as ${updated.isActive ? "Active" : "Hidden"}`,
+      );
+    } catch {
+      toast.error("Failed to update product status");
+    } finally {
+      setTogglingId(null);
+    }
   };
 
-  const stats = useMemo(
-    () => ({
-      total: products.length,
-      active: products.filter((p) => p.isActive).length,
-      inactive: products.filter((p) => !p.isActive).length,
-      categories: categories.length,
-    }),
-    [products, categories],
-  );
+  const handleCopySlug = async (p) => {
+    try {
+      await navigator.clipboard.writeText(p.slug);
+      setCopiedId(p.id);
+      toast.success(`Copied "${p.slug}"`);
+      setTimeout(() => setCopiedId((prev) => (prev === p.id ? null : prev)), 1800);
+    } catch {
+      toast.error("Could not copy slug");
+    }
+  };
 
-  /* ============================================================ */
+  const clearFilters = () => {
+    setSearch("");
+    setFilterStatus("all");
+    setFilterCategory("all");
+    setSortBy("name-asc");
+  };
+
+  const hasFilters =
+    search.trim().length > 0 ||
+    filterStatus !== "all" ||
+    filterCategory !== "all" ||
+    sortBy !== "name-asc";
 
   return (
-    <div className="ap-wrapper">
-      {toast && <Toast message={toast} onClose={() => setToast(null)} />}
-
-      <div className="ap-container">
-        {/* ── Header ── */}
-        <div className="ap-header">
-          <div className="ap-header-left">
-            <div className="ap-header-icon">
-              <FontAwesomeIcon icon={faBoxOpen} />
-            </div>
-            <div className="ap-header-text">
-              <h1>Product Management</h1>
-              <p>Manage your product catalogue and inventory</p>
-            </div>
-          </div>
-          <button className="ap-btn-add" onClick={() => setShowForm(true)}>
-            <FontAwesomeIcon icon={faPlus} />
-            <span>Add Product</span>
-          </button>
-        </div>
-
-        {/* ── Stats ── */}
-        <div className="ap-stats">
-          <div className="ap-stat">
-            <div className="ap-stat-icon total">
-              <FontAwesomeIcon icon={faBoxOpen} />
-            </div>
-            <div className="ap-stat-info">
-              <span className="ap-stat-label">Total Products</span>
-              <span className="ap-stat-value">{stats.total}</span>
-            </div>
-          </div>
-          <div className="ap-stat">
-            <div className="ap-stat-icon active">
-              <FontAwesomeIcon icon={faCheckCircle} />
-            </div>
-            <div className="ap-stat-info">
-              <span className="ap-stat-label">Active</span>
-              <span className="ap-stat-value">{stats.active}</span>
-            </div>
-          </div>
-          <div className="ap-stat">
-            <div className="ap-stat-icon inactive">
-              <FontAwesomeIcon icon={faTimesCircle} />
-            </div>
-            <div className="ap-stat-info">
-              <span className="ap-stat-label">Inactive</span>
-              <span className="ap-stat-value">{stats.inactive}</span>
-            </div>
-          </div>
-          <div className="ap-stat">
-            <div className="ap-stat-icon categories">
-              <FontAwesomeIcon icon={faLayerGroup} />
-            </div>
-            <div className="ap-stat-info">
-              <span className="ap-stat-label">Categories</span>
-              <span className="ap-stat-value">{stats.categories}</span>
-            </div>
-          </div>
-        </div>
-
-        {/* ── Controls ── */}
-        <div className="ap-controls">
-          {/* search */}
-          <div className="ap-search">
-            <span className="ap-search-icon">
-              <FontAwesomeIcon icon={faSearch} />
+    <div className="rap-page">
+      <div className="rap-container">
+        {/* ══ COMMAND HERO ══ */}
+        <section className="rap-hero">
+          <div className="rap-hero-left">
+            <span className="rap-eyebrow">
+              <Sparkles size={11} /> Store Catalogue
             </span>
+            <h1 className="rap-title">
+              Product <em>Management</em>
+            </h1>
+            <p className="rap-sub">
+              Manage your RAJBHOG product catalogue, category mapping, pack
+              variants, artwork, and storefront availability.
+            </p>
+          </div>
+
+          <div className="rap-hero-actions">
+            <button
+              type="button"
+              className="rap-btn-ghost"
+              onClick={refreshData}
+              disabled={refreshing || loading}
+            >
+              <RefreshCw size={15} className={refreshing ? "rap-spin" : ""} />
+              <span>{refreshing ? "Refreshing…" : "Refresh"}</span>
+            </button>
+            <button
+              type="button"
+              className="rap-btn-gold"
+              onClick={openCreateForm}
+            >
+              <Plus size={16} strokeWidth={2.5} />
+              <span>Add Product</span>
+            </button>
+          </div>
+        </section>
+
+        {/* ══ KPI STATS ══ */}
+        <section className="rap-stats" aria-label="Product summary">
+          <button
+            type="button"
+            className={`rap-stat ${filterStatus === "all" && filterCategory === "all" ? "is-selected" : ""}`}
+            onClick={() => {
+              setFilterStatus("all");
+              setFilterCategory("all");
+            }}
+          >
+            <span className="rap-stat-icon tone-maroon">
+              <Package size={19} />
+            </span>
+            <span className="rap-stat-body">
+              <span className="rap-stat-label">Total Products</span>
+              <span className="rap-stat-value">{stats.total}</span>
+              <span className="rap-stat-hint">Across {stats.categories} aisles</span>
+            </span>
+          </button>
+
+          <button
+            type="button"
+            className={`rap-stat ${filterStatus === "active" ? "is-selected" : ""}`}
+            onClick={() => setFilterStatus("active")}
+          >
+            <span className="rap-stat-icon tone-green">
+              <Eye size={19} />
+            </span>
+            <span className="rap-stat-body">
+              <span className="rap-stat-label">Active</span>
+              <span className="rap-stat-value">{stats.active}</span>
+              <span className="rap-stat-hint">
+                {stats.activeRate}% live on storefront
+              </span>
+            </span>
+          </button>
+
+          <button
+            type="button"
+            className={`rap-stat ${filterStatus === "inactive" ? "is-selected" : ""}`}
+            onClick={() => setFilterStatus("inactive")}
+          >
+            <span className="rap-stat-icon tone-rose">
+              <EyeOff size={19} />
+            </span>
+            <span className="rap-stat-body">
+              <span className="rap-stat-label">Hidden</span>
+              <span className="rap-stat-value">{stats.inactive}</span>
+              <span className="rap-stat-hint">Paused from shoppers</span>
+            </span>
+          </button>
+
+          <div className="rap-stat is-static">
+            <span className="rap-stat-icon tone-gold">
+              <Layers size={19} />
+            </span>
+            <span className="rap-stat-body">
+              <span className="rap-stat-label">Categories</span>
+              <span className="rap-stat-value">{stats.categories}</span>
+              <span className="rap-stat-hint">
+                {stats.withImage}/{stats.total} products have artwork
+              </span>
+            </span>
+          </div>
+        </section>
+
+        {/* ══ TOOLBAR ══ */}
+        <section className="rap-toolbar">
+          <div className="rap-search">
+            <Search size={16} className="rap-search-icon" />
             <input
               type="text"
-              placeholder="Search by name, slug or category…"
+              placeholder="Search product name, slug or category…"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
+              aria-label="Search products"
             />
             {search && (
-              <button className="ap-search-clear" onClick={() => setSearch("")}>
-                <FontAwesomeIcon icon={faTimes} />
+              <button
+                type="button"
+                className="rap-search-clear"
+                onClick={() => setSearch("")}
+                aria-label="Clear search"
+              >
+                <X size={13} />
               </button>
             )}
           </div>
 
-          <div className="ap-divider" />
-
-          {/* filter tabs */}
-          <div className="ap-filter-tabs">
-            {[
-              { key: "all", icon: faFilter, label: "All" },
-              { key: "active", icon: faCheckCircle, label: "Active" },
-              { key: "inactive", icon: faTimesCircle, label: "Inactive" },
-            ].map(({ key, icon, label }) => (
-              <button
-                key={key}
-                className={`ap-filter-tab ${filterStatus === key ? "active" : ""}`}
-                onClick={() => setFilterStatus(key)}>
-                <FontAwesomeIcon icon={icon} />
-                <span>{label}</span>
-              </button>
-            ))}
-          </div>
-
-          <div className="ap-divider" />
-
-          {/* view toggle */}
-          <div className="ap-view-toggle">
-            <button
-              className={`ap-view-btn ${viewMode === "grid" ? "active" : ""}`}
-              onClick={() => setViewMode("grid")}
-              title="Grid view">
-              <FontAwesomeIcon icon={faThLarge} />
-            </button>
-            <button
-              className={`ap-view-btn ${viewMode === "list" ? "active" : ""}`}
-              onClick={() => setViewMode("list")}
-              title="List view">
-              <FontAwesomeIcon icon={faList} />
-            </button>
-          </div>
-        </div>
-
-        {/* ── Content ── */}
-        <div className="ap-content">
-          {loading ? (
-            <div className="ap-loading">
-              <div className="ap-spinner" />
-              <p>Loading products…</p>
-            </div>
-          ) : filteredProducts.length === 0 ? (
-            <div className="ap-empty">
-              <div className="ap-empty-icon">
-                <FontAwesomeIcon icon={faBoxOpen} />
-              </div>
-              <h3>No Products Found</h3>
-              <p>
-                {search || filterStatus !== "all"
-                  ? "Try adjusting your filters or search query."
-                  : "Start by adding your first product."}
-              </p>
-              {!search && filterStatus === "all" && (
+          <div className="rap-toolbar-right">
+            <div className="rap-pills" role="tablist" aria-label="Status filter">
+              {[
+                { key: "all", label: "All", count: stats.total },
+                { key: "active", label: "Active", count: stats.active },
+                { key: "inactive", label: "Hidden", count: stats.inactive },
+              ].map((tab) => (
                 <button
-                  className="ap-btn-primary"
-                  onClick={() => setShowForm(true)}>
-                  <FontAwesomeIcon icon={faPlus} /> Add Your First Product
+                  key={tab.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={filterStatus === tab.key}
+                  className={`rap-pill ${filterStatus === tab.key ? "is-active" : ""}`}
+                  onClick={() => setFilterStatus(tab.key)}
+                >
+                  <span>{tab.label}</span>
+                  <span className="rap-pill-count">{tab.count}</span>
+                </button>
+              ))}
+            </div>
+
+            <DropdownSelect
+              icon={Layers}
+              value={filterCategory}
+              options={categoryFilterOptions}
+              onChange={setFilterCategory}
+              ariaLabel="Filter by category"
+              minWidth={172}
+            />
+
+            <DropdownSelect
+              icon={ArrowUpDown}
+              value={sortBy}
+              options={SORT_OPTIONS}
+              onChange={setSortBy}
+              ariaLabel="Sort products"
+              minWidth={168}
+            />
+
+            <div className="rap-view-toggle" aria-label="View mode">
+              <button
+                type="button"
+                className={`rap-view-btn ${viewMode === "grid" ? "is-active" : ""}`}
+                onClick={() => setViewMode("grid")}
+                title="Grid view"
+                aria-label="Grid view"
+              >
+                <LayoutGrid size={16} />
+              </button>
+              <button
+                type="button"
+                className={`rap-view-btn ${viewMode === "list" ? "is-active" : ""}`}
+                onClick={() => setViewMode("list")}
+                title="List view"
+                aria-label="List view"
+              >
+                <List size={16} />
+              </button>
+            </div>
+          </div>
+        </section>
+
+        {/* Meta Bar */}
+        {!loading && (
+          <div className="rap-meta-bar">
+            <span>
+              Showing <strong>{filtered.length}</strong> of{" "}
+              <strong>{stats.total}</strong> products
+            </span>
+            {hasFilters && (
+              <button
+                type="button"
+                className="rap-reset-link"
+                onClick={clearFilters}
+              >
+                <RotateCcw size={12} /> Reset filters
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* ══ CONTENT ══ */}
+        <section className="rap-content">
+          {loading ? (
+            <div className="rap-grid">
+              {Array.from({ length: 8 }).map((_, i) => (
+                <div key={i} className="rap-skeleton-card">
+                  <div className="rap-skel-img" />
+                  <div className="rap-skel-body">
+                    <div className="rap-skel-line is-lg" />
+                    <div className="rap-skel-line is-sm" />
+                    <div className="rap-skel-line is-md" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : filtered.length === 0 ? (
+            <div className="rap-empty">
+              <span className="rap-empty-icon">
+                <Package size={28} />
+              </span>
+              <h3>No products found</h3>
+              <p>
+                {hasFilters
+                  ? "No products match your current search or filter."
+                  : "Add your first product to start filling the RAJBHOG shelves."}
+              </p>
+              {hasFilters ? (
+                <button
+                  type="button"
+                  className="rap-btn-outline"
+                  onClick={clearFilters}
+                >
+                  <RotateCcw size={14} /> Clear filters
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="rap-btn-primary"
+                  onClick={openCreateForm}
+                >
+                  <Plus size={15} /> Add First Product
                 </button>
               )}
             </div>
           ) : viewMode === "grid" ? (
-            <div className="ap-grid">
-              {filteredProducts.map((p) => (
-                <GridCard
+            <div className="rap-grid">
+              {filtered.map((p) => (
+                <ProductCard
                   key={p.id}
                   product={p}
-                  onEdit={(e) => startEdit(p, e)}
-                  onToggle={(e) => handleToggle(p, e)}
-                  onVariants={(e) => {
-                    e.stopPropagation();
-                    setSelectedProduct(p);
-                  }}
+                  copied={copiedId === p.id}
+                  toggling={togglingId === p.id}
+                  onEdit={() => openEditForm(p)}
+                  onToggle={() => handleToggle(p)}
+                  onCopy={() => handleCopySlug(p)}
+                  onVariants={() => setSelectedProduct(p)}
                 />
               ))}
             </div>
           ) : (
-            <div className="ap-list">
-              {filteredProducts.map((p) => (
-                <ListRow
+            <div className="rap-list">
+              <div className="rap-list-head" aria-hidden="true">
+                <span>Product</span>
+                <span>Category</span>
+                <span>Slug</span>
+                <span>Status</span>
+                <span>Actions</span>
+              </div>
+              {filtered.map((p) => (
+                <ProductRow
                   key={p.id}
                   product={p}
-                  onEdit={(e) => startEdit(p, e)}
-                  onToggle={(e) => handleToggle(p, e)}
-                  onVariants={(e) => {
-                    e.stopPropagation();
-                    setSelectedProduct(p);
-                  }}
+                  copied={copiedId === p.id}
+                  toggling={togglingId === p.id}
+                  onEdit={() => openEditForm(p)}
+                  onToggle={() => handleToggle(p)}
+                  onCopy={() => handleCopySlug(p)}
+                  onVariants={() => setSelectedProduct(p)}
                 />
               ))}
             </div>
           )}
-        </div>
+        </section>
       </div>
 
-      {/* ── Product Form Modal ── */}
+      {/* ══ CREATE / EDIT MODAL ══ */}
       {showForm && (
-        <div className="ap-modal-backdrop" onClick={resetForm}>
-          <div className="ap-modal" onClick={(e) => e.stopPropagation()}>
-            {/* header */}
-            <div className="ap-modal-header">
-              <div className="ap-modal-title">
-                <div className="ap-modal-title-icon">
-                  <FontAwesomeIcon icon={editing ? faEdit : faPlus} />
+        <div className="rap-backdrop" onClick={closeModal}>
+          <div
+            className="rap-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="rap-modal-title"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="rap-modal-header">
+              <div className="rap-modal-heading">
+                <span className="rap-modal-icon">
+                  {editing ? <Edit3 size={18} /> : <Plus size={18} />}
+                </span>
+                <div>
+                  <h2 id="rap-modal-title">
+                    {editing ? "Edit Product" : "Create New Product"}
+                  </h2>
+                  <p>
+                    {editing
+                      ? `Updating "${editing.name}"`
+                      : "Add a new item to your storefront catalogue"}
+                  </p>
                 </div>
-                <h2>{editing ? "Edit Product" : "Create New Product"}</h2>
               </div>
-              <button className="ap-modal-close" onClick={resetForm}>
-                <FontAwesomeIcon icon={faTimes} />
+              <button
+                type="button"
+                className="rap-modal-close"
+                onClick={closeModal}
+                aria-label="Close modal"
+              >
+                <X size={18} />
               </button>
             </div>
 
-            {/* body */}
-            <div className="ap-modal-body">
-              {/* Category — full width */}
-              <div className="ap-field full">
-                <label className="ap-label">Category</label>
-                <div className="ap-input-wrap">
-                  <span className="ap-input-icon">
-                    <FontAwesomeIcon icon={faLayerGroup} />
-                  </span>
-                  <select
-                    className="ap-select"
-                    value={form.categoryId}
-                    onChange={(e) =>
-                      setForm({ ...form, categoryId: Number(e.target.value) })
-                    }>
-                    <option value="">Select a category</option>
-                    {categories.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                        {!c.isActive ? " (Inactive)" : ""}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              {/* Product Name */}
-              <div className="ap-field">
-                <label className="ap-label">Product Name</label>
-                <div className="ap-input-wrap">
-                  <span className="ap-input-icon">
-                    <FontAwesomeIcon icon={faTag} />
-                  </span>
-                  <input
-                    type="text"
-                    className="ap-input"
-                    placeholder="e.g. Classic White Sneakers"
-                    value={form.name}
-                    onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  />
-                </div>
-              </div>
-
-              {/* Slug */}
-              <div className="ap-field">
-                <label className="ap-label">Slug</label>
-                <div className="ap-input-wrap">
-                  <span className="ap-input-icon">
-                    <FontAwesomeIcon icon={faLink} />
-                  </span>
-                  <input
-                    type="text"
-                    className="ap-input"
-                    placeholder="classic-white-sneakers"
-                    value={form.slug}
-                    onChange={(e) => setForm({ ...form, slug: e.target.value })}
-                  />
-                </div>
-              </div>
-
-              {/* Image URL — full width */}
-              <div className="ap-field full">
-                <label className="ap-label">Image URL</label>
-                <div className="ap-input-wrap">
-                  <span className="ap-input-icon">
-                    <FontAwesomeIcon icon={faImage} />
-                  </span>
-                  <input
-                    type="text"
-                    className="ap-input"
-                    placeholder="https://example.com/image.jpg"
-                    value={form.imageUrl}
-                    onChange={(e) =>
-                      setForm({ ...form, imageUrl: e.target.value })
-                    }
-                  />
-                </div>
-                {form.imageUrl && (
-                  <div className="ap-img-preview">
-                    <img src={form.imageUrl} alt="Preview" />
+            <form className="rap-modal-body" onSubmit={handleSubmit} noValidate>
+              <div className="rap-modal-grid">
+                {/* LEFT: Fields */}
+                <div className="rap-form-col">
+                  {/* Category */}
+                  <div className="rap-field">
+                    <span className="rap-label">
+                      Category <span>*</span>
+                    </span>
+                    <DropdownSelect
+                      icon={Layers}
+                      value={form.categoryId ? String(form.categoryId) : ""}
+                      options={formCategoryOptions}
+                      placeholder="Select a category"
+                      onChange={(val) => {
+                        setForm((prev) => ({ ...prev, categoryId: val }));
+                        if (errors.categoryId) {
+                          setErrors((prev) => ({
+                            ...prev,
+                            categoryId: undefined,
+                          }));
+                        }
+                      }}
+                      fullWidth
+                      hasError={Boolean(errors.categoryId)}
+                      ariaLabel="Select product category"
+                    />
+                    {errors.categoryId && (
+                      <span className="rap-error">
+                        <AlertCircle size={13} /> {errors.categoryId}
+                      </span>
+                    )}
                   </div>
-                )}
-              </div>
 
-              {/* Description — full width */}
-              <div className="ap-field full">
-                <label className="ap-label">Description</label>
-                <div className="ap-input-wrap">
-                  <span className="ap-input-icon top">
-                    <FontAwesomeIcon icon={faAlignLeft} />
-                  </span>
-                  <textarea
-                    className="ap-textarea"
-                    rows={3}
-                    placeholder="Enter product description…"
-                    value={form.description}
-                    onChange={(e) =>
-                      setForm({ ...form, description: e.target.value })
-                    }
-                  />
+                  {/* Name & Slug */}
+                  <div className="rap-field-row">
+                    <div className="rap-field">
+                      <label className="rap-label" htmlFor="rap-name">
+                        Product Name <span>*</span>
+                      </label>
+                      <div className="rap-input-wrap">
+                        <Tag size={15} className="rap-input-icon" />
+                        <input
+                          id="rap-name"
+                          type="text"
+                          className={`rap-input ${errors.name ? "has-error" : ""}`}
+                          value={form.name}
+                          onChange={handleNameChange}
+                          placeholder="e.g. Sunflower Oil"
+                          autoFocus
+                        />
+                      </div>
+                      {errors.name && (
+                        <span className="rap-error">
+                          <AlertCircle size={13} /> {errors.name}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="rap-field">
+                      <div className="rap-label-row">
+                        <label className="rap-label" htmlFor="rap-slug">
+                          URL Slug <span>*</span>
+                        </label>
+                        <button
+                          type="button"
+                          className="rap-inline-btn"
+                          onClick={() => {
+                            setForm((prev) => ({
+                              ...prev,
+                              slug: toSlug(prev.name),
+                            }));
+                            setErrors((prev) => ({ ...prev, slug: undefined }));
+                          }}
+                          disabled={!form.name.trim()}
+                        >
+                          <RotateCcw size={11} /> Generate
+                        </button>
+                      </div>
+                      <div className="rap-input-wrap">
+                        <Link2 size={15} className="rap-input-icon" />
+                        <input
+                          id="rap-slug"
+                          type="text"
+                          className={`rap-input rap-input-mono ${
+                            errors.slug ? "has-error" : ""
+                          }`}
+                          value={form.slug}
+                          onChange={(e) => {
+                            setForm((prev) => ({
+                              ...prev,
+                              slug: e.target.value
+                                .toLowerCase()
+                                .replace(/\s+/g, "-"),
+                            }));
+                            if (errors.slug) {
+                              setErrors((prev) => ({ ...prev, slug: undefined }));
+                            }
+                          }}
+                          placeholder="sunflower-oil"
+                        />
+                      </div>
+                      {errors.slug && (
+                        <span className="rap-error">
+                          <AlertCircle size={13} /> {errors.slug}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Image URL */}
+                  <div className="rap-field">
+                    <label className="rap-label" htmlFor="rap-image">
+                      Product Image URL
+                    </label>
+                    <div className="rap-input-wrap">
+                      <ImageIcon size={15} className="rap-input-icon" />
+                      <input
+                        id="rap-image"
+                        type="url"
+                        className={`rap-input ${errors.imageUrl ? "has-error" : ""}`}
+                        value={form.imageUrl}
+                        onChange={(e) => {
+                          setForm((prev) => ({
+                            ...prev,
+                            imageUrl: e.target.value,
+                          }));
+                          if (errors.imageUrl) {
+                            setErrors((prev) => ({
+                              ...prev,
+                              imageUrl: undefined,
+                            }));
+                          }
+                        }}
+                        placeholder="https://example.com/product.jpg"
+                      />
+                    </div>
+                    {errors.imageUrl && (
+                      <span className="rap-error">
+                        <AlertCircle size={13} /> {errors.imageUrl}
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Description */}
+                  <div className="rap-field">
+                    <div className="rap-label-row">
+                      <label className="rap-label" htmlFor="rap-desc">
+                        Description
+                      </label>
+                      <span className="rap-char-count">
+                        {form.description.length}/400
+                      </span>
+                    </div>
+                    <div className="rap-input-wrap">
+                      <FileText size={15} className="rap-input-icon is-top" />
+                      <textarea
+                        id="rap-desc"
+                        className="rap-textarea"
+                        rows={3}
+                        maxLength={400}
+                        value={form.description}
+                        onChange={(e) =>
+                          setForm((prev) => ({
+                            ...prev,
+                            description: e.target.value,
+                          }))
+                        }
+                        placeholder="Highlight quality, origin, usage, or purity…"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Visibility */}
+                  <div className="rap-field">
+                    <span className="rap-label">Storefront Visibility</span>
+                    <button
+                      type="button"
+                      className={`rap-visibility-card ${
+                        form.isActive ? "is-on" : "is-off"
+                      }`}
+                      onClick={() =>
+                        setForm((prev) => ({
+                          ...prev,
+                          isActive: !prev.isActive,
+                        }))
+                      }
+                      aria-pressed={form.isActive}
+                    >
+                      <span
+                        className={`rap-switch ${form.isActive ? "on" : "off"}`}
+                      >
+                        <span className="rap-switch-thumb" />
+                      </span>
+                      <span className="rap-visibility-text">
+                        <strong>{form.isActive ? "Active" : "Hidden"}</strong>
+                        <small>
+                          {form.isActive
+                            ? "Visible and ready for customers to browse"
+                            : "Saved as draft, hidden from storefront"}
+                        </small>
+                      </span>
+                    </button>
+                  </div>
                 </div>
+
+                {/* RIGHT: Live Preview */}
+                <aside className="rap-preview-col" aria-label="Live preview">
+                  <span className="rap-preview-label">Live Card Preview</span>
+                  <div className="rap-card is-preview">
+                    <div className="rap-card-media">
+                      <ProductThumb
+                        src={form.imageUrl}
+                        alt={form.name || "Preview"}
+                        large
+                      />
+                      <span
+                        className={`rap-status-badge ${
+                          form.isActive ? "is-active" : "is-hidden"
+                        }`}
+                      >
+                        <i className="rap-status-dot" />
+                        {form.isActive ? "Live" : "Hidden"}
+                      </span>
+                    </div>
+                    <div className="rap-card-body">
+                      <span className="rap-cat-pill">
+                        <Layers size={11} /> {selectedCategoryName}
+                      </span>
+                      <h3 className="rap-card-name">
+                        {form.name.trim() || "Product Name"}
+                      </h3>
+                      <span className="rap-slug-chip is-static">
+                        <code>/{form.slug.trim() || "product-slug"}</code>
+                      </span>
+                      <p className="rap-card-desc">
+                        {form.description.trim() ||
+                          "Write a brief product highlight shown on product listings."}
+                      </p>
+                    </div>
+                  </div>
+                </aside>
               </div>
 
-              {/* Status — full width */}
-              <div className="ap-field full">
-                <label className="ap-label">Status</label>
-                <div className="ap-status-row">
-                  <button
-                    type="button"
-                    className={`prod-toggle ${form.isActive ? "on" : "off"}`}
-                    onClick={() =>
-                      setForm({ ...form, isActive: !form.isActive })
-                    }>
-                    <span className="prod-toggle-thumb" />
-                  </button>
-                  <span
-                    className={`ap-status-text ${form.isActive ? "on" : "off"}`}>
-                    {form.isActive ? "Active" : "Inactive"}
-                  </span>
-                </div>
+              <div className="rap-modal-footer">
+                <button
+                  type="button"
+                  className="rap-btn-outline"
+                  onClick={closeModal}
+                  disabled={submitting}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="rap-btn-primary"
+                  disabled={submitting}
+                >
+                  {submitting ? (
+                    <>
+                      <Loader2 size={15} className="rap-spin" />
+                      <span>Saving…</span>
+                    </>
+                  ) : (
+                    <>
+                      <CheckCircle2 size={15} />
+                      <span>
+                        {editing ? "Save Changes" : "Create Product"}
+                      </span>
+                    </>
+                  )}
+                </button>
               </div>
-            </div>
-
-            {/* footer */}
-            <div className="ap-modal-footer">
-              <button className="ap-btn-cancel" onClick={resetForm}>
-                Cancel
-              </button>
-              <button className="ap-btn-save" onClick={submitForm}>
-                <FontAwesomeIcon icon={editing ? faEdit : faPlus} />
-                {editing ? "Update Product" : "Create Product"}
-              </button>
-            </div>
+            </form>
           </div>
         </div>
       )}
 
-      {/* ── Variant Drawer ── */}
+      {/* ══ VARIANT DRAWER ══ */}
       {selectedProduct && (
         <ProductVariantDrawer
           product={selectedProduct}
@@ -520,59 +973,223 @@ export default function AdminProducts() {
 }
 
 /* ============================================================
+   IMAGE THUMB WITH SAFE FALLBACK
+   ============================================================ */
+function ProductThumb({ src, alt, large = false }) {
+  const [failedSrc, setFailedSrc] = useState(null);
+  const trimmed = typeof src === "string" ? src.trim() : "";
+  const showImg = Boolean(trimmed) && failedSrc !== trimmed;
+
+  if (!showImg) {
+    return (
+      <div className="rap-placeholder">
+        <ImageIcon size={large ? 30 : 18} strokeWidth={1.6} />
+        {large && <span>No image</span>}
+      </div>
+    );
+  }
+
+  return (
+    <img
+      src={trimmed}
+      alt={alt}
+      loading="lazy"
+      onError={() => setFailedSrc(trimmed)}
+    />
+  );
+}
+
+/* ============================================================
    GRID CARD
    ============================================================ */
-function GridCard({ product: p, onEdit, onToggle, onVariants }) {
+function ProductCard({
+  product: p,
+  copied,
+  toggling,
+  onEdit,
+  onToggle,
+  onCopy,
+  onVariants,
+}) {
   return (
-    <div className="prod-card">
-      {/* image */}
-      <div className="prod-card-img">
-        {p.imageUrl ? (
-          <img src={p.imageUrl} alt={p.name} />
-        ) : (
-          <div className="prod-img-placeholder">
-            <FontAwesomeIcon icon={faImage} />
-          </div>
-        )}
+    <article className={`rap-card ${!p.isActive ? "is-muted" : ""}`}>
+      <div className="rap-card-media">
+        <ProductThumb src={p.imageUrl} alt={p.name} large />
         <span
-          className={`prod-status-badge ${p.isActive ? "active" : "inactive"}`}>
-          {p.isActive ? "Active" : "Inactive"}
+          className={`rap-status-badge ${
+            p.isActive ? "is-active" : "is-hidden"
+          }`}
+        >
+          <i className="rap-status-dot" />
+          {p.isActive ? "Live" : "Hidden"}
+        </span>
+        <a
+          href={`/product/${p.slug}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="rap-preview-link"
+          title="Preview storefront product"
+          aria-label={`Preview ${p.name}`}
+        >
+          <ExternalLink size={13} />
+        </a>
+      </div>
+
+      <div className="rap-card-body">
+        {p.categoryName && (
+          <span className="rap-cat-pill">
+            <Layers size={11} />
+            {p.categoryName}
+          </span>
+        )}
+        <h3 className="rap-card-name" title={p.name}>
+          {p.name}
+        </h3>
+        <button
+          type="button"
+          className="rap-slug-chip"
+          onClick={onCopy}
+          title="Copy slug"
+        >
+          <code>/{p.slug}</code>
+          {copied ? <Check size={11} /> : <Copy size={11} />}
+        </button>
+        {p.description ? (
+          <p className="rap-card-desc">{p.description}</p>
+        ) : (
+          <p className="rap-card-desc is-empty">No description added yet.</p>
+        )}
+      </div>
+
+      <div className="rap-card-footer">
+        <div className="rap-card-btns">
+          <button
+            type="button"
+            className="rap-btn-edit"
+            onClick={onEdit}
+            aria-label={`Edit ${p.name}`}
+          >
+            <Edit3 size={13} />
+            <span>Edit</span>
+          </button>
+          <button
+            type="button"
+            className="rap-btn-variants"
+            onClick={onVariants}
+            aria-label={`Manage variants for ${p.name}`}
+          >
+            <Box size={13} />
+            <span>Variants</span>
+          </button>
+        </div>
+
+        <button
+          type="button"
+          className={`rap-switch ${p.isActive ? "on" : "off"}`}
+          onClick={onToggle}
+          disabled={toggling}
+          title={p.isActive ? "Hide product" : "Activate product"}
+          aria-label={`Toggle ${p.name} status`}
+          aria-pressed={Boolean(p.isActive)}
+        >
+          <span className="rap-switch-thumb">
+            {toggling && <Loader2 size={9} className="rap-spin" />}
+          </span>
+        </button>
+      </div>
+    </article>
+  );
+}
+
+/* ============================================================
+   LIST ROW
+   ============================================================ */
+function ProductRow({
+  product: p,
+  copied,
+  toggling,
+  onEdit,
+  onToggle,
+  onCopy,
+  onVariants,
+}) {
+  return (
+    <div className={`rap-row ${!p.isActive ? "is-muted" : ""}`}>
+      <div className="rap-row-main">
+        <div className="rap-row-thumb">
+          <ProductThumb src={p.imageUrl} alt={p.name} />
+        </div>
+        <div className="rap-row-text">
+          <span className="rap-row-name">{p.name}</span>
+          <span className="rap-row-desc">
+            {p.description || "No description added yet."}
+          </span>
+        </div>
+      </div>
+
+      <div className="rap-row-cat">
+        {p.categoryName ? (
+          <span className="rap-cat-pill">
+            <Layers size={11} />
+            {p.categoryName}
+          </span>
+        ) : (
+          <span className="rap-muted-dash">—</span>
+        )}
+      </div>
+
+      <div className="rap-row-slug">
+        <button
+          type="button"
+          className="rap-slug-chip"
+          onClick={onCopy}
+          title="Copy slug"
+        >
+          <code>/{p.slug}</code>
+          {copied ? <Check size={11} /> : <Copy size={11} />}
+        </button>
+      </div>
+
+      <div className="rap-row-status">
+        <span
+          className={`rap-status-badge is-inline ${
+            p.isActive ? "is-active" : "is-hidden"
+          }`}
+        >
+          <i className="rap-status-dot" />
+          {p.isActive ? "Live" : "Hidden"}
         </span>
       </div>
 
-      {/* body */}
-      <div className="prod-card-body">
-        <h3 className="prod-card-name" title={p.name}>
-          {p.name}
-        </h3>
-        <div className="prod-card-tags">
-          <span className="prod-tag slug">
-            <FontAwesomeIcon icon={faTag} />
-            <code>{p.slug}</code>
-          </span>
-          {p.categoryName && (
-            <span className="prod-tag category">
-              <FontAwesomeIcon icon={faLayerGroup} />
-              {p.categoryName}
-            </span>
-          )}
-        </div>
-        {p.description && <p className="prod-card-desc">{p.description}</p>}
-      </div>
-
-      {/* actions */}
-      <div className="prod-card-actions">
-        <button className="prod-edit-btn" onClick={onEdit}>
-          <FontAwesomeIcon icon={faEdit} /> Edit
+      <div className="rap-row-actions">
+        <button
+          type="button"
+          className="rap-btn-edit is-compact"
+          onClick={onEdit}
+        >
+          <Edit3 size={12} />
+          <span>Edit</span>
         </button>
         <button
-          className={`prod-toggle ${p.isActive ? "on" : "off"}`}
-          onClick={onToggle}
-          title={p.isActive ? "Deactivate" : "Activate"}>
-          <span className="prod-toggle-thumb" />
+          type="button"
+          className="rap-btn-variants is-compact"
+          onClick={onVariants}
+        >
+          <Box size={12} />
+          <span>Variants</span>
         </button>
-        <button className="prod-variants-btn" onClick={onVariants}>
-          <FontAwesomeIcon icon={faLayerGroup} /> Variants
+        <button
+          type="button"
+          className={`rap-switch ${p.isActive ? "on" : "off"}`}
+          onClick={onToggle}
+          disabled={toggling}
+          title={p.isActive ? "Hide product" : "Activate product"}
+          aria-label={`Toggle ${p.name} status`}
+          aria-pressed={Boolean(p.isActive)}
+        >
+          <span className="rap-switch-thumb">
+            {toggling && <Loader2 size={9} className="rap-spin" />}
+          </span>
         </button>
       </div>
     </div>
@@ -580,63 +1197,93 @@ function GridCard({ product: p, onEdit, onToggle, onVariants }) {
 }
 
 /* ============================================================
-   LIST ROW
+   CUSTOM DROPDOWN (matches Royal theme, single-line focus)
    ============================================================ */
-function ListRow({ product: p, onEdit, onToggle, onVariants }) {
+function DropdownSelect({
+  icon,
+  value,
+  options,
+  onChange,
+  placeholder = "Select option",
+  ariaLabel,
+  minWidth = 170,
+  fullWidth = false,
+  hasError = false,
+}) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+  const LeadIcon = icon;
+  const activeOpt = options.find((o) => String(o.value) === String(value));
+
+  useEffect(() => {
+    if (!open) return;
+    const onOutside = (e) => {
+      if (ref.current && !ref.current.contains(e.target)) setOpen(false);
+    };
+    const onEsc = (e) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", onOutside);
+    window.addEventListener("keydown", onEsc);
+    return () => {
+      document.removeEventListener("mousedown", onOutside);
+      window.removeEventListener("keydown", onEsc);
+    };
+  }, [open]);
+
   return (
-    <div className="prod-list-row">
-      {/* thumbnail */}
-      <div className="prod-list-thumb">
-        {p.imageUrl ? (
-          <img src={p.imageUrl} alt={p.name} />
-        ) : (
-          <FontAwesomeIcon icon={faImage} />
-        )}
-      </div>
-
-      {/* info */}
-      <div className="prod-list-info">
-        <span className="prod-list-name">{p.name}</span>
-        <span className="prod-list-slug">
-          <FontAwesomeIcon icon={faTag} size="xs" />
-          <code>{p.slug}</code>
+    <div
+      className={`rap-dd ${fullWidth ? "is-full" : ""}`}
+      style={fullWidth ? undefined : { minWidth }}
+      ref={ref}
+    >
+      <button
+        type="button"
+        className={`rap-dd-trigger ${open ? "is-open" : ""} ${
+          hasError ? "has-error" : ""
+        }`}
+        onClick={() => setOpen((p) => !p)}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label={ariaLabel}
+      >
+        {LeadIcon && <LeadIcon size={14} className="rap-dd-lead" />}
+        <span className={`rap-dd-label ${!activeOpt ? "is-placeholder" : ""}`}>
+          {activeOpt ? activeOpt.label : placeholder}
         </span>
-        {p.description && (
-          <span className="prod-list-desc">{p.description}</span>
-        )}
-      </div>
+        <ChevronDown
+          size={15}
+          className={`rap-dd-chevron ${open ? "is-rotated" : ""}`}
+        />
+      </button>
 
-      {/* category */}
-      {p.categoryName && (
-        <div className="prod-list-category">
-          <FontAwesomeIcon icon={faLayerGroup} size="xs" />
-          {p.categoryName}
+      {open && (
+        <div
+          className={`rap-dd-menu ${fullWidth ? "is-full" : ""}`}
+          role="listbox"
+          aria-label={ariaLabel}
+        >
+          {options.map((opt) => {
+            const selected = String(opt.value) === String(value);
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                role="option"
+                aria-selected={selected}
+                className={`rap-dd-option ${selected ? "is-selected" : ""}`}
+                onClick={() => {
+                  onChange(opt.value);
+                  setOpen(false);
+                }}
+              >
+                <span>{opt.label}</span>
+                {selected && <Check size={14} />}
+              </button>
+            );
+          })}
         </div>
       )}
-
-      {/* status */}
-      <div className="prod-list-status">
-        <span
-          className={`prod-status-badge ${p.isActive ? "active" : "inactive"}`}>
-          {p.isActive ? "Active" : "Inactive"}
-        </span>
-      </div>
-
-      {/* actions */}
-      <div className="prod-list-actions">
-        <button className="prod-list-edit-btn" onClick={onEdit}>
-          <FontAwesomeIcon icon={faEdit} size="xs" /> Edit
-        </button>
-        <button
-          className={`prod-toggle ${p.isActive ? "on" : "off"}`}
-          onClick={onToggle}
-          title={p.isActive ? "Deactivate" : "Activate"}>
-          <span className="prod-toggle-thumb" />
-        </button>
-        <button className="prod-list-variants-btn" onClick={onVariants}>
-          <FontAwesomeIcon icon={faLayerGroup} size="xs" /> Variants
-        </button>
-      </div>
     </div>
   );
 }

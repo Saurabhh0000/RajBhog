@@ -362,19 +362,28 @@
 
 .rbpl-sort select {
   min-height: 44px;
-  padding: 0 14px 0 34px;
+  padding: 0 36px 0 34px;
   border-radius: 12px;
   border: 1px solid var(--pl-border);
-  background: var(--pl-cream);
+  background-color: var(--pl-cream);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%236d1431' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 14px 14px;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
   color: var(--pl-ink);
   font-family: inherit;
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
   outline: none;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
 }
 
 .rbpl-sort select:focus {
+  background-color: #ffffff;
   border-color: var(--pl-maroon-600);
 }
 
@@ -980,12 +989,15 @@
   }
 }
 
-/* Focus & reduced motion */
-.rbpl-root button:focus-visible,
-.rbpl-root a:focus-visible,
-.rbpl-root article:focus-visible,
+/* Focus & reduced motion — single crisp border on inputs/selects */
 .rbpl-root input:focus-visible,
 .rbpl-root select:focus-visible {
+  outline: none;
+}
+
+.rbpl-root button:focus-visible,
+.rbpl-root a:focus-visible,
+.rbpl-root article:focus-visible {
   outline: 2px solid var(--pl-gold-400);
   outline-offset: 2px;
 }
