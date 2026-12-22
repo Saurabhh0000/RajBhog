@@ -2926,3 +2926,534 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ══════════════════════════════════════════════════════════
+   USER DASHBOARD — HERO CAROUSEL SLIDER (4K Editorial Banners)
+══════════════════════════════════════════════════════════ */
+.rup-carousel {
+  position: relative;
+  border-radius: 24px;
+  overflow: hidden;
+  border: 1px solid rgba(244, 196, 48, 0.28);
+  box-shadow: 0 22px 46px -20px rgba(27, 4, 12, 0.46);
+  background: #1b040c;
+  isolation: isolate;
+}
+
+.rup-carousel-viewport {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 21 / 8.5;
+  min-height: 290px;
+  max-height: 410px;
+  overflow: hidden;
+}
+
+.rup-carousel-track {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.rup-carousel-slide {
+  position: relative;
+  flex: 0 0 100%;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.rup-carousel-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  transform: scale(1.01);
+  transition: transform 6.5s ease-out;
+  user-select: none;
+  pointer-events: none;
+}
+
+.rup-carousel-slide.is-active .rup-carousel-img {
+  transform: scale(1.06);
+}
+
+.rup-carousel-scrim {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      95deg,
+      rgba(22, 4, 10, 0.9) 0%,
+      rgba(36, 7, 17, 0.72) 42%,
+      rgba(36, 7, 17, 0.22) 72%,
+      rgba(22, 4, 10, 0.1) 100%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(22, 4, 10, 0.18) 0%,
+      transparent 45%,
+      rgba(22, 4, 10, 0.45) 100%
+    );
+  pointer-events: none;
+}
+
+.rup-carousel-content {
+  position: relative;
+  z-index: 2;
+  height: 100%;
+  max-width: 560px;
+  padding: 32px 40px 44px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.rup-carousel-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(244, 196, 48, 0.18);
+  border: 1px solid rgba(253, 224, 71, 0.45);
+  color: #fde68a;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  backdrop-filter: blur(8px);
+}
+
+.rup-carousel-title {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: clamp(1.85rem, 3.6vw, 2.95rem);
+  font-weight: 700;
+  line-height: 1.03;
+  color: #fffaf0;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.35);
+}
+
+.rup-carousel-title em {
+  font-style: italic;
+  font-weight: 600;
+  color: #f4c430;
+}
+
+.rup-carousel-desc {
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: rgba(255, 248, 236, 0.88);
+  max-width: 440px;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.3);
+}
+
+.rup-carousel-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.rup-carousel-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: rgba(255, 248, 236, 0.12);
+  border: 1px solid rgba(255, 248, 236, 0.28);
+  color: #fff8ec;
+  font-size: 0.78rem;
+  font-weight: 700;
+  backdrop-filter: blur(8px);
+}
+
+/* Carousel Prev / Next Arrows */
+.rup-carousel-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 4;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid rgba(253, 230, 138, 0.35);
+  background: rgba(27, 4, 12, 0.56);
+  color: #fffaf0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.rup-carousel-arrow:hover {
+  background: rgba(109, 20, 49, 0.9);
+  border-color: #f4c430;
+  transform: translateY(-50%) scale(1.06);
+}
+
+.rup-carousel-arrow.is-prev {
+  left: 16px;
+}
+
+.rup-carousel-arrow.is-next {
+  right: 16px;
+}
+
+/* Slide Progress Dots & Counter */
+.rup-carousel-controls {
+  position: absolute;
+  left: 40px;
+  right: 22px;
+  bottom: 16px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.rup-carousel-dots {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.rup-carousel-dot {
+  position: relative;
+  height: 7px;
+  width: 22px;
+  border-radius: 999px;
+  border: none;
+  padding: 0;
+  background: rgba(255, 248, 236, 0.35);
+  cursor: pointer;
+  overflow: hidden;
+  transition: width 0.28s ease, background 0.25s ease;
+}
+
+.rup-carousel-dot.is-active {
+  width: 46px;
+  background: rgba(255, 248, 236, 0.3);
+}
+
+.rup-carousel-dot-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #f4c430 0%, #fde68a 100%);
+  transform-origin: left center;
+  animation: rupDotFill 5.2s linear forwards;
+}
+
+.rup-carousel.is-paused .rup-carousel-dot-fill {
+  animation-play-state: paused;
+}
+
+@keyframes rupDotFill {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+.rup-carousel-counter {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: rgba(27, 4, 12, 0.56);
+  border: 1px solid rgba(255, 248, 236, 0.2);
+  color: rgba(255, 248, 236, 0.9);
+  font-size: 11px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  backdrop-filter: blur(8px);
+}
+
+.rup-carousel-counter strong {
+  color: #fde68a;
+}
+
+/* ══════════════════════════════════════════════════════════
+   USER DASHBOARD — ORDER STATUS KPI CARDS (5-up Grid)
+══════════════════════════════════════════════════════════ */
+.rup-status-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.rup-status-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.rup-status-head h2 {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 1.52rem;
+  font-weight: 700;
+  color: var(--up-ink);
+  line-height: 1.1;
+}
+
+.rup-status-head span {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--up-muted);
+}
+
+.rup-status-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.rup-status-kpi {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding: 18px;
+  border-radius: 20px;
+  background: var(--up-white);
+  border: 1px solid var(--up-border);
+  box-shadow: 0 4px 16px -8px rgba(49, 8, 21, 0.08);
+  text-align: left;
+  font-family: inherit;
+  color: inherit;
+  cursor: pointer;
+  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+}
+
+.rup-status-kpi::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--sk-accent, var(--up-maroon-600));
+  opacity: 0.85;
+}
+
+.rup-status-kpi:hover {
+  transform: translateY(-3px);
+  border-color: var(--sk-border, rgba(193, 133, 20, 0.45));
+  box-shadow: 0 14px 28px -12px rgba(49, 8, 21, 0.18);
+}
+
+.rup-status-kpi.tone-green  { --sk-bg: #ecfdf3; --sk-fg: #15803d; --sk-accent: #16a34a; --sk-border: #86efac; }
+.rup-status-kpi.tone-amber  { --sk-bg: #fffbeb; --sk-fg: #b45309; --sk-accent: #d97706; --sk-border: #fcd34d; }
+.rup-status-kpi.tone-sky    { --sk-bg: #f0f9ff; --sk-fg: #0369a1; --sk-accent: #0284c7; --sk-border: #7dd3fc; }
+.rup-status-kpi.tone-violet { --sk-bg: #f5f3ff; --sk-fg: #6d28d9; --sk-accent: #7c3aed; --sk-border: #c4b5fd; }
+.rup-status-kpi.tone-rose   { --sk-bg: #fff1f2; --sk-fg: #be123c; --sk-accent: #e11d48; --sk-border: #fda4af; }
+
+.rup-status-kpi-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.rup-status-kpi-ico {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--sk-bg);
+  color: var(--sk-fg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.rup-status-kpi-badge {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--sk-bg);
+  color: var(--sk-fg);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.rup-status-kpi-val {
+  font-size: 1.95rem;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  color: var(--up-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.rup-status-kpi-label {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--up-body);
+  margin-top: 3px;
+}
+
+.rup-status-kpi-foot {
+  margin-top: auto;
+  padding-top: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--up-muted);
+  border-top: 1px solid #f4eadf;
+}
+
+.rup-status-kpi-arrow {
+  color: var(--sk-fg);
+  transition: transform 0.2s ease;
+  flex-shrink: 0;
+}
+
+.rup-status-kpi:hover .rup-status-kpi-arrow {
+  transform: translateX(3px);
+}
+
+/* Responsive breakpoints for Carousel + 5-up Order Status KPIs */
+@media (max-width: 1120px) {
+  .rup-status-kpi-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .rup-carousel {
+    border-radius: 20px;
+  }
+
+  .rup-carousel-viewport {
+    aspect-ratio: 4 / 3.1;
+    min-height: 270px;
+    max-height: 360px;
+  }
+
+  .rup-carousel-scrim {
+    background:
+      linear-gradient(
+        180deg,
+        rgba(22, 4, 10, 0.22) 0%,
+        rgba(22, 4, 10, 0.62) 45%,
+        rgba(22, 4, 10, 0.92) 100%
+      );
+  }
+
+  .rup-carousel-content {
+    max-width: 100%;
+    padding: 20px 18px 46px;
+    justify-content: flex-end;
+    gap: 7px;
+  }
+
+  .rup-carousel-title {
+    font-size: 1.72rem;
+  }
+
+  .rup-carousel-desc {
+    font-size: 0.8rem;
+    line-height: 1.42;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .rup-carousel-tag {
+    display: none;
+  }
+
+  .rup-carousel-arrow {
+    width: 34px;
+    height: 34px;
+    top: 38%;
+  }
+
+  .rup-carousel-arrow.is-prev {
+    left: 10px;
+  }
+
+  .rup-carousel-arrow.is-next {
+    right: 10px;
+  }
+
+  .rup-carousel-controls {
+    left: 18px;
+    right: 16px;
+    bottom: 14px;
+  }
+
+  .rup-status-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 11px;
+  }
+
+  .rup-status-kpi-grid > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  .rup-status-kpi {
+    padding: 14px;
+    border-radius: 17px;
+  }
+
+  .rup-status-kpi-top {
+    margin-bottom: 10px;
+  }
+
+  .rup-status-kpi-ico {
+    width: 36px;
+    height: 36px;
+    border-radius: 11px;
+  }
+
+  .rup-status-kpi-val {
+    font-size: 1.62rem;
+  }
+
+  .rup-status-kpi-label {
+    font-size: 0.82rem;
+  }
+}
+
+@media (max-width: 420px) {
+  .rup-carousel-viewport {
+    min-height: 258px;
+  }
+
+  .rup-status-kpi-badge {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rup-carousel-track,
+  .rup-carousel-img,
+  .rup-carousel-dot-fill {
+    transition: none !important;
+    animation: none !important;
+  }
+}

@@ -1,31 +1,110 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useOutletContext } from "react-router-dom";
 import toast from "react-hot-toast";
 import {
   ArrowRight,
   Box,
   Check,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Copy,
   IndianRupee,
   LayoutGrid,
+  Leaf,
   Package,
+  PackageCheck,
+  RotateCcw,
   ShoppingBag,
   Sparkles,
   Ticket,
   Truck,
+  XCircle,
 } from "lucide-react";
 import { getCategories } from "../api/public/categoryApi";
 import { getBannerCoupons } from "../api/user/couponApi";
 import { getMyOrders } from "../api/user/orderApi";
 import PageLoader from "../components/PageLoader";
+import harvestBanner from "../assets/dashboard/carousel-fresh-harvest.jpg";
+import dryFruitsBanner from "../assets/dashboard/carousel-dry-fruits.jpg";
+import pantryBanner from "../assets/dashboard/carousel-healthy-pantry.jpg";
+import wellnessBanner from "../assets/dashboard/carousel-wellness-morning.jpg";
 import "../styles/UserPortal.css";
+
+const CAROUSEL_SLIDES = [
+  {
+    id: "fresh-harvest",
+    image: harvestBanner,
+    alt: "Fresh organic Indian vegetables, herbs, tomatoes, raw turmeric, and avocados in brass bowls",
+    eyebrow: "Daily Harvest",
+    titleStart: "Farm-Fresh Greens,",
+    titleEm: "Delivered Pure",
+    desc: "Hand-picked seasonal vegetables, leafy herbs, ginger, and raw turmeric sourced fresh for healthier everyday cooking.",
+    cta: "Explore Fresh Essentials",
+    tag: "Quality Checked",
+    to: "/user/categories",
+  },
+  {
+    id: "dry-fruits",
+    image: dryFruitsBanner,
+    alt: "Premium almonds, pistachios, walnuts, golden raisins, dates, and raw forest honey",
+    eyebrow: "Immunity & Vitality",
+    titleStart: "Royal Dry Fruits",
+    titleEm: "& Raw Honey",
+    desc: "Crisp almonds, emerald pistachios, walnut halves, saffron raisins, and golden forest honey packed for wholesome snacking.",
+    cta: "Shop Dry Fruits",
+    tag: "100% Natural",
+    to: "/user/categories",
+  },
+  {
+    id: "healthy-pantry",
+    image: pantryBanner,
+    alt: "Aged basmati rice, colorful dals, whole spices, and pure golden cow ghee in copper bowls",
+    eyebrow: "Wholesome Staples",
+    titleStart: "Heritage Grains,",
+    titleEm: "Dals & Pure Ghee",
+    desc: "Unpolished lentils, aromatic aged basmati, whole Indian spices, and golden ghee for nourishing family meals.",
+    cta: "Stock Your Pantry",
+    tag: "Zero Adulteration",
+    to: "/user/categories",
+  },
+  {
+    id: "morning-wellness",
+    image: wellnessBanner,
+    alt: "Saffron pistachio milk, ripe golden mango, ruby pomegranate, blueberries, kiwi, and honey yogurt",
+    eyebrow: "Morning Rituals",
+    titleStart: "Start Bright With",
+    titleEm: "Natural Wellness",
+    desc: "Juicy seasonal fruits, rich kesar badam milk, fresh curd, and wholesome breakfast essentials for every family morning.",
+    cta: "Shop Wellness",
+    tag: "Fresh Daily",
+    to: "/user/categories",
+  },
+];
+
+const RETURN_STATUSES = new Set([
+  "RETURN_REQUESTED",
+  "RETURN_APPROVED",
+  "RETURN_REJECTED",
+  "PICKUP_SCHEDULED",
+  "RETURN_PICKED_UP",
+  "QC_PASSED",
+  "QC_FAILED",
+]);
 
 function statusTone(status = "") {
   const s = status.toUpperCase();
-  if (s === "DELIVERED" || s === "RETURN_APPROVED") return "green";
-  if (s === "CANCELLED" || s === "RETURN_REJECTED") return "rose";
+  if (s === "DELIVERED" || s === "RETURN_APPROVED" || s === "QC_PASSED") return "green";
+  if (s === "CANCELLED" || s === "RETURN_REJECTED" || s === "QC_FAILED") return "rose";
   if (s === "RETURN_REQUESTED" || s === "PENDING" || s === "PLACED") return "amber";
-  if (s === "CONFIRMED" || s === "OUT_FOR_DELIVERY" || s === "SHIPPED") return "sky";
+  if (
+    s === "CONFIRMED" ||
+    s === "OUT_FOR_DELIVERY" ||
+    s === "SHIPPED" ||
+    s === "PICKUP_SCHEDULED"
+  ) {
+    return "sky";
+  }
   return "maroon";
 }
 
@@ -65,6 +144,10 @@ export default function UserDashboard() {
   const [loadingOrders, setLoadingOrders] = useState(true);
   const [copiedCode, setCopiedCode] = useState(null);
 
+  const [activeSlide, setActiveSlide] = useState(0);
+  const [carouselPaused, setCarouselPaused] = useState(false);
+  const touchStartX = useRef(null);
+
   useEffect(() => {
     let active = true;
     getCategories()
@@ -102,16 +185,51 @@ export default function UserDashboard() {
     };
   }, []);
 
+  useEffect(() => {
+    if (carouselPaused) return undefined;
+    const timer = window.setInterval(() => {
+      setActiveSlide((prev) => (prev + 1) % CAROUSEL_SLIDES.length);
+    }, 5200);
+    return () => window.clearInterval(timer);
+  }, [carouselPaused]);
+
+  const goPrevSlide = () => {
+    setActiveSlide(
+      (prev) => (prev - 1 + CAROUSEL_SLIDES.length) % CAROUSEL_SLIDES.length,
+    );
+  };
+
+  const goNextSlide = () => {
+    setActiveSlide((prev) => (prev + 1) % CAROUSEL_SLIDES.length);
+  };
+
+  const handleTouchStart = (e) => {
+    touchStartX.current = e.touches?.[0]?.clientX ?? null;
+  };
+
+  const handleTouchEnd = (e) => {
+    if (touchStartX.current == null) return;
+    const endX = e.changedTouches?.[0]?.clientX ?? touchStartX.current;
+    const delta = endX - touchStartX.current;
+    touchStartX.current = null;
+    if (Math.abs(delta) < 42) return;
+    if (delta > 0) goPrevSlide();
+    else goNextSlide();
+  };
+
   const stats = useMemo(() => {
     const total = orders.length;
     const delivered = orders.filter((o) => o.orderStatus === "DELIVERED").length;
     const active = orders.filter(
-      (o) => o.orderStatus !== "DELIVERED" && o.orderStatus !== "CANCELLED",
+      (o) =>
+        o.orderStatus !== "DELIVERED" &&
+        o.orderStatus !== "CANCELLED" &&
+        !RETURN_STATUSES.has(String(o.orderStatus || "").toUpperCase()),
     ).length;
     const packed = orders.filter((o) => o.orderStatus === "PACKED").length;
     const onWay = orders.filter((o) => o.orderStatus === "OUT_FOR_DELIVERY").length;
     const returns = orders.filter((o) =>
-      String(o.orderStatus || "").startsWith("RETURN_"),
+      RETURN_STATUSES.has(String(o.orderStatus || "").toUpperCase()),
     ).length;
     const cancelled = orders.filter((o) => o.orderStatus === "CANCELLED").length;
     const spent = orders.reduce(
@@ -120,6 +238,59 @@ export default function UserDashboard() {
     );
     return { total, delivered, active, packed, onWay, returns, cancelled, spent };
   }, [orders]);
+
+  const statusKpiCards = [
+    {
+      key: "delivered",
+      label: "Delivered",
+      value: stats.delivered,
+      badge: "Done",
+      desc: "Completed safely",
+      tone: "green",
+      Icon: CheckCircle2,
+      to: "/user/orders?status=DELIVERED",
+    },
+    {
+      key: "packed",
+      label: "Packed",
+      value: stats.packed,
+      badge: "Ready",
+      desc: "Packed at our store",
+      tone: "amber",
+      Icon: PackageCheck,
+      to: "/user/orders?status=PACKED",
+    },
+    {
+      key: "onWay",
+      label: "Out for Delivery",
+      value: stats.onWay,
+      badge: "Live",
+      desc: "On the way to you",
+      tone: "sky",
+      Icon: Truck,
+      to: "/user/orders?status=OUT_FOR_DELIVERY",
+    },
+    {
+      key: "returns",
+      label: "Returns",
+      value: stats.returns,
+      badge: "24h Window",
+      desc: "Returns & quality check",
+      tone: "violet",
+      Icon: RotateCcw,
+      to: "/user/orders?status=RETURNS",
+    },
+    {
+      key: "cancelled",
+      label: "Cancelled",
+      value: stats.cancelled,
+      badge: "Closed",
+      desc: "Cancelled orders",
+      tone: "rose",
+      Icon: XCircle,
+      to: "/user/orders?status=CANCELLED",
+    },
+  ];
 
   const handleCopyCoupon = async (code) => {
     try {
@@ -134,7 +305,7 @@ export default function UserDashboard() {
 
   return (
     <div className="rup-page">
-      {/* HERO */}
+      {/* HERO GREETING */}
       <section className="rup-hero">
         <div className="rup-hero-left">
           <span className="rup-eyebrow">
@@ -166,6 +337,115 @@ export default function UserDashboard() {
             <Package size={15} />
             <span>My Orders</span>
           </button>
+        </div>
+      </section>
+
+      {/* FEATURED HEALTHY CAROUSEL SLIDER */}
+      <section
+        className={`rup-carousel ${carouselPaused ? "is-paused" : ""}`}
+        aria-roledescription="carousel"
+        aria-label="Featured healthy essentials"
+        onMouseEnter={() => setCarouselPaused(true)}
+        onMouseLeave={() => setCarouselPaused(false)}
+        onFocus={() => setCarouselPaused(true)}
+        onBlur={() => setCarouselPaused(false)}
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+      >
+        <div className="rup-carousel-viewport">
+          <div
+            className="rup-carousel-track"
+            style={{ transform: `translateX(-${activeSlide * 100}%)` }}
+          >
+            {CAROUSEL_SLIDES.map((slide, idx) => (
+              <div
+                key={slide.id}
+                className={`rup-carousel-slide ${
+                  idx === activeSlide ? "is-active" : ""
+                }`}
+                aria-hidden={idx !== activeSlide}
+              >
+                <img
+                  src={slide.image}
+                  alt={slide.alt}
+                  className="rup-carousel-img"
+                  loading={idx === 0 ? "eager" : "lazy"}
+                />
+                <div className="rup-carousel-scrim" aria-hidden="true" />
+                <div className="rup-carousel-content">
+                  <span className="rup-carousel-eyebrow">
+                    <Leaf size={11} aria-hidden="true" />
+                    <span>{slide.eyebrow}</span>
+                  </span>
+                  <h2 className="rup-carousel-title">
+                    {slide.titleStart} <em>{slide.titleEm}</em>
+                  </h2>
+                  <p className="rup-carousel-desc">{slide.desc}</p>
+                  <div className="rup-carousel-actions">
+                    <button
+                      type="button"
+                      className="rup-btn-gold"
+                      onClick={() => navigate(slide.to)}
+                      tabIndex={idx === activeSlide ? 0 : -1}
+                    >
+                      <span>{slide.cta}</span>
+                      <ArrowRight size={14} aria-hidden="true" />
+                    </button>
+                    <span className="rup-carousel-tag">
+                      <Sparkles size={12} aria-hidden="true" />
+                      <span>{slide.tag}</span>
+                    </span>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            className="rup-carousel-arrow is-prev"
+            onClick={goPrevSlide}
+            aria-label="Previous slide"
+          >
+            <ChevronLeft size={20} />
+          </button>
+          <button
+            type="button"
+            className="rup-carousel-arrow is-next"
+            onClick={goNextSlide}
+            aria-label="Next slide"
+          >
+            <ChevronRight size={20} />
+          </button>
+
+          <div className="rup-carousel-controls">
+            <div className="rup-carousel-dots" role="tablist" aria-label="Choose slide">
+              {CAROUSEL_SLIDES.map((slide, idx) => (
+                <button
+                  key={slide.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={idx === activeSlide}
+                  aria-label={`Slide ${idx + 1}: ${slide.eyebrow}`}
+                  className={`rup-carousel-dot ${
+                    idx === activeSlide ? "is-active" : ""
+                  }`}
+                  onClick={() => setActiveSlide(idx)}
+                >
+                  {idx === activeSlide && (
+                    <span
+                      key={`${slide.id}-${activeSlide}`}
+                      className="rup-carousel-dot-fill"
+                    />
+                  )}
+                </button>
+              ))}
+            </div>
+
+            <span className="rup-carousel-counter" aria-live="polite">
+              <strong>0{activeSlide + 1}</strong> / 0{CAROUSEL_SLIDES.length}
+            </span>
+          </div>
         </div>
       </section>
 
@@ -204,24 +484,42 @@ export default function UserDashboard() {
         </div>
       </section>
 
-      {/* STATUS SNAPSHOT */}
-      <div className="rup-mini-grid">
-        <span className="rup-mini-chip">
-          Delivered <strong>{stats.delivered}</strong>
-        </span>
-        <span className="rup-mini-chip">
-          Packed <strong>{stats.packed}</strong>
-        </span>
-        <span className="rup-mini-chip">
-          Out for Delivery <strong>{stats.onWay}</strong>
-        </span>
-        <span className="rup-mini-chip">
-          Returns <strong>{stats.returns}</strong>
-        </span>
-        <span className="rup-mini-chip">
-          Cancelled <strong>{stats.cancelled}</strong>
-        </span>
-      </div>
+      {/* 5 ORDER STATUS KPI CARDS */}
+      <section className="rup-status-section" aria-label="Order status summary">
+        <div className="rup-status-head">
+          <h2>Order Journey</h2>
+          <span>Tap any card to filter</span>
+        </div>
+
+        <div className="rup-status-kpi-grid">
+          {statusKpiCards.map((card) => {
+            const Icon = card.Icon;
+            return (
+              <button
+                key={card.key}
+                type="button"
+                className={`rup-status-kpi tone-${card.tone}`}
+                onClick={() => navigate(card.to)}
+              >
+                <div className="rup-status-kpi-top">
+                  <span className="rup-status-kpi-ico" aria-hidden="true">
+                    <Icon size={19} />
+                  </span>
+                  <span className="rup-status-kpi-badge">{card.badge}</span>
+                </div>
+                <div className="rup-status-kpi-val">
+                  {card.value.toLocaleString("en-IN")}
+                </div>
+                <div className="rup-status-kpi-label">{card.label}</div>
+                <div className="rup-status-kpi-foot">
+                  <span>{card.desc}</span>
+                  <ArrowRight size={13} className="rup-status-kpi-arrow" />
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </section>
 
       {/* COUPONS */}
       {coupons.length > 0 && (

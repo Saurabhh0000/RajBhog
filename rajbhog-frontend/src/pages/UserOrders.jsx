@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import toast from "react-hot-toast";
 import {
   CalendarDays,
@@ -31,6 +31,7 @@ const FILTERS = [
   { key: "PACKED", label: "Packed" },
   { key: "OUT_FOR_DELIVERY", label: "On the way" },
   { key: "DELIVERED", label: "Delivered" },
+  { key: "RETURNS", label: "Returns" },
   { key: "RETURN_REQUESTED", label: "Return Req." },
   { key: "RETURN_APPROVED", label: "Approved" },
   { key: "PICKUP_SCHEDULED", label: "Pickup" },
@@ -38,6 +39,16 @@ const FILTERS = [
   { key: "QC_FAILED", label: "QC Failed" },
   { key: "CANCELLED", label: "Cancelled" },
 ];
+
+const RETURN_STATUSES = new Set([
+  "RETURN_REQUESTED",
+  "RETURN_APPROVED",
+  "RETURN_REJECTED",
+  "PICKUP_SCHEDULED",
+  "RETURN_PICKED_UP",
+  "QC_PASSED",
+  "QC_FAILED",
+]);
 
 function isOrderReturnEligible(order) {
   if (!order || order.orderStatus !== "DELIVERED") return false;
@@ -69,11 +80,16 @@ function fmtDate(str) {
 
 export default function UserOrders() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const initialStatus = (() => {
+    const raw = (searchParams.get("status") || "").toUpperCase();
+    return FILTERS.some((f) => f.key === raw) ? raw : "ALL";
+  })();
 
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState("ALL");
+  const [filter, setFilter] = useState(initialStatus);
   const [viewMode, setViewMode] = useState("list");
   const [reviewItem, setReviewItem] = useState(null);
   const [returnOrder, setReturnOrder] = useState(null);
@@ -121,8 +137,12 @@ export default function UserOrders() {
   const filtered = useMemo(() => {
     const kw = search.trim().toLowerCase();
     return orders.filter((o) => {
+      const statusKey = (o.orderStatus || "").toUpperCase();
       const matchStatus =
-        filter === "ALL" || (o.orderStatus || "").toUpperCase() === filter;
+        filter === "ALL" ||
+        (filter === "RETURNS"
+          ? RETURN_STATUSES.has(statusKey)
+          : statusKey === filter);
       const matchSearch =
         !kw ||
         (o.orderNumber || "").toLowerCase().includes(kw) ||
@@ -131,10 +151,15 @@ export default function UserOrders() {
     });
   }, [orders, filter, search]);
 
-  const tabCount = (key) =>
-    key === "ALL"
-      ? orders.length
-      : orders.filter((o) => (o.orderStatus || "").toUpperCase() === key).length;
+  const tabCount = (key) => {
+    if (key === "ALL") return orders.length;
+    if (key === "RETURNS") {
+      return orders.filter((o) =>
+        RETURN_STATUSES.has((o.orderStatus || "").toUpperCase()),
+      ).length;
+    }
+    return orders.filter((o) => (o.orderStatus || "").toUpperCase() === key).length;
+  };
 
   const deliveredCount = orders.filter(
     (o) => (o.orderStatus || "").toUpperCase() === "DELIVERED",
