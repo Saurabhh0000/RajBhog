@@ -457,49 +457,74 @@ export default function AdminSettings() {
                       }
                     />
                     {settings.enforceServiceHours && (
-                      <div className="radx-form-grid" style={{ marginTop: 12 }}>
-                        <div className="radx-field">
-                          <label className="radx-label">
-                            Service Start Time (IST)
-                          </label>
-                          <input
-                            type="time"
-                            className="radx-input"
-                            value={settings.serviceStartTime || "07:00"}
-                            onChange={(e) =>
-                              update({ serviceStartTime: e.target.value })
-                            }
-                          />
+                      <div
+                        style={{
+                          marginTop: 14,
+                          padding: "14px 16px",
+                          borderRadius: 14,
+                          background: "rgba(252, 248, 242, 0.7)",
+                          border: "1px solid rgba(139, 30, 63, 0.1)",
+                        }}
+                      >
+                        <div className="radx-row-2">
+                          <div className="radx-field">
+                            <label className="radx-label">
+                              Service Start Time (IST)
+                            </label>
+                            <input
+                              type="time"
+                              className="radx-input"
+                              value={settings.serviceStartTime || "07:00"}
+                              onChange={(e) =>
+                                update({ serviceStartTime: e.target.value })
+                              }
+                            />
+                          </div>
+                          <div className="radx-field">
+                            <label className="radx-label">
+                              Service End Time (IST)
+                            </label>
+                            <input
+                              type="time"
+                              className="radx-input"
+                              value={settings.serviceEndTime || "21:30"}
+                              onChange={(e) =>
+                                update({ serviceEndTime: e.target.value })
+                              }
+                            />
+                          </div>
                         </div>
-                        <div className="radx-field">
-                          <label className="radx-label">
-                            Service End Time (IST)
-                          </label>
-                          <input
-                            type="time"
-                            className="radx-input"
-                            value={settings.serviceEndTime || "21:30"}
-                            onChange={(e) =>
-                              update({ serviceEndTime: e.target.value })
-                            }
-                          />
-                        </div>
+
                         <div
-                          className="radx-field"
-                          style={{ gridColumn: "1 / -1", marginTop: -4 }}
+                          style={{
+                            marginTop: 12,
+                            padding: "8px 12px",
+                            borderRadius: 10,
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 8,
+                            fontSize: "0.8rem",
+                            fontWeight: 700,
+                            background: isServiceOpenClient(settings)
+                              ? "rgba(21, 128, 61, 0.1)"
+                              : "rgba(185, 28, 28, 0.1)",
+                            color: isServiceOpenClient(settings)
+                              ? "#15803d"
+                              : "#b91c1c",
+                          }}
                         >
                           <span
                             style={{
-                              display: "inline-flex",
-                              alignItems: "center",
-                              gap: 8,
-                              fontSize: "0.8rem",
-                              fontWeight: 700,
-                              color: isServiceOpenClient(settings)
+                              width: 8,
+                              height: 8,
+                              borderRadius: "999px",
+                              background: isServiceOpenClient(settings)
                                 ? "#15803d"
                                 : "#b91c1c",
+                              flexShrink: 0,
                             }}
-                          >
+                          />
+                          <span>
                             {isServiceOpenClient(settings)
                               ? `Currently Open (${formatServiceHoursRange(settings)}) — Orders are being accepted.`
                               : `Currently Closed (${formatServiceHoursRange(settings)}) — New orders are paused until opening time.`}
