@@ -321,6 +321,8 @@ export default function AdminRiderPayouts() {
                     <table className="radb-table">
                       <thead>
                         <tr>
+                          <th style={{ width: 56 }}>S.No.</th>
+                          <th>Rider ID</th>
                           <th>Date</th>
                           <th>Delivery Boy</th>
                           <th>Period</th>
@@ -333,8 +335,27 @@ export default function AdminRiderPayouts() {
                         </tr>
                       </thead>
                       <tbody>
-                        {pagination.paginatedItems.map((p) => (
+                        {pagination.paginatedItems.map((p, idx) => (
                           <tr key={p.id}>
+                            <td style={{ fontWeight: 700, color: "#766267", whiteSpace: "nowrap" }}>
+                              {(pagination.page - 1) * pagination.pageSize + idx + 1}
+                            </td>
+                            <td style={{ whiteSpace: "nowrap" }}>
+                              <span
+                                style={{
+                                  display: "inline-block",
+                                  padding: "3px 8px",
+                                  borderRadius: 999,
+                                  background: "#faedf1",
+                                  color: "#6d1431",
+                                  fontFamily: "ui-monospace, monospace",
+                                  fontSize: "0.72rem",
+                                  fontWeight: 800,
+                                }}
+                              >
+                                RB-RIDER-{String(p.deliveryBoyId || 0).padStart(3, "0")}
+                              </span>
+                            </td>
                             <td>{fmtDate(p.paidAt)}</td>
                             <td className="radb-td-name">
                               <strong>{p.deliveryBoyName}</strong>

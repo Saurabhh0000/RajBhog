@@ -152,7 +152,7 @@ export default function RiderDetailsModal({ rider, onClose }) {
         onClick={(e) => e.stopPropagation()}
         style={{
           width: "100%",
-          maxWidth: 680,
+          maxWidth: 740,
           maxHeight: "90vh",
           borderRadius: 22,
           overflow: "hidden",
@@ -300,27 +300,47 @@ export default function RiderDetailsModal({ rider, onClose }) {
           {/* Personal & Contact Info */}
           <div style={sectionCard}>
             <div style={sectionTitle}>
-              <User size={14} />
+              <User size={14} style={{ flexShrink: 0 }} />
               <span>Personal &amp; Contact Information</span>
             </div>
             <div
               style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))",
-                gap: 12,
+                display: "flex",
+                flexWrap: "wrap",
+                gap: "14px 24px",
+                alignItems: "flex-start",
               }}
             >
-              <div>
+              <div style={{ flex: "1.6 1 250px", minWidth: 0 }}>
                 <div style={fieldLabel}>Email Address</div>
-                <div style={{ ...fieldValue, display: "flex", alignItems: "center", gap: 6, marginTop: 2 }}>
-                  <Mail size={13} color="#6d1431" />
+                <div
+                  style={{
+                    ...fieldValue,
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 7,
+                    marginTop: 4,
+                    wordBreak: "normal",
+                    overflowWrap: "anywhere",
+                  }}
+                >
+                  <Mail size={14} color="#6d1431" style={{ flexShrink: 0 }} />
                   <span>{rider.email || "—"}</span>
                 </div>
               </div>
-              <div>
+              <div style={{ flex: "1 1 135px", minWidth: 0 }}>
                 <div style={fieldLabel}>Mobile Number</div>
-                <div style={{ ...fieldValue, display: "flex", alignItems: "center", gap: 6, marginTop: 2 }}>
-                  <Phone size={13} color="#6d1431" />
+                <div
+                  style={{
+                    ...fieldValue,
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 7,
+                    marginTop: 4,
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  <Phone size={14} color="#6d1431" style={{ flexShrink: 0 }} />
                   {rider.phone ? (
                     <a
                       href={`tel:${rider.phone}`}
@@ -333,10 +353,19 @@ export default function RiderDetailsModal({ rider, onClose }) {
                   )}
                 </div>
               </div>
-              <div>
+              <div style={{ flex: "0.9 1 125px", minWidth: 0 }}>
                 <div style={fieldLabel}>Joined Store</div>
-                <div style={{ ...fieldValue, display: "flex", alignItems: "center", gap: 6, marginTop: 2 }}>
-                  <Calendar size={13} color="#6d1431" />
+                <div
+                  style={{
+                    ...fieldValue,
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 7,
+                    marginTop: 4,
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  <Calendar size={14} color="#6d1431" style={{ flexShrink: 0 }} />
                   <span>{fmtDate(rider.createdAt)}</span>
                 </div>
               </div>
@@ -346,32 +375,43 @@ export default function RiderDetailsModal({ rider, onClose }) {
           {/* Vehicle & Driving Compliance */}
           <div style={sectionCard}>
             <div style={sectionTitle}>
-              <Bike size={14} />
+              <Bike size={14} style={{ flexShrink: 0 }} />
               <span>Vehicle &amp; License Details</span>
             </div>
             <div
               style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(175px, 1fr))",
-                gap: 12,
+                display: "flex",
+                flexWrap: "wrap",
+                gap: "14px 24px",
+                alignItems: "flex-start",
               }}
             >
-              <div>
+              <div style={{ flex: "1 1 140px", minWidth: 0 }}>
                 <div style={fieldLabel}>Vehicle Type</div>
-                <div style={{ ...fieldValue, marginTop: 2 }}>
+                <div style={{ ...fieldValue, marginTop: 4 }}>
                   {rider.vehicleType ? rider.vehicleType.replace(/_/g, " ") : "Not specified"}
                 </div>
               </div>
-              <div>
+              <div style={{ flex: "1 1 150px", minWidth: 0 }}>
                 <div style={fieldLabel}>Vehicle Number</div>
-                <div style={{ ...fieldValue, fontFamily: "ui-monospace, monospace", marginTop: 2 }}>
+                <div style={{ ...fieldValue, fontFamily: "ui-monospace, monospace", marginTop: 4, whiteSpace: "nowrap" }}>
                   {rider.vehicleNumber || "Not added"}
                 </div>
               </div>
-              <div>
+              <div style={{ flex: "1.3 1 190px", minWidth: 0 }}>
                 <div style={fieldLabel}>Driving License Number</div>
-                <div style={{ ...fieldValue, display: "flex", alignItems: "center", gap: 6, fontFamily: "ui-monospace, monospace", marginTop: 2 }}>
-                  <IdCard size={13} color="#6d1431" />
+                <div
+                  style={{
+                    ...fieldValue,
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 7,
+                    fontFamily: "ui-monospace, monospace",
+                    marginTop: 4,
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  <IdCard size={14} color="#6d1431" style={{ flexShrink: 0 }} />
                   <span>{rider.drivingLicenseNumber || "Not added"}</span>
                 </div>
               </div>

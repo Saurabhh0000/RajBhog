@@ -465,6 +465,12 @@ public class DeliveryServiceImpl implements DeliveryService {
             upsertPrimaryPhone(rider, request.getPhone().trim().replaceAll("\\s+", ""));
         }
 
+        notificationService.broadcastEventToRole(
+                Role.ADMIN,
+                "live_sync",
+                java.util.Map.of("type", "RIDER_UPDATED")
+        );
+
         return mapSettings(rider);
     }
 

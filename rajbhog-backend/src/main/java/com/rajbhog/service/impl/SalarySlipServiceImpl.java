@@ -13,14 +13,20 @@ import com.itextpdf.kernel.colors.DeviceRgb;
 import com.itextpdf.kernel.font.PdfFont;
 import com.itextpdf.kernel.font.PdfFontFactory;
 import com.itextpdf.kernel.geom.PageSize;
+import com.itextpdf.kernel.geom.Rectangle;
 import com.itextpdf.kernel.pdf.PdfDocument;
 import com.itextpdf.kernel.pdf.PdfWriter;
+import com.itextpdf.kernel.pdf.canvas.PdfCanvas;
+import com.itextpdf.kernel.pdf.extgstate.PdfExtGState;
+import com.itextpdf.kernel.pdf.xobject.PdfFormXObject;
 import com.itextpdf.layout.Document;
 import com.itextpdf.layout.borders.Border;
 import com.itextpdf.layout.borders.SolidBorder;
 import com.itextpdf.layout.element.Cell;
+import com.itextpdf.layout.element.Image;
 import com.itextpdf.layout.element.Paragraph;
 import com.itextpdf.layout.element.Table;
+import com.itextpdf.layout.properties.HorizontalAlignment;
 import com.itextpdf.layout.properties.TextAlignment;
 import com.itextpdf.layout.properties.UnitValue;
 import com.itextpdf.layout.properties.VerticalAlignment;
@@ -233,32 +239,43 @@ public class SalarySlipServiceImpl implements SalarySlipService {
                 Table notesBox = new Table(1).useAllAvailableWidth()
                         .setBackgroundColor(CREAM)
                         .setBorder(new SolidBorder(BORDER, 0.9f))
-                        .setMarginTop(16f);
+                        .setMarginTop(11f);
                 notesBox.addCell(new Cell()
-                        .add(p("ADMIN REMARKS / NOTES", bold, 7.2f, MAROON_SOFT).setCharacterSpacing(0.8f))
-                        .add(p(payout.getNotes().trim(), regular, 8.6f, INK).setMarginTop(3f))
+                        .add(p("ADMIN REMARKS / NOTES", bold, 7f, MAROON_SOFT).setCharacterSpacing(0.8f))
+                        .add(p(payout.getNotes().trim(), regular, 8.2f, INK).setMarginTop(2f))
                         .setBorder(Border.NO_BORDER)
-                        .setPadding(10f));
+                        .setPadding(8f));
                 doc.add(notesBox);
             }
 
-            /* ── SIGNATURE & FOOTER ── */
-            Table sig = new Table(UnitValue.createPercentArray(new float[]{50, 50}))
+            /* ── OFFICIAL RAJBHOG STAMP, SIGNATURE & FOOTER ── */
+            PdfFont sigFont = PdfFontFactory.createFont(StandardFonts.TIMES_BOLDITALIC);
+            Image stampAndSig = buildStampAndSignatureImage(pdf, bold, regular, sigFont);
+            stampAndSig.setHorizontalAlignment(HorizontalAlignment.RIGHT);
+
+            Table sig = new Table(UnitValue.createPercentArray(new float[]{48, 52}))
                     .useAllAvailableWidth()
-                    .setMarginTop(16f);
+                    .setMarginTop(12f);
             sig.addCell(new Cell()
                     .add(p("This is a computer-generated salary slip issued by RAJBHOG Store.", regular, 7.2f, MUTED))
-                    .add(p("No physical signature is required.", regular, 7.2f, MUTED).setMarginTop(1.5f))
+                    .add(p("Digitally stamped & signed by RAJBHOG Payroll.", regular, 7.2f, MUTED).setMarginTop(1.5f))
                     .setBorder(Border.NO_BORDER)
-                    .setVerticalAlignment(VerticalAlignment.BOTTOM));
+                    .setVerticalAlignment(VerticalAlignment.BOTTOM)
+                    .setPaddingBottom(4f));
             sig.addCell(new Cell()
-                    .add(p("For RAJBHOG Store", bold, 8.4f, MAROON).setTextAlignment(TextAlignment.RIGHT))
-                    .add(p("Authorized Signatory · Payroll", regular, 7.2f, MUTED).setTextAlignment(TextAlignment.RIGHT).setMarginTop(12f))
-                    .setBorder(Border.NO_BORDER));
+                    .add(p("For RAJBHOG Store", bold, 8.4f, MAROON)
+                            .setTextAlignment(TextAlignment.RIGHT)
+                            .setMarginBottom(2f))
+                    .add(stampAndSig)
+                    .add(p("Authorized Signatory · Payroll", bold, 7.4f, MUTED)
+                            .setTextAlignment(TextAlignment.RIGHT)
+                            .setMarginTop(1f))
+                    .setBorder(Border.NO_BORDER)
+                    .setPadding(0));
             doc.add(sig);
 
             Table foot = new Table(1).useAllAvailableWidth()
-                    .setMarginTop(10f)
+                    .setMarginTop(8f)
                     .setBorderTop(new SolidBorder(BORDER, 0.9f));
             foot.addCell(new Cell()
                     .add(p("Thank you for your dedication and timely doorstep deliveries for RAJBHOG families!  |  Support: rajbhogstore@gmail.com  |  +91 98765 43210",
@@ -273,6 +290,127 @@ public class SalarySlipServiceImpl implements SalarySlipService {
             e.printStackTrace();
             throw new RuntimeException("Failed to generate salary slip PDF: " + e.getMessage());
         }
+    }
+
+    /**
+     * Draws an authentic tilted circular RAJBHOG rubber stamp and an overlapping
+     * ink signature + flourish underline right above "Authorized Signatory · Payroll".
+     */
+    private Image buildStampAndSignatureImage(PdfDocument pdf, PdfFont bold, PdfFont regular, PdfFont sigFont) {
+        float w = 220f;
+        float h = 74f;
+        PdfFormXObject xObj = new PdfFormXObject(new Rectangle(0, 0, w, h));
+        PdfCanvas canvas = new PdfCanvas(xObj, pdf);
+
+        Color stampColor = new DeviceRgb(120, 20, 50); // Royal Maroon rubber-stamp ink
+        Color inkBlue = new DeviceRgb(24, 48, 108);    // Classic blue pen signature ink
+
+        /* 1. Tilted Circular Rubber Stamp on the left/center */
+        float cx = 78f;
+        float cy = 37f;
+        double rad = Math.toRadians(-12);
+        float cos = (float) Math.cos(rad);
+        float sin = (float) Math.sin(rad);
+
+        canvas.saveState();
+        PdfExtGState stampAlpha = new PdfExtGState().setFillOpacity(0.82f).setStrokeOpacity(0.82f);
+        canvas.setExtGState(stampAlpha);
+        canvas.concatMatrix(cos, sin, -sin, cos, cx, cy);
+
+        // Outer thick ring + inner crisp ring
+        canvas.setStrokeColor(stampColor);
+        canvas.setLineWidth(2.1f);
+        canvas.circle(0, 0, 32f).stroke();
+        canvas.setLineWidth(0.9f);
+        canvas.circle(0, 0, 28.2f).stroke();
+        canvas.setLineWidth(0.75f);
+        canvas.circle(0, 0, 17.5f).stroke();
+
+        // Top & bottom divider lines inside stamp center
+        canvas.setFillColor(stampColor);
+
+        // Inner center text
+        canvas.beginText()
+                .setFontAndSize(bold, 6.2f)
+                .setTextMatrix(1, 0, 0, 1, -15.5f, 3.8f)
+                .showText("RAJBHOG")
+                .endText();
+        canvas.beginText()
+                .setFontAndSize(bold, 4.9f)
+                .setTextMatrix(1, 0, 0, 1, -12.6f, -2.5f)
+                .showText("PAYROLL")
+                .endText();
+        canvas.beginText()
+                .setFontAndSize(regular, 4.1f)
+                .setTextMatrix(1, 0, 0, 1, -10.5f, -7.8f)
+                .showText("VERIFIED")
+                .endText();
+
+        // Outer ring labels (top & bottom)
+        canvas.beginText()
+                .setFontAndSize(bold, 4.8f)
+                .setTextMatrix(1, 0, 0, 1, -19.2f, 20.6f)
+                .showText("RAJBHOG STORE")
+                .endText();
+        canvas.beginText()
+                .setFontAndSize(bold, 4.3f)
+                .setTextMatrix(1, 0, 0, 1, -17.5f, -24.5f)
+                .showText("NOKHA, BIHAR")
+                .endText();
+
+        // Tiny side stars
+        canvas.beginText()
+                .setFontAndSize(bold, 5.5f)
+                .setTextMatrix(1, 0, 0, 1, -24.6f, -1.8f)
+                .showText("*")
+                .endText();
+        canvas.beginText()
+                .setFontAndSize(bold, 5.5f)
+                .setTextMatrix(1, 0, 0, 1, 21.8f, -1.8f)
+                .showText("*")
+                .endText();
+
+        canvas.restoreState();
+
+        /* 2. Pen Signature overlapping the right side of the stamp */
+        canvas.saveState();
+        PdfExtGState sigAlpha = new PdfExtGState().setFillOpacity(0.95f).setStrokeOpacity(0.95f);
+        canvas.setExtGState(sigAlpha);
+
+        // Calligraphic italicized signature tilted slightly upward like handwriting
+        double sigRad = Math.toRadians(6);
+        float sc = (float) Math.cos(sigRad);
+        float ss = (float) Math.sin(sigRad);
+        canvas.setFillColor(inkBlue);
+        canvas.beginText()
+                .setFontAndSize(sigFont, 21f)
+                .setTextMatrix(sc, ss, -ss, sc, 118f, 28f)
+                .showText("Rajbhog")
+                .endText();
+
+        // Smooth handwritten flourish underline stroke below signature
+        canvas.setStrokeColor(inkBlue);
+        canvas.setLineWidth(1.3f);
+        canvas.moveTo(106f, 25f)
+                .curveTo(132f, 21f, 168f, 29f, 210f, 34f)
+                .stroke();
+        canvas.setLineWidth(0.75f);
+        canvas.moveTo(132f, 19.5f)
+                .curveTo(156f, 22f, 178f, 25f, 198f, 28f)
+                .stroke();
+
+        // Subtle baseline right above "Authorized Signatory · Payroll"
+        canvas.setStrokeColor(BORDER);
+        canvas.setLineWidth(0.8f);
+        canvas.moveTo(96f, 6f)
+                .lineTo(219f, 6f)
+                .stroke();
+
+        canvas.restoreState();
+
+        Image img = new Image(xObj);
+        img.scaleToFit(196f, 66f);
+        return img;
     }
 
     private Cell th(String text, PdfFont bold, TextAlignment align) {
