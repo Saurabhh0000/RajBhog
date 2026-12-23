@@ -571,6 +571,7 @@ public class OrderServiceImpl implements OrderService {
 		OrderStatus st = order.getOrderStatus();
 		boolean showPartner = order.getDeliveryBoy() != null && (
 				st == OrderStatus.OUT_FOR_DELIVERY
+				|| st == OrderStatus.DELIVERED
 				|| st == OrderStatus.RETURN_REQUESTED
 				|| st == OrderStatus.RETURN_APPROVED
 				|| st == OrderStatus.RETURN_REJECTED
