@@ -16,6 +16,7 @@ import {
   X,
 } from "lucide-react";
 import NotificationBell from "./NotificationBell";
+import MaintenanceBanner from "./MaintenanceBanner";
 import "../styles/Navbar.css";
 
 const QUICK_CATEGORIES = [
@@ -258,6 +259,12 @@ export default function Navbar({
           </div>
         </div>
       </header>
+
+      <MaintenanceBanner
+        className={`${role ? "with-sidebar" : "full"} ${
+          role && expanded ? "is-expanded" : ""
+        }`}
+      />
 
       {/* MOBILE GUEST DRAWER */}
       {!role && (

@@ -10,6 +10,7 @@ import com.rajbhog.entity.Order;
 public interface OrderService {
 
 	public PlaceOrderResponse placeOrder(String couponCode, boolean useWallet);
+	public PlaceOrderResponse placeOrder(String couponCode, boolean useWallet, boolean isOnlineVerified);
 	void requestReturn(String orderNumber, String reason);
 	
     void cancelOrder(String orderNumber);

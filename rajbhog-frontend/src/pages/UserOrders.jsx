@@ -481,6 +481,7 @@ export default function UserOrders() {
             await addReview(data);
             toast.success("Thank you! Your review has been submitted");
             setReviewItem(null);
+            await loadOrders();
           }}
         />
       )}

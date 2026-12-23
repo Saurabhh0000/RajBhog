@@ -46,6 +46,7 @@ public class SecurityConfig {
                                 "/api/variants/**",
                                 "/api/contact",
                                 "/api/reviews/variant/**",
+                                "/api/store-reviews/public/**",
                                 "/api/settings/public",
                                 "/v3/api-docs/**",
                                 "/swagger-ui/**",
@@ -59,6 +60,7 @@ public class SecurityConfig {
                                 "/api/cart/**",
                                 "/api/orders/**",
                                 "/api/reviews/**",
+                                "/api/store-reviews/**",
                                 "/api/user/coupons/**")
                         .hasRole("CUSTOMER")
 

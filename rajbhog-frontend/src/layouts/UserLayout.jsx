@@ -4,12 +4,14 @@ import Navbar from "../components/Navbar";
 import UserFooter from "../components/UserFooter";
 import Sidebar from "../components/Sidebar";
 import DeliveryRatingModal from "../components/DeliveryRatingModal";
+import StoreReviewModal from "../components/StoreReviewModal";
 import { Outlet } from "react-router-dom";
 import "../styles/UserLayout.css";
 import ProfileSetupDialog from "../pages/ProfileSetupDialog";
 import { useNavigate } from "react-router-dom";
 import { getMyProfile } from "../api/user/profileApi";
 import { getMyOrders } from "../api/user/orderApi";
+import { fetchMyStoreReviewStatus } from "../api/storeReviewApi";
 import { useLiveUpdates } from "../hooks/useLiveUpdates";
 
 function isDismissed(orderNumber) {
@@ -28,6 +30,22 @@ function markDismissed(orderNumber) {
   }
 }
 
+function isStoreReviewDismissed() {
+  try {
+    return sessionStorage.getItem("rb_store_review_dismissed") === "1";
+  } catch {
+    return false;
+  }
+}
+
+function markStoreReviewDismissed() {
+  try {
+    sessionStorage.setItem("rb_store_review_dismissed", "1");
+  } catch {
+    // ignore
+  }
+}
+
 export default function UserLayout() {
   const [expanded, setExpanded] = useState(false);
   const [showDialog, setShowDialog] = useState(false);
@@ -35,6 +53,7 @@ export default function UserLayout() {
   const [profile, setProfile] = useState(null);
   const [loadingProfile, setLoadingProfile] = useState(true);
   const [ratingOrder, setRatingOrder] = useState(null);
+  const [showStoreReview, setShowStoreReview] = useState(false);
 
   const navigate = useNavigate();
 
@@ -42,8 +61,11 @@ export default function UserLayout() {
     try {
       const role = localStorage.getItem("role");
       if (role !== "CUSTOMER") return;
-      const res = await getMyOrders();
-      const list = Array.isArray(res.data) ? res.data : [];
+      const [ordersRes, storeRes] = await Promise.all([
+        getMyOrders(),
+        fetchMyStoreReviewStatus().catch(() => ({ data: null })),
+      ]);
+      const list = Array.isArray(ordersRes.data) ? ordersRes.data : [];
       const pending = list.find(
         (o) =>
           o.orderStatus === "DELIVERED" &&
@@ -53,6 +75,12 @@ export default function UserLayout() {
       );
       if (pending) {
         setRatingOrder(pending);
+      } else if (
+        storeRes?.data?.eligible &&
+        !storeRes?.data?.hasReviewed &&
+        !isStoreReviewDismissed()
+      ) {
+        setShowStoreReview(true);
       }
     } catch {
       // silent
@@ -143,6 +171,17 @@ export default function UserLayout() {
                 markDismissed(ratingOrder.orderNumber);
               }
               setRatingOrder(null);
+              checkPendingDeliveryRating();
+            }}
+          />
+        )}
+        {/* Automatic RAJBHOG Brand Rating Popup (once per customer after 1st delivery) */}
+        {!showDialog && !ratingOrder && showStoreReview && (
+          <StoreReviewModal
+            onSubmitted={() => setShowStoreReview(false)}
+            onClose={() => {
+              markStoreReviewDismissed();
+              setShowStoreReview(false);
             }}
           />
         )}

@@ -29,6 +29,7 @@ import {
   ShieldCheck,
   ShoppingBag,
   Sparkles,
+  Star,
   Store,
   Truck,
   Wallet,
@@ -36,6 +37,7 @@ import {
 } from "lucide-react";
 import { getCategories } from "../api/public/categoryApi";
 import { getProductsByCategorySlug } from "../api/public/productApi";
+import { fetchPublicStoreReviews } from "../api/storeReviewApi";
 import Navbar from "../components/Navbar";
 import "../styles/Home.css";
 
@@ -379,6 +381,16 @@ const FAQS = [
 export default function Home() {
   const [apiCategories, setApiCategories] = useState([]);
   const [featuredProducts, setFeaturedProducts] = useState([]);
+  const [storeReviewSummary, setStoreReviewSummary] = useState({
+    averageRating: 0,
+    totalReviews: 0,
+    fiveStarCount: 0,
+    fourStarCount: 0,
+    threeStarCount: 0,
+    twoStarCount: 0,
+    oneStarCount: 0,
+    reviews: [],
+  });
   const [activeGroup, setActiveGroup] = useState("all");
   const [openFaq, setOpenFaq] = useState(0);
   const [showTopBtn, setShowTopBtn] = useState(false);
@@ -422,8 +434,25 @@ export default function Home() {
       setFeaturedProducts(unique.slice(0, 4));
     });
 
+    const loadBrandReviews = () => {
+      fetchPublicStoreReviews()
+        .then((res) => {
+          if (mounted && res?.data) {
+            setStoreReviewSummary(res.data);
+          }
+        })
+        .catch(() => {});
+    };
+
+    loadBrandReviews();
+    const pollId = window.setInterval(loadBrandReviews, 25000);
+    const onNewReview = () => loadBrandReviews();
+    window.addEventListener("rb:store-review-submitted", onNewReview);
+
     return () => {
       mounted = false;
+      window.clearInterval(pollId);
+      window.removeEventListener("rb:store-review-submitted", onNewReview);
     };
   }, []);
 
@@ -1000,6 +1029,229 @@ export default function Home() {
                     </a>
                   </div>
                 </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════ LIVE RAJBHOG BRAND RATING & REVIEWS ═══════════════ */}
+        <section
+          aria-label="RAJBHOG verified customer ratings and reviews"
+          style={{
+            padding: "58px 0",
+            background: "linear-gradient(180deg, #fcf8f2 0%, #f7efe4 100%)",
+            borderTop: "1px solid #eadfce",
+            borderBottom: "1px solid #eadfce",
+          }}
+        >
+          <div className="hm-container">
+            <div className="hm-section-head">
+              <div className="hm-eyebrow">
+                <Star size={12} />
+                <span>Live Community Trust</span>
+              </div>
+              <h2 className="hm-section-title">
+                Loved by <em>RAJBHOG</em> Families
+              </h2>
+              <p className="hm-section-sub">
+                Verified ratings and reviews shared by real customers after
+                their doorstep delivery.
+              </p>
+            </div>
+
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
+                gap: 20,
+                alignItems: "stretch",
+              }}
+            >
+              {/* Overall Rating Summary Card */}
+              <div
+                style={{
+                  background: "linear-gradient(145deg, #4c0d21 0%, #6d1431 100%)",
+                  borderRadius: 22,
+                  padding: "24px 22px",
+                  color: "#ffffff",
+                  border: "1px solid rgba(212, 150, 26, 0.38)",
+                  boxShadow: "0 20px 44px -20px rgba(76, 13, 33, 0.55)",
+                  display: "flex",
+                  flexDirection: "column",
+                  justifyContent: "space-between",
+                  gap: 16,
+                }}
+              >
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+                  <div>
+                    <div style={{ fontSize: "0.7rem", fontWeight: 800, letterSpacing: "0.1em", textTransform: "uppercase", color: "#fde68a" }}>
+                      Overall Brand Rating
+                    </div>
+                    <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginTop: 4 }}>
+                      <strong style={{ fontSize: "2.8rem", fontWeight: 800, lineHeight: 1, color: "#ffffff" }}>
+                        {storeReviewSummary.totalReviews > 0
+                          ? Number(storeReviewSummary.averageRating || 0).toFixed(1)
+                          : "New"}
+                      </strong>
+                      {storeReviewSummary.totalReviews > 0 && (
+                        <span style={{ fontSize: "1rem", color: "#fde68a", fontWeight: 700 }}>/ 5</span>
+                      )}
+                    </div>
+                  </div>
+                  <div style={{ textAlign: "right" }}>
+                    <div style={{ display: "inline-flex", gap: 3 }}>
+                      {[1, 2, 3, 4, 5].map((s) => (
+                        <Star
+                          key={s}
+                          size={16}
+                          fill={
+                            s <= Math.round(Number(storeReviewSummary.averageRating || 0))
+                              ? "#f4c430"
+                              : "none"
+                          }
+                          stroke="#f4c430"
+                        />
+                      ))}
+                    </div>
+                    <div style={{ fontSize: "0.76rem", color: "rgba(255,255,255,0.8)", marginTop: 4, fontWeight: 600 }}>
+                      {storeReviewSummary.totalReviews}{" "}
+                      {storeReviewSummary.totalReviews === 1 ? "verified review" : "verified reviews"}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Star Distribution */}
+                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                  {[
+                    { star: 5, count: storeReviewSummary.fiveStarCount || 0 },
+                    { star: 4, count: storeReviewSummary.fourStarCount || 0 },
+                    { star: 3, count: storeReviewSummary.threeStarCount || 0 },
+                    { star: 2, count: storeReviewSummary.twoStarCount || 0 },
+                    { star: 1, count: storeReviewSummary.oneStarCount || 0 },
+                  ].map((row) => {
+                    const total = storeReviewSummary.totalReviews || 0;
+                    const pct = total > 0 ? Math.round((row.count / total) * 100) : 0;
+                    return (
+                      <div key={row.star} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: "0.74rem" }}>
+                        <span style={{ width: 26, fontWeight: 700, color: "#fde68a" }}>{row.star}★</span>
+                        <div style={{ flex: 1, height: 7, borderRadius: 999, background: "rgba(255,255,255,0.16)", overflow: "hidden" }}>
+                          <div style={{ width: `${pct}%`, height: "100%", borderRadius: 999, background: "#f4c430" }} />
+                        </div>
+                        <span style={{ width: 28, textAlign: "right", color: "rgba(255,255,255,0.82)", fontWeight: 700 }}>
+                          {row.count}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Verified Customer Review Cards */}
+              <div
+                style={{
+                  gridColumn: "span 2",
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))",
+                  gap: 14,
+                }}
+              >
+                {Array.isArray(storeReviewSummary.reviews) && storeReviewSummary.reviews.length > 0 ? (
+                  storeReviewSummary.reviews.slice(0, 4).map((rev) => (
+                    <article
+                      key={rev.id}
+                      style={{
+                        background: "#ffffff",
+                        border: "1px solid #eadfce",
+                        borderRadius: 18,
+                        padding: "18px",
+                        display: "flex",
+                        flexDirection: "column",
+                        justifyContent: "space-between",
+                        gap: 12,
+                        boxShadow: "0 8px 22px -16px rgba(49, 8, 21, 0.2)",
+                      }}
+                    >
+                      <div>
+                        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 10 }}>
+                          <div style={{ display: "inline-flex", gap: 2 }}>
+                            {[1, 2, 3, 4, 5].map((s) => (
+                              <Star
+                                key={s}
+                                size={14}
+                                fill={s <= rev.rating ? "#f4c430" : "none"}
+                                stroke={s <= rev.rating ? "#d4961a" : "#d6c8b8"}
+                              />
+                            ))}
+                          </div>
+                          <span style={{ fontSize: "0.7rem", fontWeight: 700, color: "#15803d", background: "#ecfdf3", padding: "2px 8px", borderRadius: 999 }}>
+                            Verified Buyer
+                          </span>
+                        </div>
+                        <p style={{ margin: 0, fontSize: "0.86rem", color: "#3d2c31", lineHeight: 1.55 }}>
+                          {rev.comment ? `“${rev.comment}”` : "Rated RAJBHOG experience."}
+                        </p>
+                      </div>
+
+                      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", borderTop: "1px solid #f2e8da", paddingTop: 10 }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                          <span
+                            style={{
+                              width: 30,
+                              height: 30,
+                              borderRadius: 999,
+                              background: "#faedf1",
+                              color: "#6d1431",
+                              fontSize: "0.74rem",
+                              fontWeight: 800,
+                              display: "inline-flex",
+                              alignItems: "center",
+                              justifyContent: "center",
+                            }}
+                          >
+                            {(rev.userName || "R").charAt(0).toUpperCase()}
+                          </span>
+                          <strong style={{ fontSize: "0.82rem", color: "#1e0d12" }}>
+                            {rev.userName || "RAJBHOG Customer"}
+                          </strong>
+                        </div>
+                        {rev.createdAt && (
+                          <span style={{ fontSize: "0.71rem", color: "#766267", fontWeight: 600 }}>
+                            {new Date(rev.createdAt).toLocaleDateString("en-IN", {
+                              day: "2-digit",
+                              month: "short",
+                              year: "numeric",
+                            })}
+                          </span>
+                        )}
+                      </div>
+                    </article>
+                  ))
+                ) : (
+                  <div
+                    style={{
+                      background: "#ffffff",
+                      border: "1px dashed #d8c6b0",
+                      borderRadius: 18,
+                      padding: "28px 20px",
+                      display: "flex",
+                      flexDirection: "column",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      textAlign: "center",
+                      gap: 8,
+                    }}
+                  >
+                    <Star size={26} color="#d4961a" />
+                    <strong style={{ fontSize: "0.96rem", color: "#1e0d12" }}>
+                      Real Customer Reviews Appear Here
+                    </strong>
+                    <p style={{ margin: 0, fontSize: "0.83rem", color: "#766267", maxWidth: 380 }}>
+                      After their first delivered order, customers are invited
+                      to rate RAJBHOG once — every verified review shows up here
+                      live!
+                    </p>
+                  </div>
+                )}
               </div>
             </div>
           </div>

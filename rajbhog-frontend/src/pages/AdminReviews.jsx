@@ -14,6 +14,8 @@ import {
   Search,
   Sparkles,
   Star,
+  Store,
+  Trash2,
   X,
   XCircle,
 } from "lucide-react";
@@ -21,11 +23,23 @@ import {
   fetchAllReviews,
   updateReviewStatus,
 } from "../api/admin/adminReviewApi";
+import {
+  deleteAdminStoreReview,
+  fetchAdminStoreReviews,
+  updateAdminStoreReviewStatus,
+} from "../api/storeReviewApi";
 import AdminSelect from "../components/AdminSelect";
 import PageLoader from "../components/PageLoader";
 import Pagination from "../components/Pagination";
 import { usePagination } from "../hooks/usePagination";
+import { useLiveUpdates } from "../hooks/useLiveUpdates";
+import { getErrorMessage } from "../utils/getErrorMessage";
 import "../styles/AdminConsole.css";
+
+const REVIEW_SCOPE_OPTIONS = [
+  { value: "PRODUCT", label: "Product Reviews", dot: "amber" },
+  { value: "BRAND", label: "RAJBHOG Brand Reviews", dot: "green" },
+];
 
 const RATING_OPTIONS = [
   { value: "ALL", label: "All Ratings" },
@@ -52,7 +66,9 @@ function Stars({ rating, size = 14 }) {
 }
 
 export default function AdminReviews() {
+  const [reviewScope, setReviewScope] = useState("PRODUCT");
   const [reviews, setReviews] = useState([]);
+  const [brandReviews, setBrandReviews] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [search, setSearch] = useState("");
@@ -63,9 +79,14 @@ export default function AdminReviews() {
 
   useEffect(() => {
     let active = true;
-    fetchAllReviews()
-      .then((res) => {
-        if (active) setReviews(Array.isArray(res.data) ? res.data : []);
+    Promise.all([
+      fetchAllReviews(),
+      fetchAdminStoreReviews().catch(() => ({ data: [] })),
+    ])
+      .then(([prodRes, brandRes]) => {
+        if (!active) return;
+        setReviews(Array.isArray(prodRes.data) ? prodRes.data : []);
+        setBrandReviews(Array.isArray(brandRes.data) ? brandRes.data : []);
       })
       .catch(() => {
         if (active) toast.error("Failed to load reviews");
@@ -81,8 +102,12 @@ export default function AdminReviews() {
   const refreshReviews = async () => {
     try {
       setRefreshing(true);
-      const res = await fetchAllReviews();
-      setReviews(Array.isArray(res.data) ? res.data : []);
+      const [prodRes, brandRes] = await Promise.all([
+        fetchAllReviews(),
+        fetchAdminStoreReviews().catch(() => ({ data: [] })),
+      ]);
+      setReviews(Array.isArray(prodRes.data) ? prodRes.data : []);
+      setBrandReviews(Array.isArray(brandRes.data) ? brandRes.data : []);
     } catch {
       toast.error("Failed to refresh reviews");
     } finally {
@@ -90,24 +115,40 @@ export default function AdminReviews() {
     }
   };
 
+  useLiveUpdates(["REVIEW_SUBMITTED", "STORE_REVIEW_UPDATED"], () => {
+    Promise.all([
+      fetchAllReviews(),
+      fetchAdminStoreReviews().catch(() => ({ data: [] })),
+    ])
+      .then(([prodRes, brandRes]) => {
+        setReviews(Array.isArray(prodRes.data) ? prodRes.data : []);
+        setBrandReviews(Array.isArray(brandRes.data) ? brandRes.data : []);
+      })
+      .catch(() => {});
+  });
+
+  const activeList = reviewScope === "BRAND" ? brandReviews : reviews;
+
   const stats = useMemo(() => {
-    const total = reviews.length;
-    const approved = reviews.filter((r) => r.approved).length;
+    const total = activeList.length;
+    const approved = activeList.filter((r) => r.approved).length;
     const pending = total - approved;
     const avg = total
       ? (
-          reviews.reduce((sum, r) => sum + Number(r.rating || 0), 0) / total
+          activeList.reduce((sum, r) => sum + Number(r.rating || 0), 0) / total
         ).toFixed(1)
       : "0.0";
     return { total, approved, pending, avg };
-  }, [reviews]);
+  }, [activeList]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return reviews.filter((r) => {
+    return activeList.filter((r) => {
       const matchSearch =
         !q ||
         (r.productName || "").toLowerCase().includes(q) ||
+        (r.userName || "").toLowerCase().includes(q) ||
+        (r.userEmail || "").toLowerCase().includes(q) ||
         (r.comment || "").toLowerCase().includes(q);
       const matchStatus =
         statusFilter === "ALL" ||
@@ -117,18 +158,38 @@ export default function AdminReviews() {
         ratingFilter === "ALL" || Number(r.rating) === Number(ratingFilter);
       return matchSearch && matchStatus && matchRating;
     });
-  }, [reviews, search, statusFilter, ratingFilter]);
+  }, [activeList, search, statusFilter, ratingFilter]);
 
   const pagination = usePagination(filtered, 6);
 
   const changeStatus = async (id, approved) => {
     try {
       setBusyId(id);
-      await updateReviewStatus(id, approved);
-      toast.success(approved ? "Review approved" : "Review hidden");
+      if (reviewScope === "BRAND") {
+        await updateAdminStoreReviewStatus(id, approved);
+        toast.success(
+          approved ? "RAJBHOG review visible on Home" : "RAJBHOG review hidden",
+        );
+      } else {
+        await updateReviewStatus(id, approved);
+        toast.success(approved ? "Review approved" : "Review hidden");
+      }
       await refreshReviews();
-    } catch {
-      toast.error("Failed to update review");
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Failed to update review"));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleDeleteBrandReview = async (id) => {
+    try {
+      setBusyId(id);
+      await deleteAdminStoreReview(id);
+      toast.success("RAJBHOG review deleted");
+      await refreshReviews();
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Failed to delete review"));
     } finally {
       setBusyId(null);
     }
@@ -157,6 +218,21 @@ export default function AdminReviews() {
             </p>
           </div>
           <div className="radx-hero-actions">
+            <AdminSelect
+              icon={Store}
+              value={reviewScope}
+              options={REVIEW_SCOPE_OPTIONS}
+              minWidth={210}
+              align="right"
+              ariaLabel="Select review section"
+              onChange={(val) => {
+                setReviewScope(val);
+                setStatusFilter("ALL");
+                setRatingFilter("ALL");
+                setSearch("");
+                pagination.setPage(1);
+              }}
+            />
             <button
               type="button"
               className="radx-btn-ghost"
@@ -234,7 +310,11 @@ export default function AdminReviews() {
             <Search size={16} className="radx-search-icon" />
             <input
               type="text"
-              placeholder="Search product name or comment…"
+              placeholder={
+                reviewScope === "BRAND"
+                  ? "Search customer name, email, or review…"
+                  : "Search product name or comment…"
+              }
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -350,7 +430,7 @@ export default function AdminReviews() {
                     }}
                   >
                     <span className="radx-stat-icon tone-maroon" style={{ width: 34, height: 34, borderRadius: 10 }}>
-                      <Package size={15} />
+                      {reviewScope === "BRAND" ? <Store size={15} /> : <Package size={15} />}
                     </span>
                     <div style={{ minWidth: 0 }}>
                       <div
@@ -362,11 +442,13 @@ export default function AdminReviews() {
                           textOverflow: "ellipsis",
                         }}
                       >
-                        {r.productName}
+                        {reviewScope === "BRAND"
+                          ? r.userName || "RAJBHOG Customer"
+                          : r.productName}
                       </div>
-                      {r.unit && (
+                      {(reviewScope === "BRAND" ? r.userEmail : r.unit) && (
                         <small style={{ color: "#766267", fontSize: 11 }}>
-                          {r.unit}
+                          {reviewScope === "BRAND" ? r.userEmail : r.unit}
                         </small>
                       )}
                     </div>
@@ -376,7 +458,13 @@ export default function AdminReviews() {
                       r.approved ? "green" : "amber"
                     }`}
                   >
-                    {r.approved ? "Approved" : "Pending"}
+                    {r.approved
+                      ? reviewScope === "BRAND"
+                        ? "Visible"
+                        : "Approved"
+                      : reviewScope === "BRAND"
+                        ? "Hidden"
+                        : "Pending"}
                   </span>
                 </div>
 
@@ -420,12 +508,12 @@ export default function AdminReviews() {
                   </div>
                 </div>
 
-                <div className="radx-card-foot">
+                <div className="radx-card-foot" style={{ gap: 8 }}>
                   {!r.approved ? (
                     <button
                       type="button"
                       className="radx-action-btn is-approve"
-                      style={{ width: "100%" }}
+                      style={{ flex: 1 }}
                       disabled={busyId === r.id}
                       onClick={() => changeStatus(r.id, true)}
                     >
@@ -434,13 +522,13 @@ export default function AdminReviews() {
                       ) : (
                         <CheckCircle2 size={14} />
                       )}
-                      <span>Approve Review</span>
+                      <span>{reviewScope === "BRAND" ? "Show on Home" : "Approve Review"}</span>
                     </button>
                   ) : (
                     <button
                       type="button"
                       className="radx-action-btn is-reject"
-                      style={{ width: "100%" }}
+                      style={{ flex: 1 }}
                       disabled={busyId === r.id}
                       onClick={() => changeStatus(r.id, false)}
                     >
@@ -449,7 +537,19 @@ export default function AdminReviews() {
                       ) : (
                         <XCircle size={14} />
                       )}
-                      <span>Hide / Reject</span>
+                      <span>{reviewScope === "BRAND" ? "Hide from Home" : "Hide / Reject"}</span>
+                    </button>
+                  )}
+                  {reviewScope === "BRAND" && (
+                    <button
+                      type="button"
+                      className="radx-action-btn is-reject"
+                      style={{ padding: "0 12px" }}
+                      disabled={busyId === r.id}
+                      onClick={() => handleDeleteBrandReview(r.id)}
+                      title="Delete review"
+                    >
+                      <Trash2 size={13} />
                     </button>
                   )}
                 </div>
@@ -462,7 +562,7 @@ export default function AdminReviews() {
               <table className="radx-table">
                 <thead>
                   <tr>
-                    <th>Product</th>
+                    <th>{reviewScope === "BRAND" ? "Customer" : "Product"}</th>
                     <th>Rating</th>
                     <th>Status</th>
                     <th>Comment</th>
@@ -474,10 +574,12 @@ export default function AdminReviews() {
                   {pagination.paginatedItems.map((r) => (
                     <tr key={r.id}>
                       <td>
-                        <strong>{r.productName}</strong>
-                        {r.unit && (
+                        <strong>
+                          {reviewScope === "BRAND" ? r.userName || "Customer" : r.productName}
+                        </strong>
+                        {(reviewScope === "BRAND" ? r.userEmail : r.unit) && (
                           <div style={{ fontSize: 11, color: "#766267" }}>
-                            {r.unit}
+                            {reviewScope === "BRAND" ? r.userEmail : r.unit}
                           </div>
                         )}
                       </td>

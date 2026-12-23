@@ -42,7 +42,9 @@ import com.rajbhog.service.CouponService;
 import com.rajbhog.service.DeliveryRadiusService;
 import com.rajbhog.service.EmailService;
 import com.rajbhog.service.OrderService;
+import com.rajbhog.dto.response.StoreSettingResponse;
 import com.rajbhog.service.PaymentService;
+import com.rajbhog.service.StoreSettingService;
 import com.rajbhog.service.WalletService;
 import com.razorpay.RazorpayClient;
 import com.razorpay.Utils;
@@ -66,6 +68,7 @@ public class PaymentServiceImpl implements PaymentService {
     private final OrderService orderService;
     private final UserRepository userRepository;
     private final EmailService emailService;
+    private final StoreSettingService storeSettingService;
     private final RazorpayClient razorpayClient;
     
     @Value("${razorpay.key-secret}")
@@ -76,6 +79,18 @@ public class PaymentServiceImpl implements PaymentService {
 
     @Override
     public PaymentResponse createPayment(String orderNumber, CreatePaymentRequest request) {
+        StoreSettingResponse settings = storeSettingService.getAdminSettings();
+        if (settings.isMaintenanceMode()) {
+            throw new OrderException("Store is currently in maintenance mode. Orders cannot be processed right now.");
+        }
+        if (request.getPaymentMethod() == PaymentMethod.COD && !settings.isEnableCod()) {
+            throw new OrderException("Cash on Delivery (COD) is currently disabled.");
+        }
+        if (request.getPaymentMethod() != PaymentMethod.COD
+                && request.getPaymentMethod() != PaymentMethod.WALLET
+                && !settings.isEnableOnline()) {
+            throw new OrderException("Online payments are currently disabled.");
+        }
 
         User user = getCurrentUser();
 
@@ -303,6 +318,13 @@ public void verifyRazorpayPayment(
     @Override
     @Transactional(readOnly = true)
     public RazorpayInitiateResponse initiateRazorpayCheckout(InitiateRazorpayRequest request) {
+        StoreSettingResponse settings = storeSettingService.getAdminSettings();
+        if (settings.isMaintenanceMode()) {
+            throw new OrderException("Store is currently in maintenance mode. New orders are temporarily paused.");
+        }
+        if (!settings.isEnableOnline()) {
+            throw new OrderException("Online payments are currently disabled. Please choose Cash on Delivery.");
+        }
         if (request.getPaymentMethod() == null
                 || request.getPaymentMethod() == PaymentMethod.COD
                 || request.getPaymentMethod() == PaymentMethod.WALLET) {
@@ -400,6 +422,13 @@ public void verifyRazorpayPayment(
 
     @Override
     public PlaceOrderResponse verifyAndPlaceOrder(VerifyAndPlaceOrderRequest request) {
+        StoreSettingResponse settings = storeSettingService.getAdminSettings();
+        if (settings.isMaintenanceMode()) {
+            throw new OrderException("Store is currently in maintenance mode. New orders are temporarily paused.");
+        }
+        if (!settings.isEnableOnline()) {
+            throw new OrderException("Online payments are currently disabled.");
+        }
         if (request.getPaymentMethod() == null
                 || request.getPaymentMethod() == PaymentMethod.COD
                 || request.getPaymentMethod() == PaymentMethod.WALLET) {
@@ -449,7 +478,8 @@ public void verifyRazorpayPayment(
                 : null;
         PlaceOrderResponse placed = orderService.placeOrder(
                 couponCode,
-                Boolean.TRUE.equals(request.getUseWallet()));
+                Boolean.TRUE.equals(request.getUseWallet()),
+                true);
 
         Order order = orderRepository.findByOrderNumber(placed.getOrderNumber())
                 .orElseThrow(() -> new OrderException("Order creation failed after payment"));

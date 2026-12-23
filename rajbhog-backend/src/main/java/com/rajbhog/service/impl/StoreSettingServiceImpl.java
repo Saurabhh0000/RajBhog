@@ -6,7 +6,9 @@ import org.springframework.transaction.annotation.Transactional;
 import com.rajbhog.dto.request.StoreSettingRequest;
 import com.rajbhog.dto.response.StoreSettingResponse;
 import com.rajbhog.entity.StoreSetting;
+import com.rajbhog.enums.Role;
 import com.rajbhog.repository.StoreSettingRepository;
+import com.rajbhog.service.NotificationService;
 import com.rajbhog.service.StoreSettingService;
 
 import lombok.RequiredArgsConstructor;
@@ -17,6 +19,7 @@ import lombok.RequiredArgsConstructor;
 public class StoreSettingServiceImpl implements StoreSettingService {
 
     private final StoreSettingRepository storeSettingRepository;
+    private final NotificationService notificationService;
 
     @Override
     @Transactional(readOnly = true)
@@ -72,7 +75,16 @@ public class StoreSettingServiceImpl implements StoreSettingService {
         setting.setUpdatedBy(updatedBy);
 
         StoreSetting saved = storeSettingRepository.save(setting);
-        return mapAdmin(saved);
+        StoreSettingResponse response = mapAdmin(saved);
+        try {
+            StoreSettingResponse publicPayload = getPublicSettings();
+            notificationService.broadcastEventToRole(Role.CUSTOMER, "SETTINGS_UPDATED", publicPayload);
+            notificationService.broadcastEventToRole(Role.ADMIN, "SETTINGS_UPDATED", response);
+            notificationService.broadcastEventToRole(Role.DELIVERY_BOY, "SETTINGS_UPDATED", publicPayload);
+        } catch (Exception ignored) {
+            // Non-blocking live sync
+        }
+        return response;
     }
 
     private StoreSetting getOrDefault() {

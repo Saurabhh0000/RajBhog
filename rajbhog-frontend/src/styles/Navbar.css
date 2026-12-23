@@ -75,6 +75,83 @@
   left: 0;
 }
 
+.rb-maintenance-banner {
+  position: fixed;
+  top: 74px;
+  right: 0;
+  left: 0;
+  z-index: 990;
+  background: linear-gradient(90deg, #4a0d20 0%, #6d1431 55%, #4a0d20 100%);
+  color: #fcf8f2;
+  border-bottom: 1.5px solid rgba(244, 196, 48, 0.45);
+  box-shadow: 0 6px 18px rgba(38, 7, 17, 0.16);
+  padding: 8px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-family: "Manrope", system-ui, -apple-system, sans-serif;
+  font-size: 0.82rem;
+  font-weight: 600;
+  transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.rb-maintenance-banner.with-sidebar {
+  left: 84px;
+}
+
+.rb-maintenance-banner.with-sidebar.is-expanded {
+  left: 260px;
+}
+
+.rb-maintenance-banner.full {
+  left: 0;
+}
+
+@media (max-width: 900px) {
+  .rb-maintenance-banner.with-sidebar,
+  .rb-maintenance-banner.with-sidebar.is-expanded {
+    left: 0;
+  }
+}
+
+.rb-maintenance-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: rgba(244, 196, 48, 0.18);
+  color: #f4c430;
+  flex-shrink: 0;
+}
+
+.rb-maintenance-text {
+  line-height: 1.35;
+  text-align: center;
+}
+
+.rb-maintenance-text strong {
+  color: #f4c430;
+  font-weight: 800;
+}
+
+.rb-maintenance-close {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #fcf8f2;
+  border-radius: 999px;
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  margin-left: 4px;
+}
+
 .rb-navbar *,
 .rb-navbar *::before,
 .rb-navbar *::after,

@@ -35,6 +35,7 @@ import com.rajbhog.repository.OrderItemRepository;
 import com.rajbhog.repository.OrderRepository;
 import com.rajbhog.repository.PaymentRepository;
 import com.rajbhog.repository.ProductVariantRepository;
+import com.rajbhog.repository.ReviewRepository;
 import com.rajbhog.repository.UserAddressRepository;
 import com.rajbhog.repository.UserPhoneRepository;
 import com.rajbhog.repository.UserRepository;
@@ -69,12 +70,22 @@ public class OrderServiceImpl implements OrderService {
 	private final StoreSettingService storeSettingService;
 	
 	private final ProductVariantRepository productVariantRepository;
+	private final ReviewRepository reviewRepository;
 	private final UserPhoneRepository userPhoneRepository;
 
 	private static final BigDecimal CANCEL_PERCENT_CONFIRMED = BigDecimal.valueOf(0.10); // 10%
 
 	@Override
 	public PlaceOrderResponse placeOrder(String couponCode, boolean useWallet) {
+		return placeOrder(couponCode, useWallet, false);
+	}
+
+	@Override
+	public PlaceOrderResponse placeOrder(String couponCode, boolean useWallet, boolean isOnlineVerified) {
+		StoreSettingResponse settings = storeSettingService.getAdminSettings();
+		if (settings.isMaintenanceMode()) {
+			throw new OrderException("Store is currently in maintenance mode. New orders are temporarily paused.");
+		}
 		
 		BigDecimal walletUsed = BigDecimal.ZERO;
 
@@ -136,6 +147,19 @@ public class OrderServiceImpl implements OrderService {
 
 	    BigDecimal finalAmount =
 	            totalAmount.add(deliveryCharge).subtract(discount).max(BigDecimal.ZERO);
+
+	    if (!isOnlineVerified && !settings.isEnableCod()) {
+	        BigDecimal payableAfterWallet = finalAmount;
+	        if (useWallet) {
+	            BigDecimal walletBalance = walletService.getWalletBalance(user);
+	            if (walletBalance != null && walletBalance.compareTo(BigDecimal.ZERO) > 0) {
+	                payableAfterWallet = finalAmount.subtract(walletBalance).max(BigDecimal.ZERO);
+	            }
+	        }
+	        if (payableAfterWallet.compareTo(BigDecimal.ZERO) > 0) {
+	            throw new OrderException("Cash on Delivery (COD) is currently disabled. Please pay online or use your wallet balance.");
+	        }
+	    }
 	    
 	 // ===============================
 	 // 💰 WALLET LOGIC
@@ -246,7 +270,6 @@ public class OrderServiceImpl implements OrderService {
 	    BigDecimal remainingWallet = walletService.getWalletBalance(user);
 
 	    // 🔔 Real-time notifications (safe non-blocking)
-	    StoreSettingResponse settings = storeSettingService.getAdminSettings();
 	    notificationService.notifyUser(
 	            user.getEmail(),
 	            Role.CUSTOMER,
@@ -665,9 +688,23 @@ public class OrderServiceImpl implements OrderService {
 				.deliveryRatedAt(order.getDeliveryRatedAt())
 				.deliveryPartner(partnerDto)
 				.items(items.stream()
-						.map(i -> OrderItemResponse.builder().id(i.getId()).
-								productName(i.getProductName()).unit(i.getUnit())
-								.price(i.getPrice()).quantity(i.getQuantity()).totalPrice(i.getTotalPrice()).build())
+						.map(i -> {
+							Long pid = (i.getProductVariant() != null && i.getProductVariant().getProduct() != null)
+									? i.getProductVariant().getProduct().getId()
+									: null;
+							boolean isReviewed = reviewRepository.existsByOrderItemId(i.getId())
+									|| (pid != null && reviewRepository.existsByUserIdAndProductVariantProductId(order.getUser().getId(), pid));
+							return OrderItemResponse.builder()
+									.id(i.getId())
+									.productId(pid)
+									.productName(i.getProductName())
+									.unit(i.getUnit())
+									.price(i.getPrice())
+									.quantity(i.getQuantity())
+									.totalPrice(i.getTotalPrice())
+									.reviewed(isReviewed)
+									.build();
+						})
 						.toList())
 				.build();
 	}

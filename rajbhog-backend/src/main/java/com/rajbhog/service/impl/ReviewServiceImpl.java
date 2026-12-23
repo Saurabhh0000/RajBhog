@@ -45,9 +45,13 @@ public class ReviewServiceImpl implements ReviewService {
             throw new OrderException("You can review only delivered items");
         }
 
-        // One review per item
-        if (reviewRepository.existsByOrderItemId(orderItem.getId())) {
-            throw new OrderException("You already reviewed this item");
+        // One review per person per product
+        Long productId = orderItem.getProductVariant() != null && orderItem.getProductVariant().getProduct() != null
+                ? orderItem.getProductVariant().getProduct().getId()
+                : null;
+        if (reviewRepository.existsByOrderItemId(orderItem.getId())
+                || (productId != null && reviewRepository.existsByUserIdAndProductVariantProductId(user.getId(), productId))) {
+            throw new OrderException("You have already reviewed this product");
         }
 
         Review review = reviewRepository.save(

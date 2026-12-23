@@ -1,8 +1,9 @@
 // src/pages/UserCheckout.jsx
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import {
+  AlertTriangle,
   ArrowLeft,
   BadgePercent,
   Building2,
@@ -32,7 +33,9 @@ import {
   verifyAndPlaceOrder,
 } from "../api/user/paymentApi";
 import { fetchWallet } from "../api/user/walletApi";
+import axiosInstance from "../api/axiosInstance";
 import PageLoader from "../components/PageLoader";
+import { useLiveUpdates } from "../hooks/useLiveUpdates";
 import "../styles/UserPortal.css";
 
 const PAYMENT_OPTIONS = [
@@ -77,17 +80,26 @@ export default function Checkout() {
   const [paymentMethod, setPaymentMethod] = useState("COD");
   const [wallet, setWallet] = useState(null);
   const [useWallet, setUseWallet] = useState(false);
+  const [storeSettings, setStoreSettings] = useState({
+    enableCod: true,
+    enableOnline: true,
+    maintenanceMode: false,
+  });
 
   const loadData = useCallback(async () => {
     try {
-      const [cartRes, addrRes, walletRes] = await Promise.all([
+      const [cartRes, addrRes, walletRes, settingsRes] = await Promise.all([
         getMyCart(),
         getMyAddresses(),
         fetchWallet(),
+        axiosInstance.get("/api/settings/public").catch(() => ({ data: null })),
       ]);
       const items = cartRes.data || [];
       setCartItems(items);
       setWallet(walletRes.data);
+      if (settingsRes?.data) {
+        setStoreSettings((prev) => ({ ...prev, ...settingsRes.data }));
+      }
 
       const defaultAddress = (addrRes.data || []).find((a) => a.isDefault);
       if (!defaultAddress) {
@@ -107,6 +119,12 @@ export default function Checkout() {
     }
   }, [navigate]);
 
+  useLiveUpdates(["SETTINGS_UPDATED"], (payload) => {
+    if (payload) {
+      setStoreSettings((prev) => ({ ...prev, ...payload }));
+    }
+  });
+
   useEffect(() => {
     loadData();
   }, [loadData]);
@@ -119,13 +137,28 @@ export default function Checkout() {
   const finalPayable = total - walletUsed;
   const isFullyPaid = finalPayable === 0;
 
+  const availablePaymentOptions = useMemo(
+    () =>
+      PAYMENT_OPTIONS.filter((opt) =>
+        opt.key === "COD"
+          ? storeSettings.enableCod !== false
+          : storeSettings.enableOnline !== false,
+      ),
+    [storeSettings.enableCod, storeSettings.enableOnline],
+  );
+
   useEffect(() => {
     if (isFullyPaid) {
       setPaymentMethod("WALLET");
-    } else if (paymentMethod === "WALLET") {
-      setPaymentMethod("COD");
+      return;
     }
-  }, [isFullyPaid, paymentMethod]);
+    const validKeys = availablePaymentOptions.map((o) => o.key);
+    if (validKeys.length > 0 && !validKeys.includes(paymentMethod)) {
+      setPaymentMethod(validKeys[0]);
+    } else if (validKeys.length === 0 && paymentMethod !== "") {
+      setPaymentMethod("");
+    }
+  }, [isFullyPaid, paymentMethod, availablePaymentOptions]);
 
   const handleApplyCouponAuto = useCallback(
     async (code) => {
@@ -213,6 +246,31 @@ export default function Checkout() {
   };
 
   const handlePlaceOrder = async () => {
+    if (storeSettings.maintenanceMode) {
+      toast.error(
+        "Store is currently in maintenance mode. New orders are temporarily paused.",
+      );
+      return;
+    }
+    if (!isFullyPaid && availablePaymentOptions.length === 0) {
+      toast.error(
+        "All payment methods are currently disabled. Please try again later.",
+      );
+      return;
+    }
+    if (!isFullyPaid && paymentMethod === "COD" && storeSettings.enableCod === false) {
+      toast.error("Cash on Delivery (COD) is currently disabled.");
+      return;
+    }
+    if (
+      !isFullyPaid &&
+      paymentMethod !== "COD" &&
+      storeSettings.enableOnline === false
+    ) {
+      toast.error("Online payments are currently disabled.");
+      return;
+    }
+
     setLoading(true);
     const activeCouponCode = appliedCoupon || coupon.trim() || null;
 
@@ -522,9 +580,33 @@ export default function Checkout() {
               </div>
             </div>
 
+            {storeSettings.maintenanceMode && (
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "flex-start",
+                  gap: 10,
+                  padding: "12px 14px",
+                  borderRadius: 12,
+                  background: "rgba(180, 83, 9, 0.08)",
+                  border: "1px solid rgba(180, 83, 9, 0.25)",
+                  color: "#78350f",
+                  fontSize: "0.84rem",
+                  fontWeight: 600,
+                  marginBottom: 14,
+                }}
+              >
+                <AlertTriangle size={18} style={{ flexShrink: 0, marginTop: 2 }} />
+                <span>
+                  Store is currently in <strong>Maintenance Mode</strong>. New orders are temporarily paused.
+                </span>
+              </div>
+            )}
+
             {!isFullyPaid ? (
-              <div className="rup-pay-grid" role="radiogroup">
-                {PAYMENT_OPTIONS.map((opt) => {
+              availablePaymentOptions.length > 0 ? (
+                <div className="rup-pay-grid" role="radiogroup">
+                  {availablePaymentOptions.map((opt) => {
                   const active = paymentMethod === opt.key;
                   const OptIcon = opt.Icon;
                   return (
@@ -553,7 +635,22 @@ export default function Checkout() {
                     </button>
                   );
                 })}
-              </div>
+                </div>
+              ) : (
+                <div
+                  style={{
+                    padding: "14px 16px",
+                    borderRadius: 12,
+                    background: "rgba(185, 28, 28, 0.06)",
+                    border: "1px solid rgba(185, 28, 28, 0.2)",
+                    color: "#7f1d1d",
+                    fontSize: "0.84rem",
+                    fontWeight: 600,
+                  }}
+                >
+                  Both Cash on Delivery and Online Payments are currently disabled by the store. You can still place an order if your Wallet covers the full amount, or check back shortly.
+                </div>
+              )
             ) : (
               <div className="rup-alert-note is-success">
                 <Wallet size={18} style={{ flexShrink: 0, marginTop: 1 }} />
@@ -749,19 +846,27 @@ export default function Checkout() {
                 type="button"
                 className="rup-btn-gold"
                 style={{ width: "100%", minHeight: 46, fontSize: "0.92rem" }}
-                disabled={loading}
+                disabled={
+                  loading ||
+                  storeSettings.maintenanceMode ||
+                  (!isFullyPaid && availablePaymentOptions.length === 0)
+                }
                 onClick={handlePlaceOrder}
               >
                 <CheckCircle size={17} />
-                {loading
-                  ? isFullyPaid || paymentMethod === "COD"
-                    ? "Placing Order…"
-                    : "Waiting for Payment…"
-                  : isFullyPaid
-                    ? "Place Order with Wallet"
-                    : paymentMethod === "COD"
-                      ? `Place Order (COD) · ₹${finalPayable.toFixed(2)}`
-                      : `Pay & Place Order · ₹${finalPayable.toFixed(2)}`}
+                {storeSettings.maintenanceMode
+                  ? "Store Under Maintenance"
+                  : !isFullyPaid && availablePaymentOptions.length === 0
+                    ? "Payments Temporarily Unavailable"
+                    : loading
+                      ? isFullyPaid || paymentMethod === "COD"
+                        ? "Placing Order…"
+                        : "Waiting for Payment…"
+                      : isFullyPaid
+                        ? "Place Order with Wallet"
+                        : paymentMethod === "COD"
+                          ? `Place Order (COD) · ₹${finalPayable.toFixed(2)}`
+                          : `Pay & Place Order · ₹${finalPayable.toFixed(2)}`}
               </button>
 
               <p
