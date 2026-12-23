@@ -20,7 +20,9 @@ import {
   HelpCircle,
   IndianRupee,
   MapPin,
+  Navigation,
   Package,
+  Phone,
   Printer,
   Receipt,
   RefreshCcw,
@@ -211,6 +213,22 @@ export default function OrderDetail() {
   useEffect(() => {
     loadOrder();
   }, [loadOrder]);
+
+  // Auto-refresh order every 12s while delivery partner is actively en route
+  useEffect(() => {
+    const activeStatus = String(order?.orderStatus || "").toUpperCase();
+    const shouldPoll =
+      activeStatus === "OUT_FOR_DELIVERY" ||
+      activeStatus === "PICKUP_SCHEDULED" ||
+      activeStatus === "RETURN_PICKED_UP";
+    if (!shouldPoll) return undefined;
+    const timer = window.setInterval(() => {
+      getOrderByNumber(orderNumber)
+        .then((res) => setOrder(res.data))
+        .catch(() => {});
+    }, 12000);
+    return () => window.clearInterval(timer);
+  }, [order?.orderStatus, orderNumber]);
 
   const closeInvoice = useCallback(() => {
     setInvoiceUrl((prev) => {
@@ -465,6 +483,169 @@ export default function OrderDetail() {
               ))}
             </div>
           </section>
+
+          {/* Assigned Delivery Partner & Live Location */}
+          {order.deliveryPartner && (
+            <section className="rup-panel">
+              <div className="rup-section-head">
+                <div className="rup-section-title">
+                  <span className="rup-section-ico">
+                    <Truck size={18} />
+                  </span>
+                  <h2>
+                    {order.orderStatus === "OUT_FOR_DELIVERY"
+                      ? "Your Delivery Partner"
+                      : "Return Pickup Partner"}
+                  </h2>
+                </div>
+                <span
+                  className={`rup-badge tone-${
+                    order.deliveryPartner.onDuty ? "green" : "amber"
+                  }`}
+                >
+                  {order.deliveryPartner.onDuty ? "Live · On Duty" : "Assigned"}
+                </span>
+              </div>
+
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  flexWrap: "wrap",
+                  gap: 12,
+                  padding: "14px",
+                  borderRadius: 16,
+                  background: "#fcf8f2",
+                  border: "1px solid #eadfce",
+                }}
+              >
+                <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
+                  <div
+                    style={{
+                      width: 48,
+                      height: 48,
+                      borderRadius: 14,
+                      background: "linear-gradient(135deg, #6d1431 0%, #3d0a1a 100%)",
+                      color: "#fde68a",
+                      fontWeight: 800,
+                      fontSize: "1.2rem",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      flexShrink: 0,
+                    }}
+                  >
+                    {(order.deliveryPartner.fullName || "R").charAt(0).toUpperCase()}
+                  </div>
+                  <div style={{ minWidth: 0 }}>
+                    <p style={{ fontWeight: 800, fontSize: "0.95rem", color: "#1e0d12" }}>
+                      {order.deliveryPartner.fullName || "RAJBHOG Rider"}
+                    </p>
+                    <p style={{ fontSize: "0.78rem", color: "#766267", marginTop: 2 }}>
+                      {[
+                        order.deliveryPartner.vehicleType,
+                        order.deliveryPartner.vehicleNumber,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ") || "Verified Delivery Partner"}
+                      {order.deliveryPartner.completedDeliveries > 0
+                        ? ` · ${order.deliveryPartner.completedDeliveries} deliveries`
+                        : ""}
+                    </p>
+                    {order.deliveryPartner.email && (
+                      <p style={{ fontSize: "0.73rem", color: "#766267", marginTop: 1 }}>
+                        {order.deliveryPartner.email}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                  {order.deliveryPartner.phone && (
+                    <a
+                      href={`tel:${order.deliveryPartner.phone}`}
+                      className="rup-btn-primary"
+                      style={{ textDecoration: "none", minHeight: 38, padding: "0 16px" }}
+                    >
+                      <Phone size={14} />
+                      <span>Call {order.deliveryPartner.phone}</span>
+                    </a>
+                  )}
+                </div>
+              </div>
+
+              {order.deliveryPartner.currentLatitude != null &&
+              order.deliveryPartner.currentLongitude != null ? (
+                <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      flexWrap: "wrap",
+                      gap: 8,
+                      fontSize: "0.78rem",
+                      color: "#4a3a3f",
+                    }}
+                  >
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontWeight: 700 }}>
+                      <Navigation size={14} style={{ color: "#15803d" }} />
+                      Live GPS Location
+                      {order.deliveryPartner.lastLocationAt && (
+                        <small style={{ color: "#766267", fontWeight: 600 }}>
+                          · Updated {fmtDate(order.deliveryPartner.lastLocationAt)}
+                        </small>
+                      )}
+                    </span>
+                    <a
+                      href={`https://www.google.com/maps?q=${order.deliveryPartner.currentLatitude},${order.deliveryPartner.currentLongitude}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="rup-link-btn"
+                      style={{ textDecoration: "none" }}
+                    >
+                      <MapPin size={12} /> Open in Google Maps
+                    </a>
+                  </div>
+
+                  <div
+                    style={{
+                      width: "100%",
+                      height: 240,
+                      borderRadius: 16,
+                      overflow: "hidden",
+                      border: "1px solid #eadfce",
+                      background: "#f5eee3",
+                    }}
+                  >
+                    <iframe
+                      title="Delivery Partner Live Location"
+                      width="100%"
+                      height="100%"
+                      style={{ border: 0 }}
+                      loading="lazy"
+                      src={`https://www.openstreetmap.org/export/embed.html?bbox=${
+                        order.deliveryPartner.currentLongitude - 0.012
+                      }%2C${order.deliveryPartner.currentLatitude - 0.008}%2C${
+                        order.deliveryPartner.currentLongitude + 0.012
+                      }%2C${order.deliveryPartner.currentLatitude + 0.008}&layer=mapnik&marker=${
+                        order.deliveryPartner.currentLatitude
+                      }%2C${order.deliveryPartner.currentLongitude}`}
+                    />
+                  </div>
+                </div>
+              ) : (
+                <div className="rup-alert-note is-info">
+                  <MapPin size={15} style={{ flexShrink: 0, marginTop: 1 }} />
+                  <span>
+                    Live GPS location will appear here as soon as your delivery
+                    partner starts sharing location during their shift.
+                  </span>
+                </div>
+              )}
+            </section>
+          )}
 
           {/* Delivery Address */}
           <section className="rup-panel">

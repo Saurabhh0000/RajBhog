@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link, useOutletContext } from "react-router-dom";
 import toast from "react-hot-toast";
 import {
+  Banknote,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
@@ -9,23 +11,28 @@ import {
   ExternalLink,
   IndianRupee,
   MapPin,
+  Navigation,
   Package,
   Phone,
+  QrCode,
   RefreshCw,
   RotateCcw,
   Search,
   Sparkles,
   Truck,
+  Wallet,
   X,
   XCircle,
 } from "lucide-react";
 import {
+  collectCodOrderPayment,
   fetchAssignedOrders,
   fetchDeliveryDashboard,
   markOrderDelivered,
   markReturnOrderPickedUp,
   startOrderDelivery,
   submitReturnQualityCheck,
+  updateRiderLocation,
 } from "../api/delivery/deliveryApi";
 import PageLoader from "../components/PageLoader";
 import { getErrorMessage } from "../utils/getErrorMessage";
@@ -58,11 +65,17 @@ const COMPLETED_STATUSES = new Set([
   "CANCELLED",
 ]);
 
+const STORE_UPI_ID = import.meta.env.VITE_STORE_UPI_ID || "rajbhogstore@upi";
+
 function badgeTone(status = "") {
   const s = status.toUpperCase();
   if (s === "DELIVERED" || s === "QC_PASSED") return "green";
   if (s === "OUT_FOR_DELIVERY") return "sky";
-  if (s === "PICKUP_SCHEDULED" || s === "RETURN_PICKED_UP" || s === "RETURN_APPROVED") {
+  if (
+    s === "PICKUP_SCHEDULED" ||
+    s === "RETURN_PICKED_UP" ||
+    s === "RETURN_APPROVED"
+  ) {
     return "violet";
   }
   if (s === "QC_FAILED" || s === "CANCELLED") return "rose";
@@ -90,19 +103,25 @@ function fmtINR(val) {
 }
 
 export default function DeliveryDashboard({ defaultTab = "deliveries" }) {
+  const outlet = useOutletContext() || {};
+  const { setRiderProfile } = outlet;
+
   const [dashboard, setDashboard] = useState(null);
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [locBusy, setLocBusy] = useState(false);
 
   const [tab, setTab] = useState(defaultTab);
   const [search, setSearch] = useState("");
   const [expandedItems, setExpandedItems] = useState({});
   const [busyOrder, setBusyOrder] = useState(null);
 
-  // Deliver confirmation modal (enforces explicit COD collection confirmation)
-  const [deliverModal, setDeliverModal] = useState(null);
-  const [codChecked, setCodChecked] = useState(false);
+  // Payment / Delivery modal (Cash OR UPI QR collection, synced with Order & Payment)
+  const [payModal, setPayModal] = useState(null); // { order, deliverAfter }
+  const [payMode, setPayMode] = useState("CASH");
+  const [payRef, setPayRef] = useState("");
+  const [payConfirmed, setPayConfirmed] = useState(false);
 
   // Return Quality Check modal
   const [qcModal, setQcModal] = useState(null);
@@ -150,6 +169,36 @@ export default function DeliveryDashboard({ defaultTab = "deliveries" }) {
       active = false;
     };
   }, []);
+
+  const handleUpdateGps = () => {
+    if (!navigator.geolocation) {
+      toast.error("GPS not supported in this browser");
+      return;
+    }
+    setLocBusy(true);
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        try {
+          const res = await updateRiderLocation(
+            pos.coords.latitude,
+            pos.coords.longitude,
+          );
+          if (setRiderProfile) setRiderProfile(res.data || null);
+          toast.success("Live GPS location updated for customers!");
+          loadAll(true);
+        } catch (err) {
+          toast.error(getErrorMessage(err, "Could not update GPS location"));
+        } finally {
+          setLocBusy(false);
+        }
+      },
+      () => {
+        toast.error("Location permission denied. Please enable GPS.");
+        setLocBusy(false);
+      },
+      { enableHighAccuracy: true, timeout: 12000 },
+    );
+  };
 
   const counts = useMemo(() => {
     let deliveries = 0;
@@ -201,26 +250,47 @@ export default function DeliveryDashboard({ defaultTab = "deliveries" }) {
     }
   };
 
-  const openDeliverModal = (order) => {
-    setDeliverModal(order);
-    setCodChecked(false);
+  const openPayOrDeliverModal = (order, deliverAfter = true) => {
+    setPayModal({ order, deliverAfter });
+    setPayMode("CASH");
+    setPayRef("");
+    setPayConfirmed(false);
   };
 
-  const handleConfirmDelivered = async () => {
-    if (!deliverModal) return;
-    const needsCod = Number(deliverModal.codAmountToCollect || 0) > 0;
-    if (needsCod && !codChecked) {
-      toast.error("Please confirm you collected the COD cash payment");
+  const handleConfirmPayOrDeliver = async () => {
+    if (!payModal) return;
+    const { order, deliverAfter } = payModal;
+    const needsCod = Number(order.codAmountToCollect || 0) > 0;
+
+    if (needsCod && !payConfirmed) {
+      toast.error(`Please confirm ${payMode} payment collection first`);
       return;
     }
-    setBusyOrder(deliverModal.orderNumber);
+
+    setBusyOrder(order.orderNumber);
     try {
-      await markOrderDelivered(deliverModal.orderNumber, needsCod);
-      toast.success(`Order #${deliverModal.orderNumber} marked delivered!`);
-      setDeliverModal(null);
+      if (deliverAfter) {
+        await markOrderDelivered(
+          order.orderNumber,
+          needsCod,
+          payMode,
+          payRef.trim(),
+        );
+        toast.success(
+          needsCod
+            ? `Payment synced (${payMode}) & Order #${order.orderNumber} delivered!`
+            : `Order #${order.orderNumber} marked delivered!`,
+        );
+      } else {
+        await collectCodOrderPayment(order.orderNumber, payMode, payRef.trim());
+        toast.success(
+          `COD payment (${payMode}) synced with Order & Payment tables!`,
+        );
+      }
+      setPayModal(null);
       loadAll(true);
     } catch (err) {
-      toast.error(getErrorMessage(err, "Failed to mark delivered"));
+      toast.error(getErrorMessage(err, "Unable to complete action"));
     } finally {
       setBusyOrder(null);
     }
@@ -272,6 +342,15 @@ export default function DeliveryDashboard({ defaultTab = "deliveries" }) {
     }
   };
 
+  const activeUpiUrl =
+    payModal?.order && Number(payModal.order.codAmountToCollect || 0) > 0
+      ? `upi://pay?pa=${encodeURIComponent(STORE_UPI_ID)}&pn=RAJBHOG&am=${Number(
+          payModal.order.codAmountToCollect,
+        ).toFixed(2)}&cu=INR&tn=${encodeURIComponent(
+          `Order ${payModal.order.orderNumber}`,
+        )}`
+      : "";
+
   return (
     <div className="rdb-page">
       <div className="rdb-container">
@@ -286,16 +365,21 @@ export default function DeliveryDashboard({ defaultTab = "deliveries" }) {
               Hello, <em>{dashboard?.riderName || "Rider"}</em>
             </h1>
             <p className="rdb-sub">
-              Manage your assigned deliveries, COD collections, and return
-              quality checks in real time.
+              Manage deliveries, collect COD via Cash/UPI, share live GPS, and
+              complete return quality checks.
             </p>
           </div>
 
           <div className="rdb-hero-right">
-            <span className="rdb-live-pill">
-              <span className="rdb-live-dot" aria-hidden="true" />
-              <span>On Duty</span>
-            </span>
+            <button
+              type="button"
+              className="rdb-btn-ghost"
+              onClick={handleUpdateGps}
+              disabled={locBusy}
+            >
+              <Navigation size={14} />
+              <span>{locBusy ? "Locating…" : "Share Live GPS"}</span>
+            </button>
             <button
               type="button"
               className="rdb-btn-ghost"
@@ -356,16 +440,22 @@ export default function DeliveryDashboard({ defaultTab = "deliveries" }) {
                 </small>
               </div>
 
-              <div className="rdb-kpi">
+              <Link
+                to="/delivery/earnings"
+                className="rdb-kpi"
+                style={{ textDecoration: "none", color: "inherit" }}
+              >
                 <div className="rdb-kpi-top">
                   <span className="rdb-kpi-ico tone-green">
-                    <CheckCircle2 size={18} />
+                    <Wallet size={18} />
                   </span>
                 </div>
-                <strong>{dashboard?.deliveredToday || 0}</strong>
-                <span>Delivered Today</span>
-                <small>{dashboard?.totalDelivered || 0} all time</small>
-              </div>
+                <strong>{fmtINR(dashboard?.earningsThisMonth)}</strong>
+                <span>Earned This Month</span>
+                <small>
+                  {dashboard?.deliveredToday || 0} delivered today · View ledger
+                </small>
+              </Link>
 
               <div className="rdb-kpi is-cod">
                 <div className="rdb-kpi-top">
@@ -464,7 +554,7 @@ export default function DeliveryDashboard({ defaultTab = "deliveries" }) {
                       >
                         <span>
                           {isCodPending
-                            ? "COD · Collect Cash"
+                            ? "COD · Payment Pending"
                             : `${o.paymentMethod || "ONLINE"} · ${
                                 o.paymentStatus || "—"
                               }`}
@@ -505,13 +595,18 @@ export default function DeliveryDashboard({ defaultTab = "deliveries" }) {
                         <div className="rdb-address">
                           <MapPin
                             size={14}
-                            style={{ flexShrink: 0, marginTop: 2, color: "#6d1431" }}
+                            style={{
+                              flexShrink: 0,
+                              marginTop: 2,
+                              color: "#6d1431",
+                            }}
                           />
-                          <span>{o.deliveryAddress || "No address provided"}</span>
+                          <span>
+                            {o.deliveryAddress || "No address provided"}
+                          </span>
                         </div>
                       </div>
 
-                      {/* RETURN REASON / QC NOTES */}
                       {o.returnReason && (
                         <div className="rdb-reason">
                           <strong>Return reason:</strong> {o.returnReason}
@@ -523,7 +618,6 @@ export default function DeliveryDashboard({ defaultTab = "deliveries" }) {
                         </div>
                       )}
 
-                      {/* EXPANDABLE ITEMS */}
                       <div>
                         <button
                           type="button"
@@ -541,7 +635,10 @@ export default function DeliveryDashboard({ defaultTab = "deliveries" }) {
                           )}
                         </button>
                         {isExpanded && Array.isArray(o.items) && (
-                          <div className="rdb-items-list" style={{ marginTop: 6 }}>
+                          <div
+                            className="rdb-items-list"
+                            style={{ marginTop: 6 }}
+                          >
                             {o.items.map((item) => (
                               <div key={item.id} className="rdb-item-row">
                                 <span>
@@ -555,7 +652,7 @@ export default function DeliveryDashboard({ defaultTab = "deliveries" }) {
                         )}
                       </div>
 
-                      {/* CONTEXTUAL ACTIONS */}
+                      {/* ACTIONS */}
                       <div className="rdb-card-foot">
                         {(status === "PLACED" ||
                           status === "CONFIRMED" ||
@@ -573,12 +670,24 @@ export default function DeliveryDashboard({ defaultTab = "deliveries" }) {
                           </button>
                         )}
 
+                        {status === "OUT_FOR_DELIVERY" && isCodPending && (
+                          <button
+                            type="button"
+                            className="rdb-act-btn is-outline"
+                            disabled={isBusy}
+                            onClick={() => openPayOrDeliverModal(o, false)}
+                          >
+                            <IndianRupee size={15} />
+                            <span>Collect Payment</span>
+                          </button>
+                        )}
+
                         {status === "OUT_FOR_DELIVERY" && (
                           <button
                             type="button"
                             className="rdb-act-btn is-success"
                             disabled={isBusy}
-                            onClick={() => openDeliverModal(o)}
+                            onClick={() => openPayOrDeliverModal(o, true)}
                           >
                             <CheckCircle2 size={15} />
                             <span>Mark Delivered</span>
@@ -593,7 +702,9 @@ export default function DeliveryDashboard({ defaultTab = "deliveries" }) {
                             onClick={() => handleMarkPickedUp(o.orderNumber)}
                           >
                             <Package size={15} />
-                            <span>{isBusy ? "Updating…" : "Mark Picked Up"}</span>
+                            <span>
+                              {isBusy ? "Updating…" : "Mark Picked Up"}
+                            </span>
                           </button>
                         )}
 
@@ -626,7 +737,9 @@ export default function DeliveryDashboard({ defaultTab = "deliveries" }) {
                             <CheckCircle2 size={14} />
                             <span>
                               Completed{" "}
-                              {fmtDateTime(o.qcCheckedAt || o.deliveredAt || o.createdAt)}
+                              {fmtDateTime(
+                                o.qcCheckedAt || o.deliveredAt || o.createdAt,
+                              )}
                             </span>
                           </div>
                         )}
@@ -640,11 +753,11 @@ export default function DeliveryDashboard({ defaultTab = "deliveries" }) {
         )}
       </div>
 
-      {/* DELIVER / COD CONFIRM MODAL */}
-      {deliverModal && (
+      {/* COD PAYMENT COLLECTION / DELIVERY CONFIRM MODAL */}
+      {payModal && (
         <div
           className="rdb-backdrop"
-          onClick={() => !busyOrder && setDeliverModal(null)}
+          onClick={() => !busyOrder && setPayModal(null)}
         >
           <div
             className="rdb-modal"
@@ -653,35 +766,156 @@ export default function DeliveryDashboard({ defaultTab = "deliveries" }) {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="rdb-modal-head">
-              <h3>Confirm Delivery</h3>
+              <h3>
+                {payModal.deliverAfter
+                  ? "Confirm Delivery"
+                  : "Collect COD Payment"}
+              </h3>
               <button
                 type="button"
                 className="rdb-close-btn"
-                onClick={() => setDeliverModal(null)}
+                onClick={() => setPayModal(null)}
                 disabled={Boolean(busyOrder)}
               >
                 <X size={16} />
               </button>
             </div>
             <div className="rdb-modal-body">
-              <p style={{ fontSize: "0.88rem", color: "#4a3a3f" }}>
-                Confirm handing over order{" "}
-                <strong>#{deliverModal.orderNumber}</strong> to{" "}
-                <strong>{deliverModal.customerName || "the customer"}</strong>.
+              <p style={{ fontSize: "0.86rem", color: "#4a3a3f" }}>
+                Order <strong>#{payModal.order.orderNumber}</strong> ·{" "}
+                <strong>{payModal.order.customerName || "Customer"}</strong>
               </p>
-              {Number(deliverModal.codAmountToCollect || 0) > 0 && (
-                <label className="rdb-check-row">
-                  <input
-                    type="checkbox"
-                    checked={codChecked}
-                    onChange={(e) => setCodChecked(e.target.checked)}
-                  />
-                  <span>
-                    I have collected{" "}
-                    <strong>{fmtINR(deliverModal.codAmountToCollect)}</strong> in
-                    cash/UPI for this COD order.
-                  </span>
-                </label>
+
+              {Number(payModal.order.codAmountToCollect || 0) > 0 && (
+                <>
+                  <div
+                    style={{
+                      padding: "10px 14px",
+                      borderRadius: 12,
+                      background: "#fef5d8",
+                      border: "1px solid #fde68a",
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                    }}
+                  >
+                    <span
+                      style={{
+                        fontSize: "0.78rem",
+                        fontWeight: 800,
+                        color: "#92400e",
+                      }}
+                    >
+                      Amount Due
+                    </span>
+                    <strong
+                      style={{
+                        fontSize: "1.18rem",
+                        fontWeight: 800,
+                        color: "#1e0d12",
+                      }}
+                    >
+                      {fmtINR(payModal.order.codAmountToCollect)}
+                    </strong>
+                  </div>
+
+                  <div className="rdb-qc-choice-row">
+                    <button
+                      type="button"
+                      className={`rdb-qc-choice is-pass ${
+                        payMode === "CASH" ? "is-selected" : ""
+                      }`}
+                      onClick={() => setPayMode("CASH")}
+                    >
+                      <Banknote size={20} />
+                      <span>Cash</span>
+                    </button>
+                    <button
+                      type="button"
+                      className={`rdb-qc-choice is-pass ${
+                        payMode === "UPI" ? "is-selected" : ""
+                      }`}
+                      onClick={() => setPayMode("UPI")}
+                    >
+                      <QrCode size={20} />
+                      <span>UPI / QR</span>
+                    </button>
+                  </div>
+
+                  {payMode === "UPI" && activeUpiUrl && (
+                    <div
+                      style={{
+                        display: "flex",
+                        flexDirection: "column",
+                        alignItems: "center",
+                        gap: 8,
+                        padding: 12,
+                        borderRadius: 14,
+                        background: "#fcf8f2",
+                        border: "1px solid #eadfce",
+                      }}
+                    >
+                      <img
+                        src={`https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(
+                          activeUpiUrl,
+                        )}`}
+                        alt="UPI Payment QR Code"
+                        width={160}
+                        height={160}
+                        style={{ borderRadius: 10 }}
+                      />
+                      <span
+                        style={{
+                          fontSize: "0.72rem",
+                          color: "#766267",
+                          fontWeight: 700,
+                        }}
+                      >
+                        Scan to pay {STORE_UPI_ID}
+                      </span>
+                      <a
+                        href={activeUpiUrl}
+                        className="rdb-icon-action"
+                        style={{ minHeight: 34 }}
+                      >
+                        Open UPI App
+                      </a>
+                      <input
+                        type="text"
+                        placeholder="Optional UPI UTR / Ref ID"
+                        value={payRef}
+                        onChange={(e) => setPayRef(e.target.value)}
+                        style={{
+                          width: "100%",
+                          height: 38,
+                          padding: "0 12px",
+                          borderRadius: 10,
+                          border: "1px solid #eadfce",
+                          background: "#ffffff",
+                          fontFamily: "inherit",
+                          fontSize: "0.82rem",
+                          outline: "none",
+                        }}
+                      />
+                    </div>
+                  )}
+
+                  <label className="rdb-check-row">
+                    <input
+                      type="checkbox"
+                      checked={payConfirmed}
+                      onChange={(e) => setPayConfirmed(e.target.checked)}
+                    />
+                    <span>
+                      I confirm collecting{" "}
+                      <strong>
+                        {fmtINR(payModal.order.codAmountToCollect)}
+                      </strong>{" "}
+                      via <strong>{payMode}</strong> (syncs Order &amp; Payment
+                      as PAID).
+                    </span>
+                  </label>
+                </>
               )}
             </div>
             <div className="rdb-modal-foot">
@@ -689,7 +923,7 @@ export default function DeliveryDashboard({ defaultTab = "deliveries" }) {
                 type="button"
                 className="rdb-act-btn is-outline"
                 style={{ flex: "none" }}
-                onClick={() => setDeliverModal(null)}
+                onClick={() => setPayModal(null)}
                 disabled={Boolean(busyOrder)}
               >
                 Cancel
@@ -698,10 +932,14 @@ export default function DeliveryDashboard({ defaultTab = "deliveries" }) {
                 type="button"
                 className="rdb-act-btn is-success"
                 style={{ flex: "none" }}
-                onClick={handleConfirmDelivered}
+                onClick={handleConfirmPayOrDeliver}
                 disabled={Boolean(busyOrder)}
               >
-                {busyOrder ? "Saving…" : "Confirm Delivered"}
+                {busyOrder
+                  ? "Syncing…"
+                  : payModal.deliverAfter
+                    ? "Confirm Delivered"
+                    : "Confirm Payment Paid"}
               </button>
             </div>
           </div>
@@ -783,7 +1021,9 @@ export default function DeliveryDashboard({ defaultTab = "deliveries" }) {
               </button>
               <button
                 type="button"
-                className={`rdb-act-btn ${qcPassed ? "is-success" : "is-danger"}`}
+                className={`rdb-act-btn ${
+                  qcPassed ? "is-success" : "is-danger"
+                }`}
                 style={{ flex: "none" }}
                 onClick={handleSubmitQc}
                 disabled={Boolean(busyOrder)}

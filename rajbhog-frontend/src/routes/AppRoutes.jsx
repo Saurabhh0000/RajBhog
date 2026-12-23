@@ -20,6 +20,8 @@ import AdminLayout from "../layouts/AdminLayout";
 /* DELIVERY BOY */
 import DeliveryLayout from "../layouts/DeliveryLayout";
 import DeliveryDashboard from "../pages/DeliveryDashboard";
+import DeliveryEarnings from "../pages/DeliveryEarnings";
+import DeliverySettings from "../pages/DeliverySettings";
 
 /* USER */
 import UserDashboard from "../pages/UserDashboard";
@@ -105,6 +107,8 @@ export default function AppRoutes() {
           <Route path="deliveries" element={<DeliveryDashboard defaultTab="deliveries" />} />
           <Route path="pickups" element={<DeliveryDashboard defaultTab="pickups" />} />
           <Route path="history" element={<DeliveryDashboard defaultTab="completed" />} />
+          <Route path="earnings" element={<DeliveryEarnings />} />
+          <Route path="settings" element={<DeliverySettings />} />
         </Route>
 
         {/* USER */}

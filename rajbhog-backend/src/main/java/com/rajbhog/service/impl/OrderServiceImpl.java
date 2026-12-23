@@ -8,6 +8,7 @@ import java.util.List;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
+import com.rajbhog.dto.response.DeliveryPartnerSummaryDto;
 import com.rajbhog.dto.response.OrderEmailDto;
 import com.rajbhog.dto.response.OrderItemResponse;
 import com.rajbhog.dto.response.OrderResponse;
@@ -21,6 +22,7 @@ import com.rajbhog.entity.Payment;
 import com.rajbhog.entity.ProductVariant;
 import com.rajbhog.entity.User;
 import com.rajbhog.entity.UserAddress;
+import com.rajbhog.entity.UserPhone;
 import com.rajbhog.dto.response.StoreSettingResponse;
 import com.rajbhog.enums.OrderStatus;
 import com.rajbhog.enums.PaymentMethod;
@@ -34,6 +36,7 @@ import com.rajbhog.repository.OrderRepository;
 import com.rajbhog.repository.PaymentRepository;
 import com.rajbhog.repository.ProductVariantRepository;
 import com.rajbhog.repository.UserAddressRepository;
+import com.rajbhog.repository.UserPhoneRepository;
 import com.rajbhog.repository.UserRepository;
 import com.rajbhog.service.CouponService;
 import com.rajbhog.service.DeliveryRadiusService;
@@ -66,6 +69,7 @@ public class OrderServiceImpl implements OrderService {
 	private final StoreSettingService storeSettingService;
 	
 	private final ProductVariantRepository productVariantRepository;
+	private final UserPhoneRepository userPhoneRepository;
 
 	private static final BigDecimal CANCEL_PERCENT_CONFIRMED = BigDecimal.valueOf(0.10); // 10%
 
@@ -514,6 +518,43 @@ public class OrderServiceImpl implements OrderService {
 				&& returnWindowEndsAt != null
 				&& returnWindowEndsAt.isAfter(LocalDateTime.now());
 
+		OrderStatus st = order.getOrderStatus();
+		boolean showPartner = order.getDeliveryBoy() != null && (
+				st == OrderStatus.OUT_FOR_DELIVERY
+				|| st == OrderStatus.RETURN_REQUESTED
+				|| st == OrderStatus.RETURN_APPROVED
+				|| st == OrderStatus.RETURN_REJECTED
+				|| st == OrderStatus.PICKUP_SCHEDULED
+				|| st == OrderStatus.RETURN_PICKED_UP
+				|| st == OrderStatus.QC_PASSED
+				|| st == OrderStatus.QC_FAILED
+		);
+		DeliveryPartnerSummaryDto partnerDto = null;
+		if (showPartner) {
+			User rider = order.getDeliveryBoy();
+			String riderPhone = userPhoneRepository.findByUserAndIsPrimaryTrue(rider)
+					.map(UserPhone::getPhoneNumber)
+					.orElseGet(() -> userPhoneRepository.findByUser(rider).stream()
+							.findFirst()
+							.map(UserPhone::getPhoneNumber)
+							.orElse(null));
+			long completedCount = orderRepository.countByDeliveryBoyAndOrderStatus(rider, OrderStatus.DELIVERED);
+			partnerDto = DeliveryPartnerSummaryDto.builder()
+					.id(rider.getId())
+					.fullName(rider.getFullName())
+					.email(rider.getEmail())
+					.phone(riderPhone)
+					.onDuty(rider.isOnDutyNow())
+					.vehicleType(rider.getVehicleType())
+					.vehicleNumber(rider.getVehicleNumber())
+					.completedDeliveries(completedCount)
+					.currentLatitude(rider.getCurrentLatitude())
+					.currentLongitude(rider.getCurrentLongitude())
+					.lastLocationAt(rider.getLastLocationAt())
+					.assignedAt(order.getAssignedAt())
+					.build();
+		}
+
 		return OrderResponse.builder().orderNumber(order.getOrderNumber()).totalAmount(order.getTotalAmount())
 				.deliveryCharge(order.getDeliveryCharge()).finalAmount(order.getFinalAmount())
 	            .discount(
@@ -548,6 +589,7 @@ public class OrderServiceImpl implements OrderService {
 				.qcCheckedAt(order.getQcCheckedAt())
 				.qcNotes(order.getQcNotes())
 				.qcCheckedBy(order.getQcCheckedBy())
+				.deliveryPartner(partnerDto)
 				.items(items.stream()
 						.map(i -> OrderItemResponse.builder().id(i.getId()).
 								productName(i.getProductName()).unit(i.getUnit())

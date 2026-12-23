@@ -1,14 +1,22 @@
 package com.rajbhog.service.impl;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Locale;
 
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.rajbhog.dto.request.CreateDeliveryBoyRequest;
+import com.rajbhog.dto.request.RecordDeliveryPayoutRequest;
 import com.rajbhog.dto.request.UpdateDeliveryBoyRequest;
 import com.rajbhog.dto.response.DeliveryBoyResponse;
+import com.rajbhog.dto.response.DeliveryPayoutResponse;
+import com.rajbhog.entity.DeliveryPayout;
 import com.rajbhog.entity.Order;
 import com.rajbhog.entity.User;
 import com.rajbhog.entity.UserPhone;
@@ -17,6 +25,7 @@ import com.rajbhog.enums.Role;
 import com.rajbhog.exception.ApiException;
 import com.rajbhog.exception.OrderException;
 import com.rajbhog.exception.ResourceNotFoundException;
+import com.rajbhog.repository.DeliveryPayoutRepository;
 import com.rajbhog.repository.OrderRepository;
 import com.rajbhog.repository.UserPhoneRepository;
 import com.rajbhog.repository.UserRepository;
@@ -33,7 +42,11 @@ public class AdminDeliveryBoyServiceImpl implements AdminDeliveryBoyService {
     private final UserRepository userRepository;
     private final UserPhoneRepository userPhoneRepository;
     private final OrderRepository orderRepository;
+    private final DeliveryPayoutRepository deliveryPayoutRepository;
     private final NotificationService notificationService;
+
+    private static final DateTimeFormatter PERIOD_FMT =
+            DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH);
 
     private static final List<OrderStatus> ACTIVE_DELIVERY_STATUSES = List.of(
             OrderStatus.PLACED,
@@ -79,6 +92,11 @@ public class AdminDeliveryBoyServiceImpl implements AdminDeliveryBoyService {
                         .role(Role.DELIVERY_BOY)
                         .isVerified(true)
                         .active(true)
+                        .onDuty(false)
+                        .vehicleType(clean(request.getVehicleType()))
+                        .vehicleNumber(cleanUpper(request.getVehicleNumber()))
+                        .monthlySalary(nonNegative(request.getMonthlySalary()))
+                        .perDeliveryIncentive(nonNegative(request.getPerDeliveryIncentive()))
                         .build()
         );
 
@@ -112,6 +130,18 @@ public class AdminDeliveryBoyServiceImpl implements AdminDeliveryBoyService {
         if (request.getActive() != null) {
             rider.setActive(request.getActive());
         }
+        if (request.getVehicleType() != null) {
+            rider.setVehicleType(clean(request.getVehicleType()));
+        }
+        if (request.getVehicleNumber() != null) {
+            rider.setVehicleNumber(cleanUpper(request.getVehicleNumber()));
+        }
+        if (request.getMonthlySalary() != null) {
+            rider.setMonthlySalary(nonNegative(request.getMonthlySalary()));
+        }
+        if (request.getPerDeliveryIncentive() != null) {
+            rider.setPerDeliveryIncentive(nonNegative(request.getPerDeliveryIncentive()));
+        }
         userRepository.save(rider);
 
         if (request.getPhone() != null) {
@@ -125,6 +155,9 @@ public class AdminDeliveryBoyServiceImpl implements AdminDeliveryBoyService {
     public DeliveryBoyResponse updateActiveStatus(Long id, boolean active) {
         User rider = findDeliveryBoy(id);
         rider.setActive(active);
+        if (!active) {
+            rider.setOnDuty(false);
+        }
         userRepository.save(rider);
         return map(rider);
     }
@@ -137,6 +170,12 @@ public class AdminDeliveryBoyServiceImpl implements AdminDeliveryBoyService {
             throw new ApiException(
                     "Cannot delete delivery partner with " + assignedCount
                             + " assigned order(s). Deactivate the account instead to preserve order history."
+            );
+        }
+        List<DeliveryPayout> payouts = deliveryPayoutRepository.findByDeliveryBoyOrderByPaidAtDesc(rider);
+        if (!payouts.isEmpty()) {
+            throw new ApiException(
+                    "Cannot delete delivery partner with salary payout history. Deactivate the account instead."
             );
         }
         List<UserPhone> phones = userPhoneRepository.findByUser(rider);
@@ -186,6 +225,58 @@ public class AdminDeliveryBoyServiceImpl implements AdminDeliveryBoyService {
         );
     }
 
+    @Override
+    public DeliveryPayoutResponse recordPayout(Long deliveryBoyId, RecordDeliveryPayoutRequest request) {
+        User rider = findDeliveryBoy(deliveryBoyId);
+        String adminEmail = SecurityContextHolder.getContext().getAuthentication() != null
+                ? SecurityContextHolder.getContext().getAuthentication().getName()
+                : "Store Admin";
+
+        DeliveryPayout payout = deliveryPayoutRepository.save(
+                DeliveryPayout.builder()
+                        .deliveryBoy(rider)
+                        .amount(request.getAmount())
+                        .payoutType(request.getPayoutType().trim().toUpperCase())
+                        .paymentMethod(request.getPaymentMethod().trim().toUpperCase())
+                        .periodLabel(request.getPeriodLabel().trim())
+                        .transactionRef(clean(request.getTransactionRef()))
+                        .notes(clean(request.getNotes()))
+                        .paidBy(adminEmail)
+                        .build()
+        );
+
+        notificationService.notifyUser(
+                rider.getEmail(),
+                Role.DELIVERY_BOY,
+                "PAYOUT_CREDITED",
+                "Payout Recorded · ₹" + request.getAmount().toPlainString(),
+                request.getPayoutType().toUpperCase() + " payout for " + request.getPeriodLabel()
+                        + " via " + request.getPaymentMethod().replace('_', ' ') + " has been recorded.",
+                "/delivery/earnings"
+        );
+
+        return mapPayout(payout);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<DeliveryPayoutResponse> getPayoutsForRider(Long deliveryBoyId) {
+        User rider = findDeliveryBoy(deliveryBoyId);
+        return deliveryPayoutRepository.findByDeliveryBoyOrderByPaidAtDesc(rider)
+                .stream()
+                .map(this::mapPayout)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<DeliveryPayoutResponse> getAllPayouts() {
+        return deliveryPayoutRepository.findAllByOrderByPaidAtDesc()
+                .stream()
+                .map(this::mapPayout)
+                .toList();
+    }
+
     private User findDeliveryBoy(Long id) {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Delivery partner not found."));
@@ -193,6 +284,22 @@ public class AdminDeliveryBoyServiceImpl implements AdminDeliveryBoyService {
             throw new ApiException("The specified user is not a delivery partner.");
         }
         return user;
+    }
+
+    private String clean(String v) {
+        if (v == null) return null;
+        String t = v.trim();
+        return t.isEmpty() ? null : t;
+    }
+
+    private String cleanUpper(String v) {
+        String t = clean(v);
+        return t == null ? null : t.toUpperCase();
+    }
+
+    private BigDecimal nonNegative(BigDecimal val) {
+        if (val == null || val.compareTo(BigDecimal.ZERO) < 0) return BigDecimal.ZERO;
+        return val;
     }
 
     private String normalizePhone(String raw) {
@@ -207,9 +314,7 @@ public class AdminDeliveryBoyServiceImpl implements AdminDeliveryBoyService {
 
     private void upsertPrimaryPhone(User rider, String phone) {
         List<UserPhone> existing = userPhoneRepository.findByUser(rider);
-        if (phone == null) {
-            return;
-        }
+        if (phone == null) return;
         for (UserPhone p : existing) {
             if (p.getPhoneNumber().equals(phone)) {
                 userPhoneRepository.clearPrimaryForUser(rider);
@@ -230,6 +335,22 @@ public class AdminDeliveryBoyServiceImpl implements AdminDeliveryBoyService {
         );
     }
 
+    private DeliveryPayoutResponse mapPayout(DeliveryPayout p) {
+        return DeliveryPayoutResponse.builder()
+                .id(p.getId())
+                .deliveryBoyId(p.getDeliveryBoy().getId())
+                .deliveryBoyName(p.getDeliveryBoy().getFullName())
+                .amount(p.getAmount())
+                .payoutType(p.getPayoutType())
+                .paymentMethod(p.getPaymentMethod())
+                .periodLabel(p.getPeriodLabel())
+                .transactionRef(p.getTransactionRef())
+                .notes(p.getNotes())
+                .paidBy(p.getPaidBy())
+                .paidAt(p.getPaidAt())
+                .build();
+    }
+
     private DeliveryBoyResponse map(User rider) {
         String phone = userPhoneRepository.findByUserAndIsPrimaryTrue(rider)
                 .map(UserPhone::getPhoneNumber)
@@ -243,13 +364,53 @@ public class AdminDeliveryBoyServiceImpl implements AdminDeliveryBoyService {
         long pendingPickups = orderRepository.countByDeliveryBoyAndOrderStatusIn(rider, PENDING_PICKUP_STATUSES);
         long qcCompleted = orderRepository.countByDeliveryBoyAndOrderStatusIn(rider, QC_DONE_STATUSES);
 
+        LocalDate now = LocalDate.now();
+        String currentPeriod = now.format(PERIOD_FMT);
+        long deliveredThisMonth = orderRepository.findByDeliveryBoyOrderByCreatedAtDesc(rider).stream()
+                .filter(o -> o.getOrderStatus() == OrderStatus.DELIVERED
+                        && o.getDeliveredAt() != null
+                        && o.getDeliveredAt().getYear() == now.getYear()
+                        && o.getDeliveredAt().getMonthValue() == now.getMonthValue())
+                .count();
+
+        List<DeliveryPayout> payouts = deliveryPayoutRepository.findByDeliveryBoyOrderByPaidAtDesc(rider);
+        BigDecimal totalPaidAllTime = payouts.stream()
+                .map(p -> p.getAmount() != null ? p.getAmount() : BigDecimal.ZERO)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal paidThisMonth = payouts.stream()
+                .filter(p -> currentPeriod.equalsIgnoreCase(p.getPeriodLabel()))
+                .map(p -> p.getAmount() != null ? p.getAmount() : BigDecimal.ZERO)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        BigDecimal baseSalary = rider.getMonthlySalary() != null ? rider.getMonthlySalary() : BigDecimal.ZERO;
+        BigDecimal perDel = rider.getPerDeliveryIncentive() != null ? rider.getPerDeliveryIncentive() : BigDecimal.ZERO;
+        BigDecimal earnedThisMonth = baseSalary.add(perDel.multiply(BigDecimal.valueOf(deliveredThisMonth)));
+        BigDecimal monthlyDue = earnedThisMonth.subtract(paidThisMonth).max(BigDecimal.ZERO);
+
         return DeliveryBoyResponse.builder()
                 .id(rider.getId())
                 .fullName(rider.getFullName())
                 .email(rider.getEmail())
                 .phone(phone)
                 .active(rider.isActiveAccount())
+                .onDuty(rider.isOnDutyNow())
                 .createdAt(rider.getCreatedAt())
+                .vehicleType(rider.getVehicleType())
+                .vehicleNumber(rider.getVehicleNumber())
+                .monthlySalary(baseSalary)
+                .perDeliveryIncentive(perDel)
+                .totalPaidAllTime(totalPaidAllTime)
+                .paidThisMonth(paidThisMonth)
+                .deliveredThisMonth(deliveredThisMonth)
+                .estimatedMonthlyDue(monthlyDue)
+                .bankAccountHolder(rider.getBankAccountHolder())
+                .bankName(rider.getBankName())
+                .bankAccountNumber(rider.getBankAccountNumber())
+                .bankIfsc(rider.getBankIfsc())
+                .upiId(rider.getUpiId())
+                .currentLatitude(rider.getCurrentLatitude())
+                .currentLongitude(rider.getCurrentLongitude())
+                .lastLocationAt(rider.getLastLocationAt())
                 .activeDeliveries(activeDeliveries)
                 .completedDeliveries(completedDeliveries)
                 .pendingPickups(pendingPickups)

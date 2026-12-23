@@ -43,5 +43,8 @@ public class OrderResponse {
     private String qcNotes;
     private String qcCheckedBy;
 
+    // Assigned delivery partner details & live GPS (visible during OUT_FOR_DELIVERY & return flow)
+    private DeliveryPartnerSummaryDto deliveryPartner;
+
     private List<OrderItemResponse> items;
 }

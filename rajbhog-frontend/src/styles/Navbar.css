@@ -339,6 +339,54 @@
   border: 1px solid rgba(193, 133, 20, 0.24);
 }
 
+.rb-role-badge.is-rider {
+  background: rgba(21, 128, 61, 0.12);
+  color: #15803d;
+  border: 1px solid rgba(21, 128, 61, 0.26);
+}
+
+.rb-duty-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: transform 0.16s ease, background 0.18s ease, border-color 0.18s ease;
+}
+
+.rb-duty-pill.is-on {
+  background: #ecfdf3;
+  color: #15803d;
+  border: 1px solid #86efac;
+}
+
+.rb-duty-pill.is-off {
+  background: #f1f5f9;
+  color: #475569;
+  border: 1px solid #cbd5e1;
+}
+
+.rb-duty-pill:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.rb-duty-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
 .rb-profile-icon {
   color: var(--rbn-maroon);
   flex-shrink: 0;

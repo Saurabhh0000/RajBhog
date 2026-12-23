@@ -1,5 +1,6 @@
 package com.rajbhog.dto.response;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 import lombok.Builder;
@@ -14,7 +15,28 @@ public class DeliveryBoyResponse {
     private String email;
     private String phone;
     private boolean active;
+    private boolean onDuty;
     private LocalDateTime createdAt;
+
+    private String vehicleType;
+    private String vehicleNumber;
+
+    private BigDecimal monthlySalary;
+    private BigDecimal perDeliveryIncentive;
+    private BigDecimal totalPaidAllTime;
+    private BigDecimal paidThisMonth;
+    private long deliveredThisMonth;
+    private BigDecimal estimatedMonthlyDue;
+
+    private String bankAccountHolder;
+    private String bankName;
+    private String bankAccountNumber;
+    private String bankIfsc;
+    private String upiId;
+
+    private Double currentLatitude;
+    private Double currentLongitude;
+    private LocalDateTime lastLocationAt;
 
     private long activeDeliveries;
     private long completedDeliveries;

@@ -18,8 +18,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.rajbhog.dto.request.AssignDeliveryBoyRequest;
 import com.rajbhog.dto.request.CreateDeliveryBoyRequest;
+import com.rajbhog.dto.request.RecordDeliveryPayoutRequest;
 import com.rajbhog.dto.request.UpdateDeliveryBoyRequest;
 import com.rajbhog.dto.response.DeliveryBoyResponse;
+import com.rajbhog.dto.response.DeliveryPayoutResponse;
 import com.rajbhog.service.AdminDeliveryBoyService;
 
 import lombok.RequiredArgsConstructor;
@@ -69,5 +71,23 @@ public class AdminDeliveryBoyController {
             @RequestBody AssignDeliveryBoyRequest request) {
         adminDeliveryBoyService.assignOrder(orderNumber, request.getDeliveryBoyId());
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/payouts")
+    public ResponseEntity<List<DeliveryPayoutResponse>> getAllPayouts() {
+        return ResponseEntity.ok(adminDeliveryBoyService.getAllPayouts());
+    }
+
+    @GetMapping("/{id}/payouts")
+    public ResponseEntity<List<DeliveryPayoutResponse>> getRiderPayouts(@PathVariable Long id) {
+        return ResponseEntity.ok(adminDeliveryBoyService.getPayoutsForRider(id));
+    }
+
+    @PostMapping("/{id}/payouts")
+    public ResponseEntity<DeliveryPayoutResponse> recordPayout(
+            @PathVariable Long id,
+            @Validated @RequestBody RecordDeliveryPayoutRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(adminDeliveryBoyService.recordPayout(id, request));
     }
 }

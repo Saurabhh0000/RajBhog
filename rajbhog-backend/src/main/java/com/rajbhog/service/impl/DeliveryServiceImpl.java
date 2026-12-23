@@ -3,16 +3,24 @@ package com.rajbhog.service.impl;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Locale;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.rajbhog.dto.request.DeliveryQcRequest;
+import com.rajbhog.dto.request.UpdateRiderLocationRequest;
+import com.rajbhog.dto.request.UpdateRiderSettingsRequest;
 import com.rajbhog.dto.response.DeliveryDashboardResponse;
+import com.rajbhog.dto.response.DeliveryEarningsResponse;
 import com.rajbhog.dto.response.DeliveryOrderResponse;
+import com.rajbhog.dto.response.DeliveryPayoutResponse;
+import com.rajbhog.dto.response.DeliverySettingsResponse;
 import com.rajbhog.dto.response.OrderEmailDto;
 import com.rajbhog.dto.response.OrderItemResponse;
+import com.rajbhog.entity.DeliveryPayout;
 import com.rajbhog.entity.Order;
 import com.rajbhog.entity.OrderItem;
 import com.rajbhog.entity.Payment;
@@ -24,6 +32,7 @@ import com.rajbhog.enums.PaymentStatus;
 import com.rajbhog.enums.Role;
 import com.rajbhog.exception.ApiException;
 import com.rajbhog.exception.OrderException;
+import com.rajbhog.repository.DeliveryPayoutRepository;
 import com.rajbhog.repository.OrderItemRepository;
 import com.rajbhog.repository.OrderRepository;
 import com.rajbhog.repository.PaymentRepository;
@@ -46,9 +55,13 @@ public class DeliveryServiceImpl implements DeliveryService {
     private final OrderRepository orderRepository;
     private final OrderItemRepository orderItemRepository;
     private final PaymentRepository paymentRepository;
+    private final DeliveryPayoutRepository deliveryPayoutRepository;
     private final AdminOrderService adminOrderService;
     private final EmailService emailService;
     private final NotificationService notificationService;
+
+    private static final DateTimeFormatter PERIOD_FMT =
+            DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH);
 
     @Override
     @Transactional(readOnly = true)
@@ -56,10 +69,12 @@ public class DeliveryServiceImpl implements DeliveryService {
         User rider = getActiveRider(email);
         List<Order> assigned = orderRepository.findByDeliveryBoyOrderByCreatedAtDesc(rider);
         LocalDate today = LocalDate.now();
+        String currentPeriod = today.format(PERIOD_FMT);
 
         long toDeliver = 0;
         long outForDelivery = 0;
         long deliveredToday = 0;
+        long deliveredThisMonth = 0;
         long totalDelivered = 0;
         long pendingPickups = 0;
         long pickedUpForQc = 0;
@@ -89,10 +104,16 @@ public class DeliveryServiceImpl implements DeliveryService {
                 }
             } else if (st == OrderStatus.DELIVERED) {
                 totalDelivered++;
-                if (o.getDeliveredAt() != null && o.getDeliveredAt().toLocalDate().equals(today)) {
-                    deliveredToday++;
-                    if (method == PaymentMethod.COD && payStatus == PaymentStatus.PAID) {
-                        codCollectedToday = codCollectedToday.add(amt);
+                if (o.getDeliveredAt() != null) {
+                    if (o.getDeliveredAt().toLocalDate().equals(today)) {
+                        deliveredToday++;
+                        if (payStatus == PaymentStatus.PAID && method == PaymentMethod.COD) {
+                            codCollectedToday = codCollectedToday.add(amt);
+                        }
+                    }
+                    if (o.getDeliveredAt().getYear() == today.getYear()
+                            && o.getDeliveredAt().getMonthValue() == today.getMonthValue()) {
+                        deliveredThisMonth++;
                     }
                 }
             } else if (st == OrderStatus.PICKUP_SCHEDULED || st == OrderStatus.RETURN_APPROVED) {
@@ -106,10 +127,25 @@ public class DeliveryServiceImpl implements DeliveryService {
             }
         }
 
+        BigDecimal baseSalary = rider.getMonthlySalary() != null ? rider.getMonthlySalary() : BigDecimal.ZERO;
+        BigDecimal perDel = rider.getPerDeliveryIncentive() != null ? rider.getPerDeliveryIncentive() : BigDecimal.ZERO;
+        BigDecimal earningsThisMonth = baseSalary.add(perDel.multiply(BigDecimal.valueOf(deliveredThisMonth)));
+
+        BigDecimal paidThisMonth = deliveryPayoutRepository.findByDeliveryBoyOrderByPaidAtDesc(rider).stream()
+                .filter(p -> currentPeriod.equalsIgnoreCase(p.getPeriodLabel()))
+                .map(p -> p.getAmount() != null ? p.getAmount() : BigDecimal.ZERO)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
         return DeliveryDashboardResponse.builder()
                 .riderName(rider.getFullName())
                 .riderEmail(rider.getEmail())
                 .riderPhone(findPhone(rider))
+                .onDuty(rider.isOnDutyNow())
+                .vehicleType(rider.getVehicleType())
+                .vehicleNumber(rider.getVehicleNumber())
+                .currentLatitude(rider.getCurrentLatitude())
+                .currentLongitude(rider.getCurrentLongitude())
+                .lastLocationAt(rider.getLastLocationAt())
                 .totalAssigned(assigned.size())
                 .toDeliver(toDeliver)
                 .outForDelivery(outForDelivery)
@@ -121,6 +157,10 @@ public class DeliveryServiceImpl implements DeliveryService {
                 .qcFailed(qcFailed)
                 .codPendingAmount(codPending)
                 .codCollectedToday(codCollectedToday)
+                .monthlySalary(baseSalary)
+                .perDeliveryIncentive(perDel)
+                .earningsThisMonth(earningsThisMonth)
+                .paidThisMonth(paidThisMonth)
                 .build();
     }
 
@@ -152,7 +192,7 @@ public class DeliveryServiceImpl implements DeliveryService {
                 Role.CUSTOMER,
                 "ORDER_STATUS",
                 "Out for Delivery · #" + order.getOrderNumber(),
-                "Your order is on the way with " + riderDisplayName(rider) + "!",
+                "Your order is on the way with " + riderDisplayName(rider) + "! Open your order to view live details.",
                 "/user/orders/" + order.getOrderNumber()
         );
         notificationService.notifyAdmins(
@@ -166,7 +206,25 @@ public class DeliveryServiceImpl implements DeliveryService {
     }
 
     @Override
-    public DeliveryOrderResponse markDelivered(String email, String orderNumber, boolean codCollected) {
+    public DeliveryOrderResponse collectCodPayment(String email, String orderNumber, String mode, String reference) {
+        User rider = getActiveRider(email);
+        Order order = getOwnedOrder(rider, orderNumber);
+
+        String cleanMode = (mode != null && !mode.isBlank()) ? mode.trim().toUpperCase() : "CASH";
+        String cleanRef = (reference != null && !reference.isBlank()) ? reference.trim() : null;
+
+        syncCodPayment(order, rider, cleanMode, cleanRef);
+        return map(order);
+    }
+
+    @Override
+    public DeliveryOrderResponse markDelivered(
+            String email,
+            String orderNumber,
+            boolean codCollected,
+            String paymentMode,
+            String reference
+    ) {
         User rider = getActiveRider(email);
         Order order = getOwnedOrder(rider, orderNumber);
 
@@ -182,13 +240,11 @@ public class DeliveryServiceImpl implements DeliveryService {
 
         if (method == PaymentMethod.COD && payStatus == PaymentStatus.PENDING) {
             if (!codCollected) {
-                throw new OrderException("Please confirm Cash on Delivery payment collection before marking delivered.");
+                throw new OrderException("Please collect and confirm payment (Cash or UPI) before marking this COD order delivered.");
             }
-            order.setPaymentStatus(PaymentStatus.PAID);
-            if (payment != null) {
-                payment.setPaymentStatus(PaymentStatus.PAID);
-                paymentRepository.save(payment);
-            }
+            String mode = (paymentMode != null && !paymentMode.isBlank()) ? paymentMode.trim().toUpperCase() : "CASH";
+            String cleanRef = (reference != null && !reference.isBlank()) ? reference.trim() : null;
+            syncCodPayment(order, rider, mode, cleanRef);
         }
 
         order.setOrderStatus(OrderStatus.DELIVERED);
@@ -196,8 +252,9 @@ public class DeliveryServiceImpl implements DeliveryService {
         orderRepository.save(order);
 
         List<OrderItem> items = orderItemRepository.findByOrder(order);
-        String txnId = payment != null && payment.getTransactionId() != null && !payment.getTransactionId().isBlank()
-                ? payment.getTransactionId()
+        Payment latestPayment = paymentRepository.findByOrder(order).orElse(null);
+        String txnId = latestPayment != null && latestPayment.getTransactionId() != null && !latestPayment.getTransactionId().isBlank()
+                ? latestPayment.getTransactionId()
                 : "N/A";
 
         OrderEmailDto dto = OrderEmailDto.builder()
@@ -240,8 +297,7 @@ public class DeliveryServiceImpl implements DeliveryService {
         notificationService.notifyAdmins(
                 "ORDER_STATUS",
                 "Order Delivered · #" + order.getOrderNumber(),
-                riderDisplayName(rider) + " completed delivery for order #" + order.getOrderNumber()
-                        + (method == PaymentMethod.COD && codCollected ? " (COD collected)." : "."),
+                riderDisplayName(rider) + " completed delivery for order #" + order.getOrderNumber() + ".",
                 "/admin/orders"
         );
 
@@ -283,7 +339,6 @@ public class DeliveryServiceImpl implements DeliveryService {
                         ? "Passed doorstep/store quality check by " + riderDisplayName(rider)
                         : "Failed quality inspection by " + riderDisplayName(rider));
 
-        // Reuses AdminOrderServiceImpl's exact refund-to-wallet + Payment/Order sync logic!
         adminOrderService.updateReturnWorkflow(order.getOrderNumber(), outcome, notes);
 
         notificationService.notifyAdmins(
@@ -297,6 +352,185 @@ public class DeliveryServiceImpl implements DeliveryService {
         Order updated = orderRepository.findByOrderNumber(orderNumber)
                 .orElseThrow(() -> new OrderException("Order not found."));
         return map(updated);
+    }
+
+    @Override
+    public DeliverySettingsResponse updateLocation(String email, UpdateRiderLocationRequest request) {
+        User rider = getActiveRider(email);
+        if (request.getLatitude() == null || request.getLongitude() == null) {
+            throw new ApiException("Latitude and longitude are required.");
+        }
+        rider.setCurrentLatitude(request.getLatitude());
+        rider.setCurrentLongitude(request.getLongitude());
+        rider.setLastLocationAt(LocalDateTime.now());
+        userRepository.save(rider);
+        return mapSettings(rider);
+    }
+
+    @Override
+    public DeliverySettingsResponse updateDutyStatus(String email, boolean onDuty) {
+        User rider = getActiveRider(email);
+        rider.setOnDuty(onDuty);
+        userRepository.save(rider);
+        return mapSettings(rider);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public DeliverySettingsResponse getSettings(String email) {
+        return mapSettings(getActiveRider(email));
+    }
+
+    @Override
+    public DeliverySettingsResponse updateSettings(String email, UpdateRiderSettingsRequest request) {
+        User rider = getActiveRider(email);
+        if (request.getFullName() != null && !request.getFullName().isBlank()) {
+            rider.setFullName(request.getFullName().trim());
+        }
+        rider.setVehicleType(clean(request.getVehicleType()));
+        rider.setVehicleNumber(cleanUpper(request.getVehicleNumber()));
+        rider.setEmergencyContactName(clean(request.getEmergencyContactName()));
+        rider.setEmergencyContactPhone(clean(request.getEmergencyContactPhone()));
+        rider.setBankAccountHolder(clean(request.getBankAccountHolder()));
+        rider.setBankName(clean(request.getBankName()));
+        rider.setBankAccountNumber(clean(request.getBankAccountNumber()));
+        rider.setBankIfsc(cleanUpper(request.getBankIfsc()));
+        rider.setUpiId(clean(request.getUpiId()));
+        userRepository.save(rider);
+
+        if (request.getPhone() != null && !request.getPhone().isBlank()) {
+            upsertPrimaryPhone(rider, request.getPhone().trim().replaceAll("\\s+", ""));
+        }
+
+        return mapSettings(rider);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public DeliveryEarningsResponse getEarnings(String email) {
+        User rider = getActiveRider(email);
+        LocalDate now = LocalDate.now();
+        String currentPeriod = now.format(PERIOD_FMT);
+
+        List<Order> assigned = orderRepository.findByDeliveryBoyOrderByCreatedAtDesc(rider);
+        long totalDelivered = 0;
+        long deliveredThisMonth = 0;
+        for (Order o : assigned) {
+            if (o.getOrderStatus() == OrderStatus.DELIVERED) {
+                totalDelivered++;
+                if (o.getDeliveredAt() != null
+                        && o.getDeliveredAt().getYear() == now.getYear()
+                        && o.getDeliveredAt().getMonthValue() == now.getMonthValue()) {
+                    deliveredThisMonth++;
+                }
+            }
+        }
+
+        BigDecimal baseSalary = rider.getMonthlySalary() != null ? rider.getMonthlySalary() : BigDecimal.ZERO;
+        BigDecimal perDel = rider.getPerDeliveryIncentive() != null ? rider.getPerDeliveryIncentive() : BigDecimal.ZERO;
+        BigDecimal incentiveThisMonth = perDel.multiply(BigDecimal.valueOf(deliveredThisMonth));
+        BigDecimal totalEarned = baseSalary.add(incentiveThisMonth);
+
+        List<DeliveryPayout> payouts = deliveryPayoutRepository.findByDeliveryBoyOrderByPaidAtDesc(rider);
+        BigDecimal paidThisMonth = payouts.stream()
+                .filter(p -> currentPeriod.equalsIgnoreCase(p.getPeriodLabel()))
+                .map(p -> p.getAmount() != null ? p.getAmount() : BigDecimal.ZERO)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal totalPaidAllTime = payouts.stream()
+                .map(p -> p.getAmount() != null ? p.getAmount() : BigDecimal.ZERO)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal pending = totalEarned.subtract(paidThisMonth).max(BigDecimal.ZERO);
+
+        List<DeliveryPayoutResponse> payoutDtos = payouts.stream()
+                .map(p -> DeliveryPayoutResponse.builder()
+                        .id(p.getId())
+                        .deliveryBoyId(rider.getId())
+                        .deliveryBoyName(rider.getFullName())
+                        .amount(p.getAmount())
+                        .payoutType(p.getPayoutType())
+                        .paymentMethod(p.getPaymentMethod())
+                        .periodLabel(p.getPeriodLabel())
+                        .transactionRef(p.getTransactionRef())
+                        .notes(p.getNotes())
+                        .paidBy(p.getPaidBy())
+                        .paidAt(p.getPaidAt())
+                        .build())
+                .toList();
+
+        return DeliveryEarningsResponse.builder()
+                .monthlySalary(baseSalary)
+                .perDeliveryIncentive(perDel)
+                .currentPeriod(currentPeriod)
+                .deliveredThisMonth(deliveredThisMonth)
+                .totalDelivered(totalDelivered)
+                .estimatedIncentiveThisMonth(incentiveThisMonth)
+                .totalEarningsThisMonth(totalEarned)
+                .paidThisMonth(paidThisMonth)
+                .pendingThisMonth(pending)
+                .totalPaidAllTime(totalPaidAllTime)
+                .bankAccountHolder(rider.getBankAccountHolder())
+                .bankName(rider.getBankName())
+                .bankAccountNumber(rider.getBankAccountNumber())
+                .bankIfsc(rider.getBankIfsc())
+                .upiId(rider.getUpiId())
+                .payouts(payoutDtos)
+                .build();
+    }
+
+    private void syncCodPayment(Order order, User rider, String mode, String reference) {
+        Payment payment = paymentRepository.findByOrder(order).orElse(null);
+        PaymentStatus currentPayStatus = payment != null ? payment.getPaymentStatus() : order.getPaymentStatus();
+        if (currentPayStatus == PaymentStatus.PAID) {
+            return; // already synced
+        }
+        if (order.getOrderStatus() == OrderStatus.CANCELLED) {
+            throw new OrderException("Cannot collect payment for a cancelled order.");
+        }
+
+        String txnId = reference != null
+                ? reference
+                : ("COD-" + mode + "-" + order.getOrderNumber());
+
+        PaymentMethod methodToSave = "UPI".equalsIgnoreCase(mode) ? PaymentMethod.UPI : PaymentMethod.COD;
+
+        order.setPaymentStatus(PaymentStatus.PAID);
+        order.setPaymentMethod(methodToSave);
+        orderRepository.save(order);
+
+        if (payment != null) {
+            payment.setPaymentStatus(PaymentStatus.PAID);
+            payment.setPaymentMethod(methodToSave);
+            payment.setTransactionId(txnId);
+            paymentRepository.save(payment);
+        } else {
+            paymentRepository.save(
+                    Payment.builder()
+                            .order(order)
+                            .amount(order.getFinalAmount() != null ? order.getFinalAmount() : BigDecimal.ZERO)
+                            .paymentMethod(methodToSave)
+                            .paymentStatus(PaymentStatus.PAID)
+                            .transactionId(txnId)
+                            .build()
+            );
+        }
+
+        notificationService.notifyUser(
+                order.getUser().getEmail(),
+                Role.CUSTOMER,
+                "PAYMENT_UPDATED",
+                "Payment Received · #" + order.getOrderNumber(),
+                "₹" + (order.getFinalAmount() != null ? order.getFinalAmount().toPlainString() : "0")
+                        + " received via " + mode + " by " + riderDisplayName(rider) + ".",
+                "/user/orders/" + order.getOrderNumber()
+        );
+        notificationService.notifyAdmins(
+                "PAYMENT_UPDATED",
+                "COD Collected (" + mode + ") · #" + order.getOrderNumber(),
+                riderDisplayName(rider) + " collected ₹"
+                        + (order.getFinalAmount() != null ? order.getFinalAmount().toPlainString() : "0")
+                        + " via " + mode + " (Ref: " + txnId + ").",
+                "/admin/payments"
+        );
     }
 
     private User getActiveRider(String email) {
@@ -329,10 +563,69 @@ public class DeliveryServiceImpl implements DeliveryService {
                         .orElse(null));
     }
 
+    private void upsertPrimaryPhone(User rider, String phone) {
+        if (phone.length() > 15) {
+            throw new ApiException("Phone number must be 15 characters or fewer.");
+        }
+        List<UserPhone> existing = userPhoneRepository.findByUser(rider);
+        for (UserPhone p : existing) {
+            if (p.getPhoneNumber().equals(phone)) {
+                userPhoneRepository.clearPrimaryForUser(rider);
+                p.setPrimary(true);
+                p.setVerified(true);
+                userPhoneRepository.save(p);
+                return;
+            }
+        }
+        userPhoneRepository.clearPrimaryForUser(rider);
+        userPhoneRepository.save(
+                UserPhone.builder()
+                        .user(rider)
+                        .phoneNumber(phone)
+                        .isPrimary(true)
+                        .isVerified(true)
+                        .build()
+        );
+    }
+
+    private String clean(String v) {
+        if (v == null) return null;
+        String t = v.trim();
+        return t.isEmpty() ? null : t;
+    }
+
+    private String cleanUpper(String v) {
+        String t = clean(v);
+        return t == null ? null : t.toUpperCase();
+    }
+
     private String riderDisplayName(User rider) {
         return rider.getFullName() != null && !rider.getFullName().isBlank()
                 ? rider.getFullName()
                 : rider.getEmail();
+    }
+
+    private DeliverySettingsResponse mapSettings(User rider) {
+        return DeliverySettingsResponse.builder()
+                .id(rider.getId())
+                .fullName(rider.getFullName())
+                .email(rider.getEmail())
+                .phone(findPhone(rider))
+                .active(rider.isActiveAccount())
+                .onDuty(rider.isOnDutyNow())
+                .vehicleType(rider.getVehicleType())
+                .vehicleNumber(rider.getVehicleNumber())
+                .emergencyContactName(rider.getEmergencyContactName())
+                .emergencyContactPhone(rider.getEmergencyContactPhone())
+                .bankAccountHolder(rider.getBankAccountHolder())
+                .bankName(rider.getBankName())
+                .bankAccountNumber(rider.getBankAccountNumber())
+                .bankIfsc(rider.getBankIfsc())
+                .upiId(rider.getUpiId())
+                .currentLatitude(rider.getCurrentLatitude())
+                .currentLongitude(rider.getCurrentLongitude())
+                .lastLocationAt(rider.getLastLocationAt())
+                .build();
     }
 
     private DeliveryOrderResponse map(Order order) {

@@ -1,5 +1,7 @@
 package com.rajbhog.dto.request;
 
+import java.math.BigDecimal;
+
 import jakarta.validation.constraints.NotBlank;
 import lombok.Getter;
 import lombok.Setter;
@@ -12,6 +14,10 @@ public class UpdateDeliveryBoyRequest {
     private String fullName;
 
     private String phone;
-
     private Boolean active;
+
+    private String vehicleType;
+    private String vehicleNumber;
+    private BigDecimal monthlySalary;
+    private BigDecimal perDeliveryIncentive;
 }

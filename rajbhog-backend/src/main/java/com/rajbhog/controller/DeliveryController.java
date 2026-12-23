@@ -7,14 +7,19 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.rajbhog.dto.request.DeliveryQcRequest;
+import com.rajbhog.dto.request.UpdateRiderLocationRequest;
+import com.rajbhog.dto.request.UpdateRiderSettingsRequest;
 import com.rajbhog.dto.response.DeliveryDashboardResponse;
+import com.rajbhog.dto.response.DeliveryEarningsResponse;
 import com.rajbhog.dto.response.DeliveryOrderResponse;
+import com.rajbhog.dto.response.DeliverySettingsResponse;
 import com.rajbhog.service.DeliveryService;
 
 import lombok.RequiredArgsConstructor;
@@ -43,12 +48,27 @@ public class DeliveryController {
         return ResponseEntity.ok(deliveryService.startDelivery(auth.getName(), orderNumber));
     }
 
+    @PatchMapping("/orders/{orderNumber}/collect-payment")
+    public ResponseEntity<DeliveryOrderResponse> collectPayment(
+            Authentication auth,
+            @PathVariable String orderNumber,
+            @RequestParam(defaultValue = "CASH") String mode,
+            @RequestParam(required = false) String reference) {
+        return ResponseEntity.ok(
+                deliveryService.collectCodPayment(auth.getName(), orderNumber, mode, reference)
+        );
+    }
+
     @PatchMapping("/orders/{orderNumber}/deliver")
     public ResponseEntity<DeliveryOrderResponse> markDelivered(
             Authentication auth,
             @PathVariable String orderNumber,
-            @RequestParam(defaultValue = "false") boolean codCollected) {
-        return ResponseEntity.ok(deliveryService.markDelivered(auth.getName(), orderNumber, codCollected));
+            @RequestParam(defaultValue = "false") boolean codCollected,
+            @RequestParam(defaultValue = "CASH") String paymentMode,
+            @RequestParam(required = false) String reference) {
+        return ResponseEntity.ok(
+                deliveryService.markDelivered(auth.getName(), orderNumber, codCollected, paymentMode, reference)
+        );
     }
 
     @PatchMapping("/orders/{orderNumber}/pickup")
@@ -64,5 +84,36 @@ public class DeliveryController {
             @PathVariable String orderNumber,
             @RequestBody DeliveryQcRequest request) {
         return ResponseEntity.ok(deliveryService.submitQualityCheck(auth.getName(), orderNumber, request));
+    }
+
+    @PatchMapping("/location")
+    public ResponseEntity<DeliverySettingsResponse> updateLocation(
+            Authentication auth,
+            @RequestBody UpdateRiderLocationRequest request) {
+        return ResponseEntity.ok(deliveryService.updateLocation(auth.getName(), request));
+    }
+
+    @PatchMapping("/duty")
+    public ResponseEntity<DeliverySettingsResponse> updateDutyStatus(
+            Authentication auth,
+            @RequestParam boolean onDuty) {
+        return ResponseEntity.ok(deliveryService.updateDutyStatus(auth.getName(), onDuty));
+    }
+
+    @GetMapping("/settings")
+    public ResponseEntity<DeliverySettingsResponse> getSettings(Authentication auth) {
+        return ResponseEntity.ok(deliveryService.getSettings(auth.getName()));
+    }
+
+    @PutMapping("/settings")
+    public ResponseEntity<DeliverySettingsResponse> updateSettings(
+            Authentication auth,
+            @RequestBody UpdateRiderSettingsRequest request) {
+        return ResponseEntity.ok(deliveryService.updateSettings(auth.getName(), request));
+    }
+
+    @GetMapping("/earnings")
+    public ResponseEntity<DeliveryEarningsResponse> getEarnings(Authentication auth) {
+        return ResponseEntity.ok(deliveryService.getEarnings(auth.getName()));
     }
 }

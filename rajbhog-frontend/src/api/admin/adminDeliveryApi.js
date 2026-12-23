@@ -21,3 +21,12 @@ export const assignDeliveryBoyToOrder = (orderNumber, deliveryBoyId) =>
   adminAxios.put(`/api/admin/delivery-boys/orders/${orderNumber}/assign`, {
     deliveryBoyId: deliveryBoyId || null,
   });
+
+export const fetchAllDeliveryPayouts = () =>
+  adminAxios.get("/api/admin/delivery-boys/payouts");
+
+export const fetchRiderPayouts = (id) =>
+  adminAxios.get(`/api/admin/delivery-boys/${id}/payouts`);
+
+export const recordRiderPayout = (id, payload) =>
+  adminAxios.post(`/api/admin/delivery-boys/${id}/payouts`, payload);

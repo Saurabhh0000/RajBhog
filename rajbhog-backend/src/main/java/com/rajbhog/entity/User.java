@@ -1,5 +1,6 @@
 package com.rajbhog.entity;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 import org.hibernate.annotations.CreationTimestamp;
@@ -49,11 +50,59 @@ public class User {
     @Column(columnDefinition = "boolean default true")
     private Boolean active = true;
 
+    // ── Delivery Partner Profile, Live Location & Salary Fields ──
+    @Column(columnDefinition = "boolean default false")
+    private Boolean onDuty = false;
+
+    @Column(length = 40)
+    private String vehicleType; // BIKE, SCOOTER, EV, BICYCLE, VAN
+
+    @Column(length = 30)
+    private String vehicleNumber;
+
+    @Column(length = 120)
+    private String emergencyContactName;
+
+    @Column(length = 20)
+    private String emergencyContactPhone;
+
+    // Bank / UPI payout info for salary
+    @Column(length = 120)
+    private String bankAccountHolder;
+
+    @Column(length = 120)
+    private String bankName;
+
+    @Column(length = 40)
+    private String bankAccountNumber;
+
+    @Column(length = 20)
+    private String bankIfsc;
+
+    @Column(length = 120)
+    private String upiId;
+
+    // Salary structure (managed by ADMIN only)
+    @Column(precision = 10, scale = 2)
+    private BigDecimal monthlySalary;
+
+    @Column(precision = 10, scale = 2)
+    private BigDecimal perDeliveryIncentive;
+
+    // Live GPS coordinates
+    private Double currentLatitude;
+    private Double currentLongitude;
+    private LocalDateTime lastLocationAt;
+
     @CreationTimestamp
     @Column(updatable = false)
     private LocalDateTime createdAt;
 
     public boolean isActiveAccount() {
         return !Boolean.FALSE.equals(this.active);
+    }
+
+    public boolean isOnDutyNow() {
+        return Boolean.TRUE.equals(this.onDuty);
     }
 }

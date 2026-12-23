@@ -29,6 +29,8 @@ export default function Navbar({
   setExpanded,
   profile,
   loadingProfile,
+  onToggleDuty,
+  dutyBusy,
 }) {
   const role = localStorage.getItem("role");
   const navigate = useNavigate();
@@ -192,19 +194,53 @@ export default function Navbar({
 
             {role && (
               <>
+                {role === "DELIVERY_BOY" && typeof onToggleDuty === "function" && (
+                  <button
+                    type="button"
+                    className={`rb-duty-pill ${
+                      profile?.onDuty ? "is-on" : "is-off"
+                    }`}
+                    onClick={onToggleDuty}
+                    disabled={dutyBusy}
+                    title={
+                      profile?.onDuty
+                        ? "You are On Duty (Live GPS active)"
+                        : "Tap to go On Duty"
+                    }
+                  >
+                    <span className="rb-duty-dot" aria-hidden="true" />
+                    <span>{profile?.onDuty ? "On Duty" : "Offline"}</span>
+                  </button>
+                )}
+
                 <NotificationBell />
 
                 <div className="rb-profile">
                   <UserCircle2 size={19} className="rb-profile-icon" />
                   <span className="rb-profile-name">
-                    {loadingProfile ? "..." : profile?.fullName || (role === "ADMIN" ? "Administrator" : "Customer")}
+                    {loadingProfile
+                      ? "..."
+                      : profile?.fullName ||
+                        (role === "ADMIN"
+                          ? "Administrator"
+                          : role === "DELIVERY_BOY"
+                            ? "Rider"
+                            : "Customer")}
                   </span>
                   <span
                     className={`rb-role-badge ${
-                      role === "ADMIN" ? "is-admin" : "is-user"
+                      role === "ADMIN"
+                        ? "is-admin"
+                        : role === "DELIVERY_BOY"
+                          ? "is-rider"
+                          : "is-user"
                     }`}
                   >
-                    {role === "ADMIN" ? "Admin" : "Member"}
+                    {role === "ADMIN"
+                      ? "Admin"
+                      : role === "DELIVERY_BOY"
+                        ? "Rider"
+                        : "Member"}
                   </span>
                 </div>
 

@@ -9,9 +9,23 @@ export const fetchAssignedOrders = () =>
 export const startOrderDelivery = (orderNumber) =>
   deliveryAxios.patch(`/api/delivery/orders/${orderNumber}/start`);
 
-export const markOrderDelivered = (orderNumber, codCollected = false) =>
+export const collectCodOrderPayment = (orderNumber, mode = "CASH", reference = "") =>
+  deliveryAxios.patch(`/api/delivery/orders/${orderNumber}/collect-payment`, null, {
+    params: { mode, reference: reference || undefined },
+  });
+
+export const markOrderDelivered = (
+  orderNumber,
+  codCollected = false,
+  paymentMode = "CASH",
+  reference = ""
+) =>
   deliveryAxios.patch(`/api/delivery/orders/${orderNumber}/deliver`, null, {
-    params: { codCollected },
+    params: {
+      codCollected,
+      paymentMode,
+      reference: reference || undefined,
+    },
   });
 
 export const markReturnOrderPickedUp = (orderNumber) =>
@@ -22,3 +36,20 @@ export const submitReturnQualityCheck = (orderNumber, passed, notes) =>
     passed,
     notes,
   });
+
+export const updateRiderLocation = (latitude, longitude) =>
+  deliveryAxios.patch("/api/delivery/location", { latitude, longitude });
+
+export const updateRiderDuty = (onDuty) =>
+  deliveryAxios.patch("/api/delivery/duty", null, {
+    params: { onDuty },
+  });
+
+export const fetchRiderSettings = () =>
+  deliveryAxios.get("/api/delivery/settings");
+
+export const updateRiderSettings = (payload) =>
+  deliveryAxios.put("/api/delivery/settings", payload);
+
+export const fetchRiderEarnings = () =>
+  deliveryAxios.get("/api/delivery/earnings");

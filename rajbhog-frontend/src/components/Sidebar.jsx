@@ -20,6 +20,7 @@ import {
   faWallet,
   faTruckFast,
   faClockRotateLeft,
+  faIndianRupeeSign,
 } from "@fortawesome/free-solid-svg-icons";
 import toast from "react-hot-toast";
 
@@ -110,6 +111,18 @@ const DELIVERY_BOY_ITEMS = [
     label: "Completed",
     shortLabel: "History",
     path: "/delivery/history",
+  },
+  {
+    icon: faIndianRupeeSign,
+    label: "Earnings & Salary",
+    shortLabel: "Earnings",
+    path: "/delivery/earnings",
+  },
+  {
+    icon: faGear,
+    label: "Settings",
+    shortLabel: "Settings",
+    path: "/delivery/settings",
   },
 ];
 
