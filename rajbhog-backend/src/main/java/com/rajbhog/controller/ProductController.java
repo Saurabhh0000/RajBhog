@@ -16,6 +16,7 @@ import com.rajbhog.dto.request.ProductRequest;
 import com.rajbhog.dto.response.ProductResponse;
 import com.rajbhog.service.ProductService;
 
+import jakarta.validation.Valid;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 
@@ -55,7 +56,7 @@ public class ProductController {
     // 🔐 ADMIN
     @PostMapping
     public ResponseEntity<ProductResponse> create(
-            @RequestBody ProductRequest request) {
+            @Valid @RequestBody ProductRequest request) {
 
         return ResponseEntity.ok(
                 productService.createProduct(request)
@@ -65,7 +66,7 @@ public class ProductController {
     @PutMapping("/{id}")
     public ResponseEntity<ProductResponse> update(
             @PathVariable Long id,
-            @RequestBody ProductRequest request) {
+            @Valid @RequestBody ProductRequest request) {
 
         return ResponseEntity.ok(
                 productService.updateProduct(id, request)

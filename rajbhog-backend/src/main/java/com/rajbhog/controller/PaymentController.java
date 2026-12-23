@@ -34,7 +34,7 @@ public class PaymentController {
     @PostMapping("/{orderNumber}")
     public ResponseEntity<PaymentResponse> createPayment(
             @PathVariable String orderNumber,
-            @RequestBody CreatePaymentRequest request) {
+            @Valid @RequestBody CreatePaymentRequest request) {
 
         return ResponseEntity.ok(
                 paymentService.createPayment(orderNumber, request)

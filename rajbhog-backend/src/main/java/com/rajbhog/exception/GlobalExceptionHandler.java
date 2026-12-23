@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
+import jakarta.validation.ConstraintViolationException;
 import com.rajbhog.dto.response.ApiResponse;
 
 @RestControllerAdvice
@@ -52,6 +53,15 @@ public class GlobalExceptionHandler {
                 .map(err -> err.getDefaultMessage())
                 .orElse("Please check the entered details and try again.");
         return build(HttpStatus.BAD_REQUEST, msg, "Invalid request data.");
+    }
+
+    @ExceptionHandler(ConstraintViolationException.class)
+    public ResponseEntity<ApiResponse> handleConstraintViolation(ConstraintViolationException ex) {
+        String msg = ex.getConstraintViolations().stream()
+                .findFirst()
+                .map(v -> v.getMessage())
+                .orElse("Please check the entered details and try again.");
+        return build(HttpStatus.BAD_REQUEST, msg, "Invalid request parameter.");
     }
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)

@@ -193,6 +193,18 @@ export default function AdminRiderAttendance() {
       toast.error("Please select a delivery partner");
       return;
     }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(form.date || "")) {
+      toast.error("Please choose a valid attendance date");
+      return;
+    }
+    if (!form.status) {
+      toast.error("Please select an attendance status");
+      return;
+    }
+    if (form.notes.trim().length > 300) {
+      toast.error("Notes cannot exceed 300 characters");
+      return;
+    }
     setSaving(true);
     try {
       await markAdminRiderAttendance(Number(form.deliveryBoyId), {
@@ -477,7 +489,7 @@ export default function AdminRiderAttendance() {
                 <X size={16} />
               </button>
             </div>
-            <form onSubmit={handleSave}>
+            <form onSubmit={handleSave} noValidate>
               <div className="radb-modal-body">
                 <div className="radb-field">
                   <label>Delivery Boy</label>

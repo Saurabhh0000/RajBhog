@@ -359,13 +359,18 @@ export default function DeliveryDashboard({ defaultTab = "deliveries" }) {
     const needsOtp = deliverAfter && Boolean(order.deliveryOtpRequired);
     const otpValue = otpDigits.join("");
 
-    if (needsOtp && otpValue.length !== 4) {
-      toast.error("Please enter the 4-digit OTP shared by the customer");
+    if (needsOtp && !/^\d{4}$/.test(otpValue)) {
+      toast.error("Please enter the complete 4-digit OTP shared by the customer");
       return;
     }
 
     if (needsCod && !payConfirmed) {
       toast.error(`Please confirm ${payMode} payment collection first`);
+      return;
+    }
+
+    if (needsCod && payMode === "UPI" && payRef.trim() && payRef.trim().length < 6) {
+      toast.error("Enter a valid UPI reference / UTR (at least 6 characters) or leave blank");
       return;
     }
 
@@ -420,8 +425,8 @@ export default function DeliveryDashboard({ defaultTab = "deliveries" }) {
 
   const handleSubmitQc = async () => {
     if (!qcModal) return;
-    if (!qcPassed && !qcNotes.trim()) {
-      toast.error("Please add a short reason why the item failed quality check");
+    if (!qcPassed && qcNotes.trim().length < 5) {
+      toast.error("Please provide a short reason (at least 5 characters) why the item failed quality check");
       return;
     }
     setBusyOrder(qcModal.orderNumber);

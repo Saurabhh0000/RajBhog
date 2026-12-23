@@ -2,6 +2,7 @@ package com.rajbhog.dto.request;
 
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -13,5 +14,6 @@ public class ApplySalaryHikeRequest {
     @Max(value = 100, message = "Hike percentage cannot exceed 100%")
     private int percent;
 
+    @Size(max = 300, message = "Notes cannot exceed 300 characters")
     private String notes;
 }

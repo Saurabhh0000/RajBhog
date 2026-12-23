@@ -16,6 +16,7 @@ import com.rajbhog.dto.request.ProductVariantRequest;
 import com.rajbhog.dto.response.ProductVariantResponse;
 import com.rajbhog.service.ProductVariantService;
 
+import jakarta.validation.Valid;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 
@@ -40,7 +41,7 @@ public class ProductVariantController {
     // 🔐 ADMIN
     @PostMapping
     public ResponseEntity<ProductVariantResponse> create(
-            @RequestBody ProductVariantRequest request) {
+            @Valid @RequestBody ProductVariantRequest request) {
 
         return ResponseEntity.ok(
                 variantService.createVariant(request)
@@ -50,7 +51,7 @@ public class ProductVariantController {
     @PutMapping("/{id}")
     public ResponseEntity<ProductVariantResponse> update(
             @PathVariable Long id,
-            @RequestBody ProductVariantRequest request) {
+            @Valid @RequestBody ProductVariantRequest request) {
 
         return ResponseEntity.ok(
                 variantService.updateVariant(id, request)

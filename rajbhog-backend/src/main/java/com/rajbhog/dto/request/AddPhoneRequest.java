@@ -11,8 +11,8 @@ public class AddPhoneRequest {
 
     @NotBlank(message = "Phone number is required")
     @Pattern(
-        regexp = "^[0-9]{10}$",
-        message = "Phone number must be 10 digits"
+        regexp = "^[6-9][0-9]{9}$",
+        message = "Enter a valid 10-digit Indian mobile number"
     )
     private String phoneNumber;
 }

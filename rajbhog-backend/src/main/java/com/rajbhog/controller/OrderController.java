@@ -22,12 +22,16 @@ import com.rajbhog.dto.response.PlaceOrderResponse;
 import com.rajbhog.service.InvoiceService;
 import com.rajbhog.service.OrderService;
 
+import org.springframework.validation.annotation.Validated;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 
 @RestController
 @RequestMapping("/api/orders")
 @RequiredArgsConstructor
+@Validated
 @Tag(name = "Orders")
 public class OrderController {
 
@@ -64,7 +68,8 @@ public class OrderController {
     @PostMapping("/{orderNumber}/return")
     public ResponseEntity<Void> requestReturn(
             @PathVariable String orderNumber,
-            @RequestParam String reason) {
+            @RequestParam @NotBlank(message = "Return reason is required")
+            @Size(min = 5, max = 500, message = "Return reason must be between 5 and 500 characters") String reason) {
 
         orderService.requestReturn(orderNumber, reason);
         return ResponseEntity.noContent().build();

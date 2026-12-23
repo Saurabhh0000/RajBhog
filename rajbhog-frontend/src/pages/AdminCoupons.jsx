@@ -25,6 +25,14 @@ import {
   toggleCouponStatus,
 } from "../api/admin/adminCouponApi";
 import AdminSelect from "../components/AdminSelect";
+import { getErrorMessage } from "../utils/getErrorMessage";
+import {
+  firstError,
+  validateCouponCode,
+  validateFutureDateTime,
+  validateNumber,
+  validateText,
+} from "../utils/validators";
 import PageLoader from "../components/PageLoader";
 import Pagination from "../components/Pagination";
 import { usePagination } from "../hooks/usePagination";
@@ -65,6 +73,7 @@ export default function AdminCoupons() {
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+  const [errors, setErrors] = useState({});
   const [togglingId, setTogglingId] = useState(null);
   const [copiedId, setCopiedId] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
@@ -162,20 +171,48 @@ export default function AdminCoupons() {
 
   const handleSubmit = async (e) => {
     e?.preventDefault();
-    if (!form.code.trim()) {
-      toast.error("Coupon code is required");
+    const isPercent = form.discountType === "PERCENT";
+    const nextErrors = {
+      code: validateCouponCode(form.code),
+      discountValue: validateNumber(form.discountValue, {
+        label: isPercent ? "Discount (%)" : "Discount amount",
+        required: true,
+        positive: true,
+        max: isPercent ? 100 : 100000,
+      }),
+      minOrderAmount: validateNumber(form.minOrderAmount, {
+        label: "Minimum order amount",
+        required: true,
+        min: 0,
+      }),
+      maxUsage: validateNumber(form.maxUsage, {
+        label: "Max usage",
+        required: true,
+        min: 1,
+        integer: true,
+      }),
+      expiryAt: validateFutureDateTime(form.expiryAt, {
+        label: "Expiry date",
+        required: true,
+        mustBeFuture: !editing,
+      }),
+      bannerText: form.showBanner
+        ? validateText(form.bannerText, { label: "Banner text", required: true, min: 5, max: 180 })
+        : "",
+    };
+    setErrors(nextErrors);
+    const first = firstError(nextErrors);
+    if (first) {
+      toast.error(first);
       return;
     }
-    if (form.showBanner && !form.bannerText.trim()) {
-      toast.error("Banner text is required when banner is enabled");
-      return;
-    }
+
     const payload = {
       ...form,
       code: form.code.trim().toUpperCase(),
-      discountValue: Number(form.discountValue) || 0,
-      minOrderAmount: Number(form.minOrderAmount) || 0,
-      maxUsage: Number(form.maxUsage) || 1,
+      discountValue: Number(form.discountValue),
+      minOrderAmount: Number(form.minOrderAmount),
+      maxUsage: Number(form.maxUsage),
     };
     try {
       setSubmitting(true);
@@ -187,9 +224,10 @@ export default function AdminCoupons() {
         toast.success(`Coupon ${payload.code} created`);
       }
       setShowForm(false);
+      setErrors({});
       await refreshCoupons();
     } catch (err) {
-      toast.error(err?.response?.data?.message || "Failed to save coupon");
+      toast.error(getErrorMessage(err, "Failed to save coupon"));
     } finally {
       setSubmitting(false);
     }
@@ -567,12 +605,12 @@ export default function AdminCoupons() {
               </button>
             </div>
 
-            <form className="radx-modal-body" onSubmit={handleSubmit}>
+            <form className="radx-modal-body" onSubmit={handleSubmit} noValidate>
               <div className="radx-field">
-                <label className="radx-label">Coupon Code</label>
+                <label className="radx-label">Coupon Code *</label>
                 <input
                   type="text"
-                  className="radx-input"
+                  className={`radx-input ${errors.code ? "rb-input-invalid" : ""}`}
                   style={{
                     fontFamily: "ui-monospace, monospace",
                     fontWeight: 800,
@@ -580,11 +618,13 @@ export default function AdminCoupons() {
                   }}
                   placeholder="e.g. RAJBHOG50"
                   value={form.code}
-                  onChange={(e) =>
-                    setForm({ ...form, code: e.target.value.toUpperCase() })
-                  }
+                  onChange={(e) => {
+                    setForm({ ...form, code: e.target.value.toUpperCase() });
+                    if (errors.code) setErrors((p) => ({ ...p, code: "" }));
+                  }}
                   autoFocus
                 />
+                {errors.code && <span className="rb-field-error">{errors.code}</span>}
               </div>
 
               <div className="radx-row-2">
@@ -596,61 +636,76 @@ export default function AdminCoupons() {
                     options={DISCOUNT_TYPE_OPTIONS}
                     fullWidth
                     ariaLabel="Discount type"
-                    onChange={(val) => setForm({ ...form, discountType: val })}
+                    onChange={(val) => {
+                      setForm({ ...form, discountType: val });
+                      if (errors.discountValue) setErrors((p) => ({ ...p, discountValue: "" }));
+                    }}
                   />
                 </div>
                 <div className="radx-field">
-                  <label className="radx-label">Discount Value</label>
+                  <label className="radx-label">
+                    Discount Value {form.discountType === "PERCENT" ? "(%)" : "(₹)"} *
+                  </label>
                   <input
                     type="number"
-                    min="0"
-                    className="radx-input"
+                    min="0.01"
+                    step="0.01"
+                    className={`radx-input ${errors.discountValue ? "rb-input-invalid" : ""}`}
                     value={form.discountValue}
-                    onChange={(e) =>
-                      setForm({ ...form, discountValue: e.target.value })
-                    }
+                    onChange={(e) => {
+                      setForm({ ...form, discountValue: e.target.value });
+                      if (errors.discountValue) setErrors((p) => ({ ...p, discountValue: "" }));
+                    }}
                   />
+                  {errors.discountValue && <span className="rb-field-error">{errors.discountValue}</span>}
                 </div>
               </div>
 
               <div className="radx-row-2">
                 <div className="radx-field">
-                  <label className="radx-label">Min Order Amount (₹)</label>
+                  <label className="radx-label">Min Order Amount (₹) *</label>
                   <input
                     type="number"
                     min="0"
-                    className="radx-input"
+                    className={`radx-input ${errors.minOrderAmount ? "rb-input-invalid" : ""}`}
                     value={form.minOrderAmount}
-                    onChange={(e) =>
-                      setForm({ ...form, minOrderAmount: e.target.value })
-                    }
+                    onChange={(e) => {
+                      setForm({ ...form, minOrderAmount: e.target.value });
+                      if (errors.minOrderAmount) setErrors((p) => ({ ...p, minOrderAmount: "" }));
+                    }}
                   />
+                  {errors.minOrderAmount && <span className="rb-field-error">{errors.minOrderAmount}</span>}
                 </div>
                 <div className="radx-field">
-                  <label className="radx-label">Max Usage</label>
+                  <label className="radx-label">Max Usage *</label>
                   <input
                     type="number"
                     min="1"
-                    className="radx-input"
+                    step="1"
+                    className={`radx-input ${errors.maxUsage ? "rb-input-invalid" : ""}`}
                     value={form.maxUsage}
-                    onChange={(e) =>
-                      setForm({ ...form, maxUsage: e.target.value })
-                    }
+                    onChange={(e) => {
+                      setForm({ ...form, maxUsage: e.target.value });
+                      if (errors.maxUsage) setErrors((p) => ({ ...p, maxUsage: "" }));
+                    }}
                   />
+                  {errors.maxUsage && <span className="rb-field-error">{errors.maxUsage}</span>}
                 </div>
               </div>
 
               <div className="radx-row-2">
                 <div className="radx-field">
-                  <label className="radx-label">Expiry Date &amp; Time</label>
+                  <label className="radx-label">Expiry Date &amp; Time *</label>
                   <input
                     type="datetime-local"
-                    className="radx-input"
+                    className={`radx-input ${errors.expiryAt ? "rb-input-invalid" : ""}`}
                     value={form.expiryAt}
-                    onChange={(e) =>
-                      setForm({ ...form, expiryAt: e.target.value })
-                    }
+                    onChange={(e) => {
+                      setForm({ ...form, expiryAt: e.target.value });
+                      if (errors.expiryAt) setErrors((p) => ({ ...p, expiryAt: "" }));
+                    }}
                   />
+                  {errors.expiryAt && <span className="rb-field-error">{errors.expiryAt}</span>}
                 </div>
                 <div className="radx-field">
                   <span className="radx-label">Target Audience</span>
@@ -673,9 +728,10 @@ export default function AdminCoupons() {
                 <button
                   type="button"
                   className={`radx-switch ${form.showBanner ? "on" : "off"}`}
-                  onClick={() =>
-                    setForm({ ...form, showBanner: !form.showBanner })
-                  }
+                  onClick={() => {
+                    setForm({ ...form, showBanner: !form.showBanner });
+                    if (errors.bannerText) setErrors((p) => ({ ...p, bannerText: "" }));
+                  }}
                 >
                   <span className="radx-switch-thumb" />
                 </button>
@@ -683,16 +739,18 @@ export default function AdminCoupons() {
 
               {form.showBanner && (
                 <div className="radx-field">
-                  <label className="radx-label">Banner Text</label>
+                  <label className="radx-label">Banner Text *</label>
                   <input
                     type="text"
-                    className="radx-input"
+                    className={`radx-input ${errors.bannerText ? "rb-input-invalid" : ""}`}
                     placeholder="e.g. Get ₹100 OFF on orders above ₹500"
                     value={form.bannerText}
-                    onChange={(e) =>
-                      setForm({ ...form, bannerText: e.target.value })
-                    }
+                    onChange={(e) => {
+                      setForm({ ...form, bannerText: e.target.value });
+                      if (errors.bannerText) setErrors((p) => ({ ...p, bannerText: "" }));
+                    }}
                   />
+                  {errors.bannerText && <span className="rb-field-error">{errors.bannerText}</span>}
                 </div>
               )}
 

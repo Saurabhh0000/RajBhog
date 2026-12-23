@@ -38,6 +38,13 @@ import {
 } from "../api/user/addressApi";
 import PageLoader from "../components/PageLoader";
 import { getErrorMessage } from "../utils/getErrorMessage";
+import {
+  firstError,
+  validateName,
+  validatePhone,
+  validatePincode,
+  validateText,
+} from "../utils/validators";
 import "../styles/UserPortal.css";
 
 const EMPTY_ADDR = {
@@ -79,6 +86,9 @@ export default function UserSettings() {
 
   const [phoneInput, setPhoneInput] = useState("");
   const [addressInput, setAddressInput] = useState(EMPTY_ADDR);
+  const [nameError, setNameError] = useState("");
+  const [phoneError, setPhoneError] = useState("");
+  const [addrErrors, setAddrErrors] = useState({});
 
   const anyModalOpen = showPhoneModal || showAddressModal || Boolean(deleteTarget);
 
@@ -153,11 +163,14 @@ export default function UserSettings() {
   );
 
   const saveName = async () => {
-    const trimmed = fullName.trim();
-    if (!trimmed || trimmed.length < 3) {
-      toast.error("Please enter your full name (at least 3 characters)");
+    const err = validateName(fullName, { label: "Full name", required: true, min: 3, max: 80 });
+    if (err) {
+      setNameError(err);
+      toast.error(err);
       return;
     }
+    setNameError("");
+    const trimmed = fullName.trim();
     try {
       setSavingName(true);
       await updateFullName(trimmed);
@@ -173,10 +186,13 @@ export default function UserSettings() {
 
   const savePhone = async () => {
     const clean = phoneInput.replace(/\D/g, "");
-    if (!/^[6-9]\d{9}$/.test(clean)) {
-      toast.error("Enter a valid 10-digit Indian mobile number");
+    const err = validatePhone(clean, { label: "Mobile number", required: true, strictIndian: true });
+    if (err) {
+      setPhoneError(err);
+      toast.error(err);
       return;
     }
+    setPhoneError("");
     try {
       setSavingPhone(true);
       await addPhone({ phoneNumber: clean });
@@ -193,13 +209,16 @@ export default function UserSettings() {
 
   const saveAddress = async () => {
     const { addressLine1, city, state, pincode } = addressInput;
-    if (
-      !addressLine1.trim() ||
-      !city.trim() ||
-      !state.trim() ||
-      !/^\d{6}$/.test(pincode.trim())
-    ) {
-      toast.error("Fill all required fields with a valid 6-digit pincode");
+    const nextErrors = {
+      addressLine1: validateText(addressLine1, { label: "Address Line 1", required: true, min: 5, max: 200 }),
+      city: validateText(city, { label: "City", required: true, min: 2, max: 80 }),
+      state: validateText(state, { label: "State", required: true, min: 2, max: 80 }),
+      pincode: validatePincode(pincode, { required: true }),
+    };
+    setAddrErrors(nextErrors);
+    const first = firstError(nextErrors);
+    if (first) {
+      toast.error(first);
       return;
     }
     try {
@@ -431,12 +450,16 @@ export default function UserSettings() {
                 <input
                   id="prof-fullname"
                   type="text"
-                  className="rup-input has-ico"
+                  className={`rup-input has-ico ${nameError ? "rb-input-invalid" : ""}`}
                   value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
+                  onChange={(e) => {
+                    setFullName(e.target.value);
+                    if (nameError) setNameError("");
+                  }}
                   placeholder="Enter your full name"
                 />
               </div>
+              {nameError && <span className="rb-field-error">{nameError}</span>}
             </div>
 
             <div className="rup-field">
@@ -769,11 +792,15 @@ export default function UserSettings() {
                   id="modal-phone-input"
                   type="tel"
                   maxLength={10}
-                  className="rup-input"
+                  className={`rup-input ${phoneError ? "rb-input-invalid" : ""}`}
                   value={phoneInput}
-                  onChange={(e) => setPhoneInput(e.target.value.replace(/\D/g, ""))}
+                  onChange={(e) => {
+                    setPhoneInput(e.target.value.replace(/\D/g, ""));
+                    if (phoneError) setPhoneError("");
+                  }}
                   placeholder="9876543210"
                 />
+                {phoneError && <span className="rb-field-error">{phoneError}</span>}
               </div>
             </div>
             <div className="rmd-foot">
@@ -833,13 +860,15 @@ export default function UserSettings() {
                 </label>
                 <input
                   id="addr-line1"
-                  className="rup-input"
+                  className={`rup-input ${addrErrors.addressLine1 ? "rb-input-invalid" : ""}`}
                   value={addressInput.addressLine1}
-                  onChange={(e) =>
-                    setAddressInput({ ...addressInput, addressLine1: e.target.value })
-                  }
+                  onChange={(e) => {
+                    setAddressInput({ ...addressInput, addressLine1: e.target.value });
+                    if (addrErrors.addressLine1) setAddrErrors((p) => ({ ...p, addressLine1: "" }));
+                  }}
                   placeholder="House no., Building"
                 />
+                {addrErrors.addressLine1 && <span className="rb-field-error">{addrErrors.addressLine1}</span>}
               </div>
               <div className="rup-field">
                 <label className="rup-label" htmlFor="addr-line2">
@@ -862,13 +891,15 @@ export default function UserSettings() {
                   </label>
                   <input
                     id="addr-city"
-                    className="rup-input"
+                    className={`rup-input ${addrErrors.city ? "rb-input-invalid" : ""}`}
                     value={addressInput.city}
-                    onChange={(e) =>
-                      setAddressInput({ ...addressInput, city: e.target.value })
-                    }
+                    onChange={(e) => {
+                      setAddressInput({ ...addressInput, city: e.target.value });
+                      if (addrErrors.city) setAddrErrors((p) => ({ ...p, city: "" }));
+                    }}
                     placeholder="Nokha"
                   />
+                  {addrErrors.city && <span className="rb-field-error">{addrErrors.city}</span>}
                 </div>
                 <div className="rup-field">
                   <label className="rup-label" htmlFor="addr-state">
@@ -876,13 +907,15 @@ export default function UserSettings() {
                   </label>
                   <input
                     id="addr-state"
-                    className="rup-input"
+                    className={`rup-input ${addrErrors.state ? "rb-input-invalid" : ""}`}
                     value={addressInput.state}
-                    onChange={(e) =>
-                      setAddressInput({ ...addressInput, state: e.target.value })
-                    }
+                    onChange={(e) => {
+                      setAddressInput({ ...addressInput, state: e.target.value });
+                      if (addrErrors.state) setAddrErrors((p) => ({ ...p, state: "" }));
+                    }}
                     placeholder="Bihar"
                   />
+                  {addrErrors.state && <span className="rb-field-error">{addrErrors.state}</span>}
                 </div>
               </div>
               <div className="rup-field">
@@ -891,17 +924,19 @@ export default function UserSettings() {
                 </label>
                 <input
                   id="addr-pin"
-                  className="rup-input"
+                  className={`rup-input ${addrErrors.pincode ? "rb-input-invalid" : ""}`}
                   maxLength={6}
                   value={addressInput.pincode}
-                  onChange={(e) =>
+                  onChange={(e) => {
                     setAddressInput({
                       ...addressInput,
                       pincode: e.target.value.replace(/\D/g, ""),
-                    })
-                  }
+                    });
+                    if (addrErrors.pincode) setAddrErrors((p) => ({ ...p, pincode: "" }));
+                  }}
                   placeholder="802215"
                 />
+                {addrErrors.pincode && <span className="rb-field-error">{addrErrors.pincode}</span>}
               </div>
             </div>
             <div className="rmd-foot">

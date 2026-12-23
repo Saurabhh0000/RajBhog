@@ -21,6 +21,16 @@ import {
 import PageLoader from "../components/PageLoader";
 import AdminSelect from "../components/AdminSelect";
 import { getErrorMessage } from "../utils/getErrorMessage";
+import {
+  firstError,
+  validateBankAccount,
+  validateDrivingLicense,
+  validateIfsc,
+  validateName,
+  validatePhone,
+  validateUpi,
+  validateVehicleNumber,
+} from "../utils/validators";
 import "../styles/DeliveryDashboard.css";
 
 const VEHICLE_OPTIONS = [
@@ -105,13 +115,44 @@ export default function DeliverySettings() {
 
   const handleSave = async (e) => {
     e.preventDefault();
-    if (!form.fullName.trim()) {
-      toast.error("Full name is required");
+    const isBicycle = form.vehicleType === "BICYCLE";
+    const errs = {
+      fullName: validateName(form.fullName, { label: "Full name", required: true }),
+      phone: validatePhone(form.phone, { label: "Mobile number", required: false, strictIndian: true }),
+      vehicleNumber: isBicycle
+        ? ""
+        : validateVehicleNumber(form.vehicleNumber, { required: false }),
+      drivingLicenseNumber: isBicycle
+        ? ""
+        : validateDrivingLicense(form.drivingLicenseNumber, { required: false }),
+      bankAccountNumber: validateBankAccount(form.bankAccountNumber, { required: false }),
+      bankIfsc: validateIfsc(form.bankIfsc, { required: false }),
+      upiId: validateUpi(form.upiId, { required: false }),
+      emergencyContactPhone: validatePhone(form.emergencyContactPhone, {
+        label: "Emergency contact phone",
+        required: false,
+        strictIndian: true,
+      }),
+    };
+    const first = firstError(errs);
+    if (first) {
+      toast.error(first);
       return;
     }
     setSaving(true);
     try {
-      const res = await updateRiderSettings(form);
+      const res = await updateRiderSettings({
+        ...form,
+        fullName: form.fullName.trim(),
+        phone: form.phone.trim(),
+        vehicleNumber: form.vehicleNumber.trim().toUpperCase(),
+        drivingLicenseNumber: form.drivingLicenseNumber.trim().toUpperCase(),
+        bankIfsc: form.bankIfsc.trim().toUpperCase(),
+        bankAccountNumber: form.bankAccountNumber.trim().replace(/\s+/g, ""),
+        upiId: form.upiId.trim(),
+        emergencyContactName: form.emergencyContactName.trim(),
+        emergencyContactPhone: form.emergencyContactPhone.trim(),
+      });
       setProfile(res.data || null);
       if (setRiderProfile) setRiderProfile(res.data || null);
       toast.success("Delivery partner settings saved!");
@@ -271,6 +312,7 @@ export default function DeliverySettings() {
             {/* PROFILE, VEHICLE, BANK, EMERGENCY FORM */}
             <form
               onSubmit={handleSave}
+              noValidate
               style={{ display: "flex", flexDirection: "column", gap: 16 }}
             >
               {/* Personal Info */}

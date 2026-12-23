@@ -16,6 +16,7 @@ import com.rajbhog.dto.request.CategoryRequest;
 import com.rajbhog.dto.response.CategoryResponse;
 import com.rajbhog.service.CategoryService;
 
+import jakarta.validation.Valid;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 
@@ -36,14 +37,14 @@ public class CategoryController {
     // 🔐 ADMIN
     @PostMapping
     public ResponseEntity<CategoryResponse> create(
-            @RequestBody CategoryRequest request) {
+            @Valid @RequestBody CategoryRequest request) {
         return ResponseEntity.ok(categoryService.createCategory(request));
     }
 
     @PutMapping("/{id}")
     public ResponseEntity<CategoryResponse> update(
             @PathVariable Long id,
-            @RequestBody CategoryRequest request) {
+            @Valid @RequestBody CategoryRequest request) {
         return ResponseEntity.ok(categoryService.updateCategory(id, request));
     }
 

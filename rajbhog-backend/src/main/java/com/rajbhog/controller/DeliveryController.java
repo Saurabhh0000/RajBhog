@@ -23,6 +23,7 @@ import com.rajbhog.dto.response.DeliveryOrderResponse;
 import com.rajbhog.dto.response.DeliverySettingsResponse;
 import com.rajbhog.service.DeliveryService;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 @RestController
@@ -84,14 +85,14 @@ public class DeliveryController {
     public ResponseEntity<DeliveryOrderResponse> submitQualityCheck(
             Authentication auth,
             @PathVariable String orderNumber,
-            @RequestBody DeliveryQcRequest request) {
+            @Valid @RequestBody DeliveryQcRequest request) {
         return ResponseEntity.ok(deliveryService.submitQualityCheck(auth.getName(), orderNumber, request));
     }
 
     @PatchMapping("/location")
     public ResponseEntity<DeliverySettingsResponse> updateLocation(
             Authentication auth,
-            @RequestBody UpdateRiderLocationRequest request) {
+            @Valid @RequestBody UpdateRiderLocationRequest request) {
         return ResponseEntity.ok(deliveryService.updateLocation(auth.getName(), request));
     }
 
@@ -110,7 +111,7 @@ public class DeliveryController {
     @PutMapping("/settings")
     public ResponseEntity<DeliverySettingsResponse> updateSettings(
             Authentication auth,
-            @RequestBody UpdateRiderSettingsRequest request) {
+            @Valid @RequestBody UpdateRiderSettingsRequest request) {
         return ResponseEntity.ok(deliveryService.updateSettings(auth.getName(), request));
     }
 

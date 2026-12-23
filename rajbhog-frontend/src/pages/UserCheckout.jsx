@@ -156,11 +156,19 @@ export default function Checkout() {
   }, [location.state, subtotal, handleApplyCouponAuto]);
 
   const handleApplyCoupon = async () => {
-    if (!coupon.trim()) return;
+    const cleaned = coupon.trim().toUpperCase();
+    if (!cleaned) {
+      toast.error("Please enter a coupon code");
+      return;
+    }
+    if (!/^[A-Z0-9_-]{3,32}$/.test(cleaned)) {
+      toast.error("Enter a valid coupon code (letters, numbers, - or _)");
+      return;
+    }
     setApplyingCoupon(true);
     try {
       const res = await applyCoupon({
-        code: coupon.trim(),
+        code: cleaned,
         orderAmount: subtotal,
       });
       setDiscount(Number(res.data.discount));

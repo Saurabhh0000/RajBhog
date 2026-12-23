@@ -104,7 +104,7 @@ public class AdminDeliveryBoyController {
     @PostMapping("/{id}/attendance")
     public ResponseEntity<DeliveryAttendanceResponse> markAttendance(
             @PathVariable Long id,
-            @RequestBody MarkAttendanceRequest request) {
+            @Validated @RequestBody MarkAttendanceRequest request) {
         return ResponseEntity.ok(adminDeliveryBoyService.markAttendance(id, request));
     }
 

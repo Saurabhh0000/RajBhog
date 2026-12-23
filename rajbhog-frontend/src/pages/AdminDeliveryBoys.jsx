@@ -31,6 +31,16 @@ import AdminSelect from "../components/AdminSelect";
 import Pagination from "../components/Pagination";
 import { usePagination } from "../hooks/usePagination";
 import { getErrorMessage } from "../utils/getErrorMessage";
+import {
+  firstError,
+  validateDrivingLicense,
+  validateEmail,
+  validateName,
+  validateNumber,
+  validatePhone,
+  validateText,
+  validateVehicleNumber,
+} from "../utils/validators";
 import { useLiveUpdates } from "../hooks/useLiveUpdates";
 import "../styles/AdminDeliveryBoys.css";
 
@@ -238,12 +248,31 @@ export default function AdminDeliveryBoys() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!form.fullName.trim()) {
-      toast.error("Please enter the delivery partner's full name");
-      return;
-    }
-    if (!editing && !form.email.trim()) {
-      toast.error("Please enter an email address for OTP login");
+    const isBicycle = form.vehicleType === "BICYCLE";
+    const riderErrs = {
+      fullName: validateName(form.fullName, { label: "Full name", required: true }),
+      email: editing ? "" : validateEmail(form.email, { label: "Email address", required: true }),
+      phone: validatePhone(form.phone, { label: "Mobile number", required: false, strictIndian: true }),
+      vehicleNumber: isBicycle
+        ? ""
+        : validateVehicleNumber(form.vehicleNumber, { required: false }),
+      drivingLicenseNumber: isBicycle
+        ? ""
+        : validateDrivingLicense(form.drivingLicenseNumber, { required: false }),
+      monthlySalary: validateNumber(form.monthlySalary, {
+        label: "Monthly salary",
+        required: false,
+        min: 0,
+      }),
+      perDeliveryIncentive: validateNumber(form.perDeliveryIncentive, {
+        label: "Per-delivery bonus",
+        required: false,
+        min: 0,
+      }),
+    };
+    const err = firstError(riderErrs);
+    if (err) {
+      toast.error(err);
       return;
     }
 
@@ -251,8 +280,8 @@ export default function AdminDeliveryBoys() {
       fullName: form.fullName.trim(),
       phone: form.phone.trim(),
       vehicleType: form.vehicleType,
-      vehicleNumber: form.vehicleNumber.trim(),
-      drivingLicenseNumber: form.drivingLicenseNumber.trim(),
+      vehicleNumber: form.vehicleNumber.trim().toUpperCase(),
+      drivingLicenseNumber: form.drivingLicenseNumber.trim().toUpperCase(),
       monthlySalary: form.monthlySalary ? Number(form.monthlySalary) : 0,
       perDeliveryIncentive: form.perDeliveryIncentive
         ? Number(form.perDeliveryIncentive)
@@ -301,8 +330,12 @@ export default function AdminDeliveryBoys() {
   const handleSubmitPayout = async (e) => {
     e.preventDefault();
     if (!payoutTarget) return;
-    if (!payoutForm.amount || Number(payoutForm.amount) <= 0) {
-      toast.error("Enter a valid payout amount");
+    const payoutErr = firstError({
+      amount: validateNumber(payoutForm.amount, { label: "Payout amount", required: true, positive: true }),
+      periodLabel: validateText(payoutForm.periodLabel, { label: "Month / Period", required: true, min: 3, max: 60 }),
+    });
+    if (payoutErr) {
+      toast.error(payoutErr);
       return;
     }
     setSavingPayout(true);
@@ -784,7 +817,7 @@ export default function AdminDeliveryBoys() {
               </button>
             </div>
 
-            <form onSubmit={handleSubmit}>
+            <form onSubmit={handleSubmit} noValidate>
               <div className="radb-modal-body">
                 <div className="radb-field">
                   <label>Full Name</label>
@@ -949,7 +982,7 @@ export default function AdminDeliveryBoys() {
               </button>
             </div>
 
-            <form onSubmit={handleSubmitPayout}>
+            <form onSubmit={handleSubmitPayout} noValidate>
               <div className="radb-modal-body">
                 {(payoutTarget.upiId || payoutTarget.bankAccountNumber) && (
                   <div className="radb-note">
@@ -1194,7 +1227,7 @@ export default function AdminDeliveryBoys() {
                 <X size={16} />
               </button>
             </div>
-            <form onSubmit={handleApplyHike}>
+            <form onSubmit={handleApplyHike} noValidate>
               <div className="radb-modal-body">
                 <div className="radb-note">
                   Rating:{" "}

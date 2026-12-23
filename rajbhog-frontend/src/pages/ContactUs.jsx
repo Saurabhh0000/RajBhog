@@ -17,6 +17,14 @@ import {
   User,
 } from "lucide-react";
 import { submitContact } from "../api/public/contactApi";
+import { getErrorMessage } from "../utils/getErrorMessage";
+import {
+  firstError,
+  validateEmail,
+  validateName,
+  validatePhone,
+  validateText,
+} from "../utils/validators";
 import Navbar from "../components/Navbar";
 import ctaKitchenBannerImg from "../assets/home/cta-kitchen-banner.jpg";
 import "../styles/ContactUs.css";
@@ -36,6 +44,7 @@ export default function ContactUs() {
   const [submitted, setSubmitted] = useState(false);
   const [submittedMeta, setSubmittedMeta] = useState({ name: "", email: "" });
   const [errorMsg, setErrorMsg] = useState("");
+  const [errors, setErrors] = useState({});
 
   const loggedInUser = localStorage.getItem("fullName");
 
@@ -51,11 +60,16 @@ export default function ContactUs() {
     const { name, value } = e.target;
     if (name === "message" && value.length > MAX_MESSAGE) return;
     setErrorMsg("");
-    setForm((prev) => ({ ...prev, [name]: value }));
+    if (errors[name]) setErrors((prev) => ({ ...prev, [name]: "" }));
+    setForm((prev) => ({
+      ...prev,
+      [name]: name === "phone" ? value.replace(/[^\d+\s-]/g, "").slice(0, 15) : value,
+    }));
   };
 
   const selectTopic = (topic) => {
     setErrorMsg("");
+    if (errors.subject) setErrors((prev) => ({ ...prev, subject: "" }));
     setForm((prev) => ({ ...prev, subject: topic }));
   };
 
@@ -63,45 +77,51 @@ export default function ContactUs() {
     e.preventDefault();
     setErrorMsg("");
 
+    const nextErrors = {
+      name: validateName(form.name, { label: "Full name", required: true }),
+      email: validateEmail(form.email, { required: true }),
+      phone: validatePhone(form.phone, { required: false, strictIndian: true }),
+      subject: validateText(form.subject, { label: "Subject", required: true, min: 3, max: 150 }),
+      message: validateText(form.message, { label: "Message", required: true, min: 10, max: MAX_MESSAGE }),
+    };
+    setErrors(nextErrors);
+    const first = firstError(nextErrors);
+    if (first) {
+      setErrorMsg(first);
+      toast.error(first);
+      return;
+    }
+
     const trimmedName = form.name.trim();
     const trimmedEmail = form.email.trim();
     const trimmedSubject = form.subject.trim();
     const trimmedMessage = form.message.trim();
-
-    if (!trimmedName || !trimmedEmail || !trimmedSubject || !trimmedMessage) {
-      const msg = "Please fill in all required fields.";
-      setErrorMsg(msg);
-      toast.error(msg);
-      return;
-    }
-
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(trimmedEmail)) {
-      const msg = "Please enter a valid email address.";
-      setErrorMsg(msg);
-      toast.error(msg);
-      return;
-    }
+    const cleanedPhone = form.phone.replace(/\D/g, "");
+    const phonePayload =
+      cleanedPhone.length === 12 && cleanedPhone.startsWith("91")
+        ? cleanedPhone.slice(2)
+        : cleanedPhone;
 
     try {
       setLoading(true);
       await submitContact({
         name: trimmedName,
         email: trimmedEmail,
-        phone: form.phone.trim(),
+        phone: phonePayload,
         subject: trimmedSubject,
         message: trimmedMessage,
       });
       toast.success("Support request submitted successfully!");
       setSubmittedMeta({ name: trimmedName, email: trimmedEmail });
       setSubmitted(true);
+      setErrors({});
       setForm((prev) => ({
         ...prev,
         subject: "",
         message: "",
       }));
-    } catch {
-      const msg = "Failed to submit your request. Please try again.";
+    } catch (err) {
+      const msg = getErrorMessage(err, "Failed to submit your request. Please try again.");
       setErrorMsg(msg);
       toast.error(msg);
     } finally {
@@ -309,9 +329,12 @@ export default function ContactUs() {
                             onChange={onChange}
                             placeholder="Your full name"
                             autoComplete="name"
+                            className={errors.name ? "rb-input-invalid" : ""}
+                            aria-invalid={Boolean(errors.name)}
                             required
                           />
                         </div>
+                        {errors.name && <span className="rb-field-error">{errors.name}</span>}
                       </div>
 
                       <div className="rbc-field">
@@ -329,9 +352,12 @@ export default function ContactUs() {
                             placeholder="you@example.com"
                             autoComplete="email"
                             inputMode="email"
+                            className={errors.email ? "rb-input-invalid" : ""}
+                            aria-invalid={Boolean(errors.email)}
                             required
                           />
                         </div>
+                        {errors.email && <span className="rb-field-error">{errors.email}</span>}
                       </div>
                     </div>
 
@@ -349,11 +375,14 @@ export default function ContactUs() {
                             type="tel"
                             value={form.phone}
                             onChange={onChange}
-                            placeholder="+91 XXXXX XXXXX"
+                            placeholder="10-digit mobile number"
                             autoComplete="tel"
                             inputMode="tel"
+                            className={errors.phone ? "rb-input-invalid" : ""}
+                            aria-invalid={Boolean(errors.phone)}
                           />
                         </div>
+                        {errors.phone && <span className="rb-field-error">{errors.phone}</span>}
                       </div>
 
                       <div className="rbc-field">
@@ -373,9 +402,12 @@ export default function ContactUs() {
                             value={form.subject}
                             onChange={onChange}
                             placeholder="How can we help?"
+                            className={errors.subject ? "rb-input-invalid" : ""}
+                            aria-invalid={Boolean(errors.subject)}
                             required
                           />
                         </div>
+                        {errors.subject && <span className="rb-field-error">{errors.subject}</span>}
                       </div>
                     </div>
 
@@ -395,8 +427,11 @@ export default function ContactUs() {
                         value={form.message}
                         onChange={onChange}
                         placeholder="Share details about your question, product enquiry or order..."
+                        className={errors.message ? "rb-input-invalid" : ""}
+                        aria-invalid={Boolean(errors.message)}
                         required
                       />
+                      {errors.message && <span className="rb-field-error">{errors.message}</span>}
                     </div>
 
                     <div className="rbc-submit-row">

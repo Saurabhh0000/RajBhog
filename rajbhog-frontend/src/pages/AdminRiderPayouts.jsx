@@ -161,8 +161,16 @@ export default function AdminRiderPayouts() {
 
   const handleSave = async (e) => {
     e.preventDefault();
-    if (!form.deliveryBoyId || !form.amount || Number(form.amount) <= 0) {
-      toast.error("Select a rider and enter a valid amount");
+    if (!form.deliveryBoyId) {
+      toast.error("Please select a delivery partner");
+      return;
+    }
+    if (!form.amount || Number.isNaN(Number(form.amount)) || Number(form.amount) <= 0) {
+      toast.error("Enter a valid payout amount greater than ₹0");
+      return;
+    }
+    if (!form.periodLabel.trim() || form.periodLabel.trim().length < 3) {
+      toast.error("Enter a valid month / period label (e.g. December 2026)");
       return;
     }
     setSaving(true);
@@ -383,7 +391,7 @@ export default function AdminRiderPayouts() {
                 <X size={16} />
               </button>
             </div>
-            <form onSubmit={handleSave}>
+            <form onSubmit={handleSave} noValidate>
               <div className="radb-modal-body">
                 <div className="radb-field">
                   <label>Delivery Boy</label>

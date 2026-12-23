@@ -351,3 +351,70 @@ select option:checked {
     opacity: 1;
   }
 }
+
+/* ============================================================
+   GLOBAL FORM VALIDATION STYLES (single-line error border)
+   Used consistently across Public, Customer, Admin & Delivery
+   ============================================================ */
+.rb-input-invalid,
+input.rb-input-invalid,
+textarea.rb-input-invalid,
+select.rb-input-invalid,
+.rb-input-invalid input,
+.rb-input-invalid textarea {
+  border-color: #be123c !important;
+  background-color: #fffafb !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.rb-input-invalid:focus,
+input.rb-input-invalid:focus,
+textarea.rb-input-invalid:focus,
+select.rb-input-invalid:focus {
+  border-color: #9f1239 !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.rb-field-error {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 5px;
+  font-family: "Manrope", system-ui, -apple-system, sans-serif;
+  font-size: 0.76rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: #be123c;
+}
+
+.rb-field-error::before {
+  content: "!";
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #ffe4e6;
+  color: #be123c;
+  font-size: 0.68rem;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.rb-form-banner-error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 13px;
+  margin-bottom: 12px;
+  border-radius: 12px;
+  background: #fff1f2;
+  border: 1px solid #fecdd3;
+  color: #9f1239;
+  font-family: "Manrope", system-ui, -apple-system, sans-serif;
+  font-size: 0.81rem;
+  font-weight: 600;
+}

@@ -41,8 +41,8 @@ export default function ReturnModal({ orderNumber, onClose, onSubmit }) {
       setError("Please select a return reason before submitting.");
       return;
     }
-    if (isOther && !customReason.trim()) {
-      setError("Please describe your reason in the box below.");
+    if (isOther && customReason.trim().length < 5) {
+      setError("Please describe your reason in at least 5 characters.");
       return;
     }
     setError("");
@@ -131,7 +131,7 @@ export default function ReturnModal({ orderNumber, onClose, onSubmit }) {
               </label>
               <textarea
                 id="rmd-return-custom"
-                className="rmd-textarea"
+                className={`rmd-textarea ${error && isOther ? "rb-input-invalid" : ""}`}
                 placeholder="Tell us more about the issue with your order…"
                 value={customReason}
                 onChange={(e) => {

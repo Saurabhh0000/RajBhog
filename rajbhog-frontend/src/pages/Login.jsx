@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { sendOtp, verifyOtp } from "../api/admin/authApi";
 import { addToCart } from "../api/user/cartApi";
 import { getErrorMessage } from "../utils/getErrorMessage";
+import { validateEmail, validateOtp } from "../utils/validators";
 import {
   AlertCircle,
   ArrowLeft,
@@ -175,6 +176,7 @@ export default function Login() {
   const [otp, setOtp] = useState(["", "", "", "", "", ""]);
   const [otpStatus, setOtpStatus] = useState("");
   const [alert, setAlert] = useState({ type: "", message: "" });
+  const [fieldErrors, setFieldErrors] = useState({ email: "", otp: "" });
 
   const firstOtpRef = useRef(null);
 
@@ -223,17 +225,14 @@ export default function Login() {
   const handleSendOtp = async () => {
     clearAlert();
     const trimmed = email.trim();
-    if (!trimmed) {
-      showAlert("error", "Please enter your email address.");
-      toast.error("Missing Email", "Enter your email address to continue.");
+    const emailErr = validateEmail(trimmed);
+    if (emailErr) {
+      setFieldErrors((prev) => ({ ...prev, email: emailErr }));
+      showAlert("error", emailErr);
+      toast.error(!trimmed ? "Missing Email" : "Invalid Email", emailErr);
       return;
     }
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(trimmed)) {
-      showAlert("error", "Enter a valid email address.");
-      toast.error("Invalid Email", "Please check your email format.");
-      return;
-    }
+    setFieldErrors((prev) => ({ ...prev, email: "" }));
     try {
       setLoading(true);
       await sendOtp(trimmed);
@@ -255,11 +254,15 @@ export default function Login() {
   const handleVerifyOtp = async () => {
     clearAlert();
     const otpValue = otp.join("");
-    if (otpValue.length !== 6) {
-      showAlert("error", "Please enter the complete 6-digit OTP.");
-      toast.error("Incomplete Code", "Enter all 6 digits to sign in.");
+    const otpErr = validateOtp(otpValue, 6);
+    if (otpErr) {
+      setFieldErrors((prev) => ({ ...prev, otp: otpErr }));
+      setOtpStatus("error");
+      showAlert("error", otpErr);
+      toast.error("Incomplete Code", otpErr);
       return;
     }
+    setFieldErrors((prev) => ({ ...prev, otp: "" }));
     try {
       setLoading(true);
       const res = await verifyOtp(email.trim(), otpValue);
@@ -327,6 +330,7 @@ export default function Login() {
     next[index] = v;
     setOtp(next);
     if (otpStatus) setOtpStatus("");
+    if (fieldErrors.otp) setFieldErrors((prev) => ({ ...prev, otp: "" }));
     if (v && index < 5) document.getElementById(`otp-${index + 1}`)?.focus();
   };
 
@@ -500,19 +504,26 @@ export default function Login() {
                       <label className="rbl-label" htmlFor="rb-email">
                         Email address
                       </label>
-                      <div className="rbl-input-box">
+                      <div className={`rbl-input-box ${fieldErrors.email ? "rb-input-invalid" : ""}`}>
                         <Mail size={17} className="rbl-input-icon" aria-hidden="true" />
                         <input
                           id="rb-email"
                           type="email"
                           placeholder="you@example.com"
                           value={email}
-                          onChange={(e) => setEmail(e.target.value)}
+                          onChange={(e) => {
+                            setEmail(e.target.value);
+                            if (fieldErrors.email) setFieldErrors((prev) => ({ ...prev, email: "" }));
+                          }}
                           className="rbl-input"
                           autoComplete="email"
                           inputMode="email"
+                          aria-invalid={Boolean(fieldErrors.email)}
                         />
                       </div>
+                      {fieldErrors.email && (
+                        <span className="rb-field-error" role="alert">{fieldErrors.email}</span>
+                      )}
                     </div>
 
                     <button
@@ -589,6 +600,7 @@ export default function Login() {
 
                   <form
                     className="rbl-form"
+                    noValidate
                     onSubmit={(e) => {
                       e.preventDefault();
                       handleVerifyOtp();
@@ -621,6 +633,9 @@ export default function Login() {
                         />
                       ))}
                     </div>
+                    {fieldErrors.otp && (
+                      <span className="rb-field-error" role="alert">{fieldErrors.otp}</span>
+                    )}
 
                     <button
                       type="submit"

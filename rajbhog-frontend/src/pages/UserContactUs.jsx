@@ -15,11 +15,20 @@ import {
 } from "lucide-react";
 import { submitContact } from "../api/public/contactApi";
 import { getMyProfile } from "../api/user/profileApi";
+import { getErrorMessage } from "../utils/getErrorMessage";
+import {
+  firstError,
+  validateEmail,
+  validateName,
+  validatePhone,
+  validateText,
+} from "../utils/validators";
 import "../styles/UserPortal.css";
 
 export default function UserContactUs() {
   const [loading, setLoading] = useState(false);
   const [profile, setProfile] = useState(null);
+  const [errors, setErrors] = useState({});
   const [form, setForm] = useState({
     name: "",
     email: "",
@@ -49,22 +58,48 @@ export default function UserContactUs() {
     };
   }, []);
 
-  const onChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
+  const onChange = (e) => {
+    const { name, value } = e.target;
+    if (errors[name]) setErrors((prev) => ({ ...prev, [name]: "" }));
+    setForm((prev) => ({
+      ...prev,
+      [name]: name === "phone" ? value.replace(/[^\d+\s-]/g, "").slice(0, 15) : value,
+    }));
+  };
 
   const submit = async (e) => {
     e.preventDefault();
-    if (!form.name.trim()) return toast.error("Please enter your full name");
-    if (!form.email.trim()) return toast.error("Please enter a valid email");
-    if (!form.subject.trim()) return toast.error("Please enter a subject");
-    if (!form.message.trim()) return toast.error("Please write your message");
+    const nextErrors = {
+      name: validateName(form.name, { label: "Full name", required: true }),
+      email: validateEmail(form.email, { required: true }),
+      phone: validatePhone(form.phone, { required: false, strictIndian: true }),
+      subject: validateText(form.subject, { label: "Subject", required: true, min: 3, max: 150 }),
+      message: validateText(form.message, { label: "Message", required: true, min: 10, max: 2000 }),
+    };
+    setErrors(nextErrors);
+    const first = firstError(nextErrors);
+    if (first) return toast.error(first);
+
+    const cleanedPhone = form.phone.replace(/\D/g, "");
+    const phonePayload =
+      cleanedPhone.length === 12 && cleanedPhone.startsWith("91")
+        ? cleanedPhone.slice(2)
+        : cleanedPhone;
 
     try {
       setLoading(true);
-      await submitContact(form);
+      await submitContact({
+        name: form.name.trim(),
+        email: form.email.trim(),
+        phone: phonePayload,
+        subject: form.subject.trim(),
+        message: form.message.trim(),
+      });
       toast.success("Message sent! We'll reply within 24 hours");
+      setErrors({});
       setForm((prev) => ({ ...prev, subject: "", message: "" }));
-    } catch {
-      toast.error("Something went wrong. Please try again.");
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Something went wrong. Please try again."));
     } finally {
       setLoading(false);
     }
@@ -174,13 +209,14 @@ export default function UserContactUs() {
                     id="uc-name"
                     name="name"
                     type="text"
-                    className="rup-input has-ico"
+                    className={`rup-input has-ico ${errors.name ? "rb-input-invalid" : ""}`}
                     value={form.name}
                     onChange={onChange}
                     placeholder="Your full name"
                     readOnly={Boolean(profile)}
                   />
                 </div>
+                {errors.name && <span className="rb-field-error">{errors.name}</span>}
               </div>
 
               <div className="rup-field">
@@ -193,13 +229,14 @@ export default function UserContactUs() {
                     id="uc-email"
                     name="email"
                     type="email"
-                    className="rup-input has-ico"
+                    className={`rup-input has-ico ${errors.email ? "rb-input-invalid" : ""}`}
                     value={form.email}
                     onChange={onChange}
                     placeholder="you@example.com"
                     readOnly={Boolean(profile)}
                   />
                 </div>
+                {errors.email && <span className="rb-field-error">{errors.email}</span>}
               </div>
             </div>
 
@@ -214,12 +251,13 @@ export default function UserContactUs() {
                     id="uc-phone"
                     name="phone"
                     type="tel"
-                    className="rup-input has-ico"
+                    className={`rup-input has-ico ${errors.phone ? "rb-input-invalid" : ""}`}
                     value={form.phone}
                     onChange={onChange}
-                    placeholder="+91 XXXXX XXXXX"
+                    placeholder="10-digit mobile number"
                   />
                 </div>
+                {errors.phone && <span className="rb-field-error">{errors.phone}</span>}
               </div>
 
               <div className="rup-field">
@@ -230,11 +268,12 @@ export default function UserContactUs() {
                   id="uc-subject"
                   name="subject"
                   type="text"
-                  className="rup-input"
+                  className={`rup-input ${errors.subject ? "rb-input-invalid" : ""}`}
                   value={form.subject}
                   onChange={onChange}
                   placeholder="Order, delivery, or product query"
                 />
+                {errors.subject && <span className="rb-field-error">{errors.subject}</span>}
               </div>
             </div>
 
@@ -245,12 +284,14 @@ export default function UserContactUs() {
               <textarea
                 id="uc-msg"
                 name="message"
-                className="rup-textarea"
+                className={`rup-textarea ${errors.message ? "rb-input-invalid" : ""}`}
                 rows={4}
+                maxLength={2000}
                 value={form.message}
                 onChange={onChange}
                 placeholder="Tell us how we can help…"
               />
+              {errors.message && <span className="rb-field-error">{errors.message}</span>}
             </div>
 
             <button

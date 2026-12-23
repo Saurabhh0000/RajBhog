@@ -37,12 +37,21 @@ export default function VariantForm({ productId, editing, onSave, onCancel }) {
       setError("Please enter a unit / pack size (e.g. 500g, 1L)");
       return;
     }
-    if (form.price === "" || Number(form.price) < 0) {
-      setError("Enter a valid non-negative price");
+    if (form.unit.trim().length > 40) {
+      setError("Unit label cannot exceed 40 characters");
       return;
     }
-    if (form.stock === "" || Number(form.stock) < 0) {
-      setError("Enter a valid non-negative stock quantity");
+    if (form.price === "" || Number.isNaN(Number(form.price)) || Number(form.price) <= 0) {
+      setError("Enter a valid price greater than ₹0");
+      return;
+    }
+    if (
+      form.stock === "" ||
+      Number.isNaN(Number(form.stock)) ||
+      !Number.isInteger(Number(form.stock)) ||
+      Number(form.stock) < 0
+    ) {
+      setError("Stock quantity must be a whole number (0 or more)");
       return;
     }
     setError("");

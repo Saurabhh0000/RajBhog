@@ -120,9 +120,9 @@ export default function AdminContacts() {
     const nextStatus = draft.status || c.status;
     const message = (draft.message || "").trim();
 
-    if ((nextStatus === "RESOLVED" || nextStatus === "CLOSED") && !message) {
+    if ((nextStatus === "RESOLVED" || nextStatus === "CLOSED") && message.length < 5) {
       toast.error(
-        `Please enter a resolution message before marking as ${nextStatus.toLowerCase()}.`,
+        `Please enter a resolution message (at least 5 characters) before marking as ${nextStatus.toLowerCase()}.`,
       );
       return;
     }
@@ -140,8 +140,8 @@ export default function AdminContacts() {
         return copy;
       });
       await refreshContacts();
-    } catch {
-      toast.error("Failed to update contact status");
+    } catch (err) {
+      toast.error(err?.response?.data?.message || "Failed to update contact status");
     } finally {
       setBusyId(null);
     }

@@ -18,6 +18,14 @@ import {
   updateAdminSettings,
 } from "../api/admin/adminSettingsApi";
 import PageLoader from "../components/PageLoader";
+import { getErrorMessage } from "../utils/getErrorMessage";
+import {
+  firstError,
+  validateEmail,
+  validateNumber,
+  validatePhone,
+  validateText,
+} from "../utils/validators";
 import "../styles/AdminConsole.css";
 
 const DEFAULT_SETTINGS = {
@@ -56,6 +64,7 @@ export default function AdminSettings() {
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [meta, setMeta] = useState({ updatedAt: null, updatedBy: null });
+  const [errors, setErrors] = useState({});
   const role = localStorage.getItem("role") || "ADMIN";
 
   useEffect(() => {
@@ -103,17 +112,47 @@ export default function AdminSettings() {
   const update = (patch) => {
     setSettings((prev) => ({ ...prev, ...patch }));
     setDirty(true);
+    const keys = Object.keys(patch);
+    if (keys.some((k) => errors[k])) {
+      setErrors((prev) => {
+        const next = { ...prev };
+        keys.forEach((k) => {
+          next[k] = "";
+        });
+        return next;
+      });
+    }
   };
 
   const handleSave = async () => {
-    if (!settings.storeName.trim() || !settings.supportEmail.trim()) {
-      toast.error("Store name and support email are required");
+    const nextErrors = {
+      storeName: validateText(settings.storeName, { label: "Store name", required: true, min: 2, max: 100 }),
+      supportEmail: validateEmail(settings.supportEmail, { label: "Support email", required: true }),
+      phone: validatePhone(settings.phone, { label: "Contact phone", required: false, strictIndian: true }),
+      freeDeliveryThreshold: validateNumber(settings.freeDeliveryThreshold, { label: "Free delivery threshold", required: true, min: 0 }),
+      deliveryFee: validateNumber(settings.deliveryFee, { label: "Standard delivery fee", required: true, min: 0 }),
+      lowStockThreshold: validateNumber(settings.lowStockThreshold, { label: "Low stock threshold", required: true, min: 1, integer: true }),
+    };
+    setErrors(nextErrors);
+    const first = firstError(nextErrors);
+    if (first) {
+      if (nextErrors.storeName || nextErrors.supportEmail || nextErrors.phone) {
+        setActiveTab("store");
+      } else if (nextErrors.freeDeliveryThreshold || nextErrors.deliveryFee) {
+        setActiveTab("delivery");
+      } else if (nextErrors.lowStockThreshold) {
+        setActiveTab("alerts");
+      }
+      toast.error(first);
       return;
     }
     try {
       setSaving(true);
       const res = await updateAdminSettings({
         ...settings,
+        storeName: settings.storeName.trim(),
+        supportEmail: settings.supportEmail.trim(),
+        phone: String(settings.phone || "").trim(),
         freeDeliveryThreshold: Math.max(
           0,
           Number(settings.freeDeliveryThreshold) || 0,
@@ -130,9 +169,10 @@ export default function AdminSettings() {
         updatedBy: d.updatedBy || null,
       });
       setDirty(false);
+      setErrors({});
       toast.success("Settings synced across all devices");
     } catch (e) {
-      toast.error(e?.response?.data?.message || "Failed to save settings");
+      toast.error(getErrorMessage(e, "Failed to save settings"));
     } finally {
       setSaving(false);
     }
@@ -242,13 +282,14 @@ export default function AdminSettings() {
 
                     <div className="radx-row-2">
                       <div className="radx-field">
-                        <label className="radx-label">Store Name</label>
+                        <label className="radx-label">Store Name *</label>
                         <input
                           type="text"
-                          className="radx-input"
+                          className={`radx-input ${errors.storeName ? "rb-input-invalid" : ""}`}
                           value={settings.storeName}
                           onChange={(e) => update({ storeName: e.target.value })}
                         />
+                        {errors.storeName && <span className="rb-field-error">{errors.storeName}</span>}
                       </div>
                       <div className="radx-field">
                         <label className="radx-label">Tagline</label>
@@ -263,24 +304,26 @@ export default function AdminSettings() {
 
                     <div className="radx-row-2">
                       <div className="radx-field">
-                        <label className="radx-label">Support Email</label>
+                        <label className="radx-label">Support Email *</label>
                         <input
                           type="email"
-                          className="radx-input"
+                          className={`radx-input ${errors.supportEmail ? "rb-input-invalid" : ""}`}
                           value={settings.supportEmail}
                           onChange={(e) =>
                             update({ supportEmail: e.target.value })
                           }
                         />
+                        {errors.supportEmail && <span className="rb-field-error">{errors.supportEmail}</span>}
                       </div>
                       <div className="radx-field">
                         <label className="radx-label">Contact Phone</label>
                         <input
                           type="tel"
-                          className="radx-input"
+                          className={`radx-input ${errors.phone ? "rb-input-invalid" : ""}`}
                           value={settings.phone}
                           onChange={(e) => update({ phone: e.target.value })}
                         />
+                        {errors.phone && <span className="rb-field-error">{errors.phone}</span>}
                       </div>
                     </div>
 
@@ -324,15 +367,17 @@ export default function AdminSettings() {
                         <input
                           type="number"
                           min="0"
-                          className="radx-input"
+                          className={`radx-input ${errors.freeDeliveryThreshold ? "rb-input-invalid" : ""}`}
                           value={settings.freeDeliveryThreshold}
                           onChange={(e) =>
                             update({
-                              freeDeliveryThreshold:
-                                Number(e.target.value) || 0,
+                              freeDeliveryThreshold: e.target.value,
                             })
                           }
                         />
+                        {errors.freeDeliveryThreshold && (
+                          <span className="rb-field-error">{errors.freeDeliveryThreshold}</span>
+                        )}
                       </div>
                       <div className="radx-field">
                         <label className="radx-label">
@@ -341,12 +386,15 @@ export default function AdminSettings() {
                         <input
                           type="number"
                           min="0"
-                          className="radx-input"
+                          className={`radx-input ${errors.deliveryFee ? "rb-input-invalid" : ""}`}
                           value={settings.deliveryFee}
                           onChange={(e) =>
-                            update({ deliveryFee: Number(e.target.value) || 0 })
+                            update({ deliveryFee: e.target.value })
                           }
                         />
+                        {errors.deliveryFee && (
+                          <span className="rb-field-error">{errors.deliveryFee}</span>
+                        )}
                       </div>
                     </div>
 

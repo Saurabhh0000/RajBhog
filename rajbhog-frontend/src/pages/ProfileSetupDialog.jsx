@@ -17,6 +17,13 @@ import { updateFullName } from "../api/user/profileApi";
 import { addPhone } from "../api/user/phoneApi";
 import { addAddress } from "../api/user/addressApi";
 import { getErrorMessage } from "../utils/getErrorMessage";
+import {
+  firstError,
+  validateName,
+  validatePhone,
+  validatePincode,
+  validateText,
+} from "../utils/validators";
 import "../styles/UserPortal.css";
 
 const STEPS = [
@@ -32,6 +39,7 @@ export default function ProfileSetupDialog({ open, onSuccess }) {
 
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
+  const [errors, setErrors] = useState({});
   const [address, setAddress] = useState({
     addressLine1: "",
     addressLine2: "",
@@ -55,11 +63,14 @@ export default function ProfileSetupDialog({ open, onSuccess }) {
   const StepIcon = current.Icon;
 
   const handleName = async () => {
-    const trimmed = fullName.trim();
-    if (!trimmed || trimmed.length < 3) {
-      toast.error("Name must be at least 3 characters");
+    const err = validateName(fullName, { label: "Full name", required: true, min: 3, max: 80 });
+    if (err) {
+      setErrors({ fullName: err });
+      toast.error(err);
       return;
     }
+    setErrors({});
+    const trimmed = fullName.trim();
     try {
       setLoading(true);
       await updateFullName(trimmed);
@@ -74,10 +85,13 @@ export default function ProfileSetupDialog({ open, onSuccess }) {
 
   const handlePhone = async () => {
     const clean = phone.replace(/\D/g, "");
-    if (!/^[6-9]\d{9}$/.test(clean)) {
-      toast.error("Enter a valid 10-digit Indian mobile number");
+    const err = validatePhone(clean, { label: "Mobile number", required: true, strictIndian: true });
+    if (err) {
+      setErrors({ phone: err });
+      toast.error(err);
       return;
     }
+    setErrors({});
     try {
       setLoading(true);
       await addPhone({ phoneNumber: clean });
@@ -91,12 +105,16 @@ export default function ProfileSetupDialog({ open, onSuccess }) {
 
   const handleAddress = async () => {
     const { addressLine1, city, state, pincode } = address;
-    if (!addressLine1.trim() || !city.trim() || !state.trim()) {
-      toast.error("Please fill Address Line 1, City, and State");
-      return;
-    }
-    if (!/^\d{6}$/.test(pincode.trim())) {
-      toast.error("Enter a valid 6-digit pincode");
+    const nextErrors = {
+      addressLine1: validateText(addressLine1, { label: "Address Line 1", required: true, min: 5, max: 200 }),
+      city: validateText(city, { label: "City", required: true, min: 2, max: 80 }),
+      state: validateText(state, { label: "State", required: true, min: 2, max: 80 }),
+      pincode: validatePincode(pincode, { required: true }),
+    };
+    setErrors(nextErrors);
+    const first = firstError(nextErrors);
+    if (first) {
+      toast.error(first);
       return;
     }
     try {
@@ -169,14 +187,18 @@ export default function ProfileSetupDialog({ open, onSuccess }) {
                 <input
                   id="psd-name"
                   type="text"
-                  className="rup-input has-ico"
+                  className={`rup-input has-ico ${errors.fullName ? "rb-input-invalid" : ""}`}
                   placeholder="e.g. Ananya Sharma"
                   value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
+                  onChange={(e) => {
+                    setFullName(e.target.value);
+                    if (errors.fullName) setErrors((p) => ({ ...p, fullName: "" }));
+                  }}
                   onKeyDown={(e) => e.key === "Enter" && handleName()}
                   autoFocus
                 />
               </div>
+              {errors.fullName && <span className="rb-field-error">{errors.fullName}</span>}
             </div>
           )}
 
@@ -191,14 +213,18 @@ export default function ProfileSetupDialog({ open, onSuccess }) {
                   id="psd-phone"
                   type="tel"
                   maxLength={10}
-                  className="rup-input has-ico"
+                  className={`rup-input has-ico ${errors.phone ? "rb-input-invalid" : ""}`}
                   placeholder="e.g. 9876543210"
                   value={phone}
-                  onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))}
+                  onChange={(e) => {
+                    setPhone(e.target.value.replace(/\D/g, ""));
+                    if (errors.phone) setErrors((p) => ({ ...p, phone: "" }));
+                  }}
                   onKeyDown={(e) => e.key === "Enter" && handlePhone()}
                   autoFocus
                 />
               </div>
+              {errors.phone && <span className="rb-field-error">{errors.phone}</span>}
             </div>
           )}
 
@@ -211,13 +237,15 @@ export default function ProfileSetupDialog({ open, onSuccess }) {
                 <input
                   id="psd-addr1"
                   type="text"
-                  className="rup-input"
+                  className={`rup-input ${errors.addressLine1 ? "rb-input-invalid" : ""}`}
                   placeholder="House / Flat / Building"
                   value={address.addressLine1}
-                  onChange={(e) =>
-                    setAddress({ ...address, addressLine1: e.target.value })
-                  }
+                  onChange={(e) => {
+                    setAddress({ ...address, addressLine1: e.target.value });
+                    if (errors.addressLine1) setErrors((p) => ({ ...p, addressLine1: "" }));
+                  }}
                 />
+                {errors.addressLine1 && <span className="rb-field-error">{errors.addressLine1}</span>}
               </div>
 
               <div className="rup-field">
@@ -244,13 +272,15 @@ export default function ProfileSetupDialog({ open, onSuccess }) {
                   <input
                     id="psd-city"
                     type="text"
-                    className="rup-input"
+                    className={`rup-input ${errors.city ? "rb-input-invalid" : ""}`}
                     placeholder="Nokha"
                     value={address.city}
-                    onChange={(e) =>
-                      setAddress({ ...address, city: e.target.value })
-                    }
+                    onChange={(e) => {
+                      setAddress({ ...address, city: e.target.value });
+                      if (errors.city) setErrors((p) => ({ ...p, city: "" }));
+                    }}
                   />
+                  {errors.city && <span className="rb-field-error">{errors.city}</span>}
                 </div>
                 <div className="rup-field">
                   <label className="rup-label" htmlFor="psd-state">
@@ -259,13 +289,15 @@ export default function ProfileSetupDialog({ open, onSuccess }) {
                   <input
                     id="psd-state"
                     type="text"
-                    className="rup-input"
+                    className={`rup-input ${errors.state ? "rb-input-invalid" : ""}`}
                     placeholder="Bihar"
                     value={address.state}
-                    onChange={(e) =>
-                      setAddress({ ...address, state: e.target.value })
-                    }
+                    onChange={(e) => {
+                      setAddress({ ...address, state: e.target.value });
+                      if (errors.state) setErrors((p) => ({ ...p, state: "" }));
+                    }}
                   />
+                  {errors.state && <span className="rb-field-error">{errors.state}</span>}
                 </div>
               </div>
 
@@ -276,17 +308,19 @@ export default function ProfileSetupDialog({ open, onSuccess }) {
                 <input
                   id="psd-pin"
                   type="text"
-                  className="rup-input"
+                  className={`rup-input ${errors.pincode ? "rb-input-invalid" : ""}`}
                   placeholder="802215"
                   maxLength={6}
                   value={address.pincode}
-                  onChange={(e) =>
+                  onChange={(e) => {
                     setAddress({
                       ...address,
                       pincode: e.target.value.replace(/\D/g, ""),
-                    })
-                  }
+                    });
+                    if (errors.pincode) setErrors((p) => ({ ...p, pincode: "" }));
+                  }}
                 />
+                {errors.pincode && <span className="rb-field-error">{errors.pincode}</span>}
               </div>
             </>
           )}
