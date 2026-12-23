@@ -268,6 +268,16 @@ export default function OrderDetail() {
     };
   }, [showInvoice, closeInvoice]);
 
+  useEffect(() => {
+    const onRated = (e) => {
+      if (e?.detail?.orderNumber === orderNumber) {
+        setOrder(e.detail);
+      }
+    };
+    window.addEventListener("rb:delivery-rated", onRated);
+    return () => window.removeEventListener("rb:delivery-rated", onRated);
+  }, [orderNumber]);
+
   const handleRateRider = async () => {
     if (!riderStars) {
       toast.error("Please tap a star rating (1 to 5)");
@@ -607,7 +617,14 @@ export default function OrderDetail() {
 
           {/* Rate Delivery Partner Card (after delivery) */}
           {order.deliveryPartner &&
-            order.orderStatus === "DELIVERED" && (
+            (order.orderStatus === "DELIVERED" ||
+              order.orderStatus === "RETURN_REQUESTED" ||
+              order.orderStatus === "RETURN_APPROVED" ||
+              order.orderStatus === "RETURN_REJECTED" ||
+              order.orderStatus === "PICKUP_SCHEDULED" ||
+              order.orderStatus === "RETURN_PICKED_UP" ||
+              order.orderStatus === "QC_PASSED" ||
+              order.orderStatus === "QC_FAILED") && (
               <section className="rup-panel">
                 <div className="rup-section-head">
                   <div className="rup-section-title">

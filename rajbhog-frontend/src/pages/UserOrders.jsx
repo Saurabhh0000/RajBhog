@@ -20,6 +20,7 @@ import { addReview } from "../api/user/reviewApi";
 import UserReviewModal from "../pages/UserReviewModal";
 import ReturnModal from "../pages/ReturnModal";
 import CancelOrderModal from "../pages/CancelOrderModal";
+import DeliveryRatingModal from "../components/DeliveryRatingModal";
 import PageLoader from "../components/PageLoader";
 import Pagination from "../components/Pagination";
 import { usePagination } from "../hooks/usePagination";
@@ -90,6 +91,7 @@ export default function UserOrders() {
   })();
 
   const [orders, setOrders] = useState([]);
+  const [rateRiderOrder, setRateRiderOrder] = useState(null);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState(initialStatus);
@@ -391,6 +393,18 @@ export default function UserOrders() {
                     </button>
                   )}
 
+                  {isDelivered && order.deliveryPartner && !order.deliveryRating && (
+                    <button
+                      type="button"
+                      className="rup-btn-gold"
+                      style={{ minHeight: 34, padding: "0 13px", fontSize: 12 }}
+                      onClick={() => setRateRiderOrder(order)}
+                    >
+                      <Star size={13} />
+                      <span>Rate Rider</span>
+                    </button>
+                  )}
+
                   {isDelivered && hasItems && (
                     <button
                       type="button"
@@ -468,6 +482,16 @@ export default function UserOrders() {
             toast.success("Thank you! Your review has been submitted");
             setReviewItem(null);
           }}
+        />
+      )}
+      {rateRiderOrder && (
+        <DeliveryRatingModal
+          order={rateRiderOrder}
+          onRated={() => {
+            setRateRiderOrder(null);
+            loadOrders();
+          }}
+          onClose={() => setRateRiderOrder(null)}
         />
       )}
     </div>
