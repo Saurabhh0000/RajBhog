@@ -108,10 +108,10 @@ export default function AppRoutes() {
             </ProtectedRoute>
           }>
           <Route index element={<Navigate to="dashboard" replace />} />
-          <Route path="dashboard" element={<DeliveryDashboard defaultTab="deliveries" />} />
-          <Route path="deliveries" element={<DeliveryDashboard defaultTab="deliveries" />} />
-          <Route path="pickups" element={<DeliveryDashboard defaultTab="pickups" />} />
-          <Route path="history" element={<DeliveryDashboard defaultTab="completed" />} />
+          <Route path="dashboard" element={<DeliveryDashboard section="overview" />} />
+          <Route path="deliveries" element={<DeliveryDashboard section="deliveries" />} />
+          <Route path="pickups" element={<DeliveryDashboard section="pickups" />} />
+          <Route path="history" element={<DeliveryDashboard section="history" />} />
           <Route path="attendance" element={<DeliveryAttendance />} />
           <Route path="earnings" element={<DeliveryEarnings />} />
           <Route path="settings" element={<DeliverySettings />} />

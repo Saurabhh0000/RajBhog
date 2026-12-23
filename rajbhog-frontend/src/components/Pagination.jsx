@@ -1,4 +1,9 @@
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
+} from "lucide-react";
 import AdminSelect from "./AdminSelect";
 import { PAGE_SIZE_OPTIONS } from "../hooks/usePagination";
 import "../styles/Pagination.css";
@@ -18,7 +23,7 @@ function getPageNumbers(current, total) {
 }
 
 /**
- * Shared Pagination bar for Admin, Customer, and Delivery Partner roles.
+ * Shared Modern Pagination bar for Admin, Customer, and Delivery Partner roles.
  * Strictly renders ONLY when `totalItems > 6`.
  */
 export default function Pagination({
@@ -45,8 +50,12 @@ export default function Pagination({
     <nav className="rpg-bar" aria-label="Pagination">
       <div className="rpg-left">
         <span className="rpg-summary">
-          Showing <strong>{start}–{end}</strong> of <strong>{totalItems}</strong>{" "}
-          {label}
+          <span className="rpg-range-pill">
+            {start}–{end}
+          </span>
+          <span>
+            of <strong>{totalItems}</strong> {label}
+          </span>
         </span>
 
         {typeof onPageSizeChange === "function" && (
@@ -56,7 +65,7 @@ export default function Pagination({
               options={sizeOptions}
               compact
               dropUp
-              minWidth={112}
+              minWidth={108}
               ariaLabel="Items per page"
               onChange={(val) => onPageSizeChange(Number(val))}
             />
@@ -66,49 +75,73 @@ export default function Pagination({
 
       {totalPages > 1 && (
         <div className="rpg-controls">
-          <button
-            type="button"
-            className="rpg-btn rpg-btn--nav"
-            disabled={page <= 1}
-            onClick={() => onPageChange(page - 1)}
-            aria-label="Previous page"
-          >
-            <ChevronLeft size={15} />
-            <span>Prev</span>
-          </button>
+          <div className="rpg-track">
+            <button
+              type="button"
+              className="rpg-btn rpg-btn--icon"
+              disabled={page <= 1}
+              onClick={() => onPageChange(1)}
+              aria-label="First page"
+              title="First page"
+            >
+              <ChevronsLeft size={14} />
+            </button>
 
-          <div className="rpg-pages">
-            {numbers.map((num, idx) =>
-              num === "..." ? (
-                <span key={`gap-${idx}`} className="rpg-ellipsis">
-                  …
-                </span>
-              ) : (
-                <button
-                  key={num}
-                  type="button"
-                  className={`rpg-btn rpg-btn--num ${
-                    page === num ? "is-active" : ""
-                  }`}
-                  onClick={() => onPageChange(num)}
-                  aria-current={page === num ? "page" : undefined}
-                >
-                  {num}
-                </button>
-              ),
-            )}
+            <button
+              type="button"
+              className="rpg-btn rpg-btn--nav"
+              disabled={page <= 1}
+              onClick={() => onPageChange(page - 1)}
+              aria-label="Previous page"
+            >
+              <ChevronLeft size={14} />
+              <span>Prev</span>
+            </button>
+
+            <div className="rpg-pages">
+              {numbers.map((num, idx) =>
+                num === "..." ? (
+                  <span key={`gap-${idx}`} className="rpg-ellipsis" aria-hidden="true">
+                    ···
+                  </span>
+                ) : (
+                  <button
+                    key={num}
+                    type="button"
+                    className={`rpg-btn rpg-btn--num ${
+                      page === num ? "is-active" : ""
+                    }`}
+                    onClick={() => onPageChange(num)}
+                    aria-current={page === num ? "page" : undefined}
+                  >
+                    {num}
+                  </button>
+                ),
+              )}
+            </div>
+
+            <button
+              type="button"
+              className="rpg-btn rpg-btn--nav"
+              disabled={page >= totalPages}
+              onClick={() => onPageChange(page + 1)}
+              aria-label="Next page"
+            >
+              <span>Next</span>
+              <ChevronRight size={14} />
+            </button>
+
+            <button
+              type="button"
+              className="rpg-btn rpg-btn--icon"
+              disabled={page >= totalPages}
+              onClick={() => onPageChange(totalPages)}
+              aria-label="Last page"
+              title="Last page"
+            >
+              <ChevronsRight size={14} />
+            </button>
           </div>
-
-          <button
-            type="button"
-            className="rpg-btn rpg-btn--nav"
-            disabled={page >= totalPages}
-            onClick={() => onPageChange(page + 1)}
-            aria-label="Next page"
-          >
-            <span>Next</span>
-            <ChevronRight size={15} />
-          </button>
         </div>
       )}
     </nav>

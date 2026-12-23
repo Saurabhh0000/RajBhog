@@ -26,6 +26,7 @@ import { usePagination } from "../hooks/usePagination";
 import { getErrorMessage } from "../utils/getErrorMessage";
 import { useLiveUpdates } from "../hooks/useLiveUpdates";
 import "../styles/DeliveryDashboard.css";
+import "../styles/AdminDeliveryBoys.css";
 
 function fmtINR(val) {
   return `₹${Number(val || 0).toLocaleString("en-IN", {
@@ -373,63 +374,92 @@ export default function DeliveryEarnings() {
                   </p>
                 </div>
               ) : (
-                <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                  {pagination.paginatedItems.map((p) => (
-                    <div
-                      key={p.id}
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "space-between",
-                        flexWrap: "wrap",
-                        gap: 10,
-                        padding: "13px 15px",
-                        borderRadius: 14,
-                        background: "#fcf8f2",
-                        border: "1px solid #efe4d5",
-                      }}
-                    >
-                      <div>
-                        <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                          <strong style={{ fontSize: "0.9rem" }}>
-                            {p.payoutType}
-                          </strong>
-                          <span className="rdb-badge tone-green">
-                            {p.paymentMethod?.replace(/_/g, " ")}
-                          </span>
-                          <span style={{ fontSize: "0.74rem", color: "#766267", fontWeight: 700 }}>
-                            {p.periodLabel}
-                          </span>
-                        </div>
-                        <p style={{ fontSize: "0.74rem", color: "#766267", marginTop: 3 }}>
-                          Paid {fmtDate(p.paidAt)}
-                          {p.transactionRef ? ` · Ref: ${p.transactionRef}` : ""}
-                          {p.notes ? ` · ${p.notes}` : ""}
-                        </p>
-                      </div>
-                      <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-                        <strong
-                          style={{
-                            fontSize: "1.12rem",
-                            fontWeight: 800,
-                            color: "#15803d",
-                            fontVariantNumeric: "tabular-nums",
-                          }}
-                        >
-                          + {fmtINR(p.amount)}
-                        </strong>
-                        <button
-                          type="button"
-                          className="rdb-icon-action"
-                          onClick={() => setSlipPayout(p)}
-                          style={{ minHeight: 32, padding: "0 12px" }}
-                        >
-                          <FileText size={13} />
-                          <span>View Slip</span>
-                        </button>
-                      </div>
+                <>
+                  <div className="radb-table-wrap">
+                    <div className="radb-table-scroll">
+                      <table className="radb-table">
+                        <thead>
+                          <tr>
+                            <th style={{ width: 58 }}>S.No.</th>
+                            <th>Slip No.</th>
+                            <th>Date</th>
+                            <th>Period</th>
+                            <th>Type</th>
+                            <th>Method</th>
+                            <th>Reference</th>
+                            <th>Notes</th>
+                            <th style={{ textAlign: "right" }}>Amount</th>
+                            <th style={{ textAlign: "right" }}>Salary Slip</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {pagination.paginatedItems.map((p, idx) => (
+                            <tr key={p.id}>
+                              <td style={{ fontWeight: 700, color: "#766267", whiteSpace: "nowrap" }}>
+                                {(pagination.page - 1) * pagination.pageSize + idx + 1}
+                              </td>
+                              <td style={{ whiteSpace: "nowrap" }}>
+                                <span
+                                  style={{
+                                    display: "inline-block",
+                                    padding: "3px 8px",
+                                    borderRadius: 999,
+                                    background: "#faedf1",
+                                    color: "#6d1431",
+                                    fontFamily: "ui-monospace, monospace",
+                                    fontSize: "0.72rem",
+                                    fontWeight: 800,
+                                  }}
+                                >
+                                  SLIP-{String(p.id || 0).padStart(5, "0")}
+                                </span>
+                              </td>
+                              <td style={{ whiteSpace: "nowrap" }}>{fmtDate(p.paidAt)}</td>
+                              <td style={{ whiteSpace: "nowrap", fontWeight: 700 }}>
+                                {p.periodLabel || "—"}
+                              </td>
+                              <td>
+                                <span className="rdb-badge tone-amber">
+                                  {p.payoutType || "SALARY"}
+                                </span>
+                              </td>
+                              <td style={{ whiteSpace: "nowrap" }}>
+                                <span className="rdb-badge tone-green">
+                                  {String(p.paymentMethod || "").replace(/_/g, " ") || "—"}
+                                </span>
+                              </td>
+                              <td style={{ fontFamily: "ui-monospace, monospace", fontSize: "0.78rem" }}>
+                                {p.transactionRef || "—"}
+                              </td>
+                              <td>{p.notes || "—"}</td>
+                              <td
+                                style={{
+                                  textAlign: "right",
+                                  fontWeight: 800,
+                                  color: "#15803d",
+                                  whiteSpace: "nowrap",
+                                  fontVariantNumeric: "tabular-nums",
+                                }}
+                              >
+                                + {fmtINR(p.amount)}
+                              </td>
+                              <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                                <button
+                                  type="button"
+                                  className="rdb-icon-action"
+                                  onClick={() => setSlipPayout(p)}
+                                  style={{ minHeight: 32, padding: "0 12px" }}
+                                >
+                                  <FileText size={13} />
+                                  <span>View Slip</span>
+                                </button>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
                     </div>
-                  ))}
+                  </div>
                   <Pagination
                     page={pagination.page}
                     pageSize={pagination.pageSize}
@@ -439,7 +469,7 @@ export default function DeliveryEarnings() {
                     onPageSizeChange={pagination.setPageSize}
                     label="payouts"
                   />
-                </div>
+                </>
               )}
             </section>
           </>

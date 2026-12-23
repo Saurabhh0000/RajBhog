@@ -2,13 +2,16 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useOutletContext } from "react-router-dom";
 import toast from "react-hot-toast";
 import {
+  ArrowRight,
   Banknote,
+  CalendarCheck,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
   ClipboardCheck,
   Clock,
   ExternalLink,
+  History,
   IndianRupee,
   LogIn,
   LogOut,
@@ -20,6 +23,7 @@ import {
   RefreshCw,
   RotateCcw,
   Search,
+  Settings,
   Sparkles,
   Truck,
   Wallet,
@@ -46,12 +50,35 @@ import { getErrorMessage } from "../utils/getErrorMessage";
 import { useLiveUpdates } from "../hooks/useLiveUpdates";
 import "../styles/DeliveryDashboard.css";
 
-const TABS = [
-  { key: "deliveries", label: "Deliveries" },
-  { key: "pickups", label: "Return Pickups" },
-  { key: "completed", label: "Completed" },
-  { key: "all", label: "All Tasks" },
+const DELIVERY_FILTERS = [
+  { key: "all", label: "All Active" },
+  { key: "ready", label: "Ready to Start" },
+  { key: "onroute", label: "Out for Delivery" },
+  { key: "cod", label: "COD Pending" },
 ];
+
+const PICKUP_FILTERS = [
+  { key: "all", label: "All Active" },
+  { key: "scheduled", label: "Pickup Scheduled" },
+  { key: "qc", label: "Awaiting QC" },
+];
+
+const HISTORY_FILTERS = [
+  { key: "all", label: "All Completed" },
+  { key: "DELIVERED", label: "Delivered" },
+  { key: "QC_PASSED", label: "QC Passed" },
+  { key: "QC_FAILED", label: "QC Failed" },
+  { key: "CANCELLED", label: "Cancelled" },
+];
+
+const READY_DELIVERY_STATUSES = new Set(["PLACED", "CONFIRMED", "PACKED"]);
+
+function fmtWorkedShort(mins) {
+  const m = Math.max(0, Number(mins || 0));
+  const h = Math.floor(m / 60);
+  const rem = m % 60;
+  return `${h}h ${rem}m`;
+}
 
 const DELIVERY_ACTIVE_STATUSES = new Set([
   "PLACED",
@@ -110,7 +137,7 @@ function fmtINR(val) {
   })}`;
 }
 
-export default function DeliveryDashboard({ defaultTab = "deliveries" }) {
+export default function DeliveryDashboard({ section = "overview" }) {
   const outlet = useOutletContext() || {};
   const { setRiderProfile, refreshProfile } = outlet;
 
@@ -122,7 +149,7 @@ export default function DeliveryDashboard({ defaultTab = "deliveries" }) {
   const [todayAtt, setTodayAtt] = useState(null);
   const [attBusy, setAttBusy] = useState(false);
 
-  const [tab, setTab] = useState(defaultTab);
+  const [subFilter, setSubFilter] = useState("all");
   const [search, setSearch] = useState("");
   const [expandedItems, setExpandedItems] = useState({});
   const [busyOrder, setBusyOrder] = useState(null);
@@ -140,8 +167,9 @@ export default function DeliveryDashboard({ defaultTab = "deliveries" }) {
   const [qcNotes, setQcNotes] = useState("");
 
   useEffect(() => {
-    setTab(defaultTab);
-  }, [defaultTab]);
+    setSubFilter("all");
+    setSearch("");
+  }, [section]);
 
   const loadAll = useCallback((isRefresh = false) => {
     if (isRefresh) setRefreshing(true);
@@ -274,26 +302,73 @@ export default function DeliveryDashboard({ defaultTab = "deliveries" }) {
     );
   };
 
-  const counts = useMemo(() => {
-    let deliveries = 0;
-    let pickups = 0;
-    let completed = 0;
+  const sectionSets = useMemo(() => {
+    const activeDeliveries = [];
+    const activePickups = [];
+    const completedList = [];
     for (const o of orders) {
       const s = String(o.orderStatus || "").toUpperCase();
-      if (DELIVERY_ACTIVE_STATUSES.has(s)) deliveries += 1;
-      else if (PICKUP_ACTIVE_STATUSES.has(s)) pickups += 1;
-      else if (COMPLETED_STATUSES.has(s)) completed += 1;
+      if (DELIVERY_ACTIVE_STATUSES.has(s)) activeDeliveries.push(o);
+      else if (PICKUP_ACTIVE_STATUSES.has(s)) activePickups.push(o);
+      else if (COMPLETED_STATUSES.has(s)) completedList.push(o);
     }
-    return { deliveries, pickups, completed, all: orders.length };
+    return { activeDeliveries, activePickups, completedList };
   }, [orders]);
+
+  const filterCounts = useMemo(() => {
+    if (section === "deliveries") {
+      const list = sectionSets.activeDeliveries;
+      return {
+        all: list.length,
+        ready: list.filter((o) => READY_DELIVERY_STATUSES.has(String(o.orderStatus || "").toUpperCase())).length,
+        onroute: list.filter((o) => String(o.orderStatus || "").toUpperCase() === "OUT_FOR_DELIVERY").length,
+        cod: list.filter((o) => Number(o.codAmountToCollect || 0) > 0).length,
+      };
+    }
+    if (section === "pickups") {
+      const list = sectionSets.activePickups;
+      return {
+        all: list.length,
+        scheduled: list.filter((o) => {
+          const s = String(o.orderStatus || "").toUpperCase();
+          return s === "RETURN_APPROVED" || s === "PICKUP_SCHEDULED";
+        }).length,
+        qc: list.filter((o) => String(o.orderStatus || "").toUpperCase() === "RETURN_PICKED_UP").length,
+      };
+    }
+    const list = sectionSets.completedList;
+    return {
+      all: list.length,
+      DELIVERED: list.filter((o) => String(o.orderStatus || "").toUpperCase() === "DELIVERED").length,
+      QC_PASSED: list.filter((o) => String(o.orderStatus || "").toUpperCase() === "QC_PASSED").length,
+      QC_FAILED: list.filter((o) => String(o.orderStatus || "").toUpperCase() === "QC_FAILED").length,
+      CANCELLED: list.filter((o) => String(o.orderStatus || "").toUpperCase() === "CANCELLED").length,
+    };
+  }, [section, sectionSets]);
 
   const filteredOrders = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return orders.filter((o) => {
+    const source =
+      section === "deliveries"
+        ? sectionSets.activeDeliveries
+        : section === "pickups"
+          ? sectionSets.activePickups
+          : section === "history"
+            ? sectionSets.completedList
+            : orders;
+
+    return source.filter((o) => {
       const s = String(o.orderStatus || "").toUpperCase();
-      if (tab === "deliveries" && !DELIVERY_ACTIVE_STATUSES.has(s)) return false;
-      if (tab === "pickups" && !PICKUP_ACTIVE_STATUSES.has(s)) return false;
-      if (tab === "completed" && !COMPLETED_STATUSES.has(s)) return false;
+      if (section === "deliveries") {
+        if (subFilter === "ready" && !READY_DELIVERY_STATUSES.has(s)) return false;
+        if (subFilter === "onroute" && s !== "OUT_FOR_DELIVERY") return false;
+        if (subFilter === "cod" && Number(o.codAmountToCollect || 0) <= 0) return false;
+      } else if (section === "pickups") {
+        if (subFilter === "scheduled" && s !== "RETURN_APPROVED" && s !== "PICKUP_SCHEDULED") return false;
+        if (subFilter === "qc" && s !== "RETURN_PICKED_UP") return false;
+      } else if (section === "history") {
+        if (subFilter !== "all" && s !== subFilter) return false;
+      }
       if (!q) return true;
       return (
         String(o.orderNumber || "").toLowerCase().includes(q) ||
@@ -302,9 +377,48 @@ export default function DeliveryDashboard({ defaultTab = "deliveries" }) {
         String(o.deliveryAddress || "").toLowerCase().includes(q)
       );
     });
-  }, [orders, tab, search]);
+  }, [orders, section, sectionSets, subFilter, search]);
 
   const pagination = usePagination(filteredOrders, 6);
+
+  const activeFilters =
+    section === "deliveries"
+      ? DELIVERY_FILTERS
+      : section === "pickups"
+        ? PICKUP_FILTERS
+        : HISTORY_FILTERS;
+
+  const heroMeta = {
+    overview: {
+      eyebrow: "Delivery Partner Portal",
+      titleMain: "Hello,",
+      titleEm: dashboard?.riderName || "Rider",
+      sub: "Live overview of your shift, active deliveries, return pickups, COD balance, and monthly earnings.",
+    },
+    deliveries: {
+      eyebrow: "Active Order Drops",
+      titleMain: "My",
+      titleEm: "Deliveries",
+      sub: "Only active customer deliveries assigned to you — start routes, collect COD via Cash/UPI, and verify 4-digit OTP.",
+    },
+    pickups: {
+      eyebrow: "Returns & Inspection",
+      titleMain: "Return",
+      titleEm: "Pickups",
+      sub: "Only return pickups and quality checks assigned to you — collect items and submit Pass/Fail QC decisions.",
+    },
+    history: {
+      eyebrow: "Archive & Records",
+      titleMain: "Completed",
+      titleEm: "History",
+      sub: "Review all delivered orders, completed return quality checks, and cancelled tasks.",
+    },
+  }[section] || {
+    eyebrow: "Delivery Partner Portal",
+    titleMain: "Hello,",
+    titleEm: dashboard?.riderName || "Rider",
+    sub: "Manage your assigned tasks.",
+  };
 
   const toggleItems = (orderNumber) => {
     setExpandedItems((prev) => ({
@@ -462,48 +576,49 @@ export default function DeliveryDashboard({ defaultTab = "deliveries" }) {
   return (
     <div className="rdb-page">
       <div className="rdb-container">
-        {/* HERO */}
+        {/* SECTION-AWARE HERO */}
         <header className="rdb-hero">
           <div>
             <span className="rdb-eyebrow">
               <Sparkles size={11} />
-              <span>Delivery Partner Portal</span>
+              <span>{heroMeta.eyebrow}</span>
             </span>
             <h1 className="rdb-title">
-              Hello, <em>{dashboard?.riderName || "Rider"}</em>
+              {heroMeta.titleMain} <em>{heroMeta.titleEm}</em>
             </h1>
-            <p className="rdb-sub">
-              Manage deliveries, collect COD via Cash/UPI, share live GPS, and
-              complete return quality checks.
-            </p>
+            <p className="rdb-sub">{heroMeta.sub}</p>
           </div>
 
           <div className="rdb-hero-right">
-            <button
-              type="button"
-              className={`rdb-act-btn ${isCheckedIn ? "is-danger" : "is-success"}`}
-              style={{ flex: "none", minHeight: 38, borderRadius: 999, padding: "0 15px", fontSize: "0.78rem" }}
-              onClick={handleToggleAttendance}
-              disabled={attBusy}
-            >
-              {isCheckedIn ? <LogOut size={14} /> : <LogIn size={14} />}
-              <span>
-                {attBusy
-                  ? "Saving…"
-                  : isCheckedIn
-                    ? "Check Out"
-                    : "Check In"}
-              </span>
-            </button>
-            <button
-              type="button"
-              className="rdb-btn-ghost"
-              onClick={handleUpdateGps}
-              disabled={locBusy}
-            >
-              <Navigation size={14} />
-              <span>{locBusy ? "Locating…" : "Share Live GPS"}</span>
-            </button>
+            {section === "overview" && (
+              <button
+                type="button"
+                className={`rdb-act-btn ${isCheckedIn ? "is-danger" : "is-success"}`}
+                style={{ flex: "none", minHeight: 38, borderRadius: 999, padding: "0 15px", fontSize: "0.78rem" }}
+                onClick={handleToggleAttendance}
+                disabled={attBusy}
+              >
+                {isCheckedIn ? <LogOut size={14} /> : <LogIn size={14} />}
+                <span>
+                  {attBusy
+                    ? "Saving…"
+                    : isCheckedIn
+                      ? "Check Out"
+                      : "Check In"}
+                </span>
+              </button>
+            )}
+            {(section === "overview" || section === "deliveries") && (
+              <button
+                type="button"
+                className="rdb-btn-ghost"
+                onClick={handleUpdateGps}
+                disabled={locBusy}
+              >
+                <Navigation size={14} />
+                <span>{locBusy ? "Locating…" : "Share Live GPS"}</span>
+              </button>
+            )}
             <button
               type="button"
               className="rdb-btn-ghost"
@@ -521,94 +636,466 @@ export default function DeliveryDashboard({ defaultTab = "deliveries" }) {
 
         {loading ? (
           <PageLoader message="Loading your assigned deliveries…" />
-        ) : (
+        ) : section === "overview" ? (
           <>
-            {/* KPI CARDS */}
+            {/* OVERVIEW: FULL EXECUTIVE DASHBOARD */}
             <section className="rdb-kpi-grid" aria-label="Rider summary">
-              <div className="rdb-kpi">
+              <Link to="/delivery/deliveries" className="rdb-kpi" style={{ textDecoration: "none", color: "inherit" }}>
                 <div className="rdb-kpi-top">
-                  <span className="rdb-kpi-ico tone-amber">
-                    <Clock size={18} />
-                  </span>
+                  <span className="rdb-kpi-ico tone-amber"><Package size={18} /></span>
                 </div>
-                <strong>{dashboard?.toDeliver || 0}</strong>
-                <span>Ready to Deliver</span>
-                <small>Packed &amp; waiting</small>
-              </div>
+                <strong>{sectionSets.activeDeliveries.length}</strong>
+                <span>Active Deliveries</span>
+                <small>{dashboard?.toDeliver || 0} ready · {dashboard?.outForDelivery || 0} on route</small>
+              </Link>
 
-              <div className="rdb-kpi">
+              <Link to="/delivery/pickups" className="rdb-kpi" style={{ textDecoration: "none", color: "inherit" }}>
                 <div className="rdb-kpi-top">
-                  <span className="rdb-kpi-ico tone-sky">
-                    <Truck size={18} />
-                  </span>
+                  <span className="rdb-kpi-ico tone-violet"><RotateCcw size={18} /></span>
                 </div>
-                <strong>{dashboard?.outForDelivery || 0}</strong>
-                <span>Out for Delivery</span>
-                <small>Currently on route</small>
-              </div>
-
-              <div className="rdb-kpi">
-                <div className="rdb-kpi-top">
-                  <span className="rdb-kpi-ico tone-violet">
-                    <RotateCcw size={18} />
-                  </span>
-                </div>
-                <strong>
-                  {(dashboard?.pendingPickups || 0) +
-                    (dashboard?.pickedUpForQc || 0)}
-                </strong>
+                <strong>{sectionSets.activePickups.length}</strong>
                 <span>Return Pickups</span>
-                <small>
-                  {dashboard?.qcPassed || 0} passed · {dashboard?.qcFailed || 0}{" "}
-                  failed
-                </small>
-              </div>
+                <small>{dashboard?.pickedUpForQc || 0} awaiting QC</small>
+              </Link>
 
-              <Link
-                to="/delivery/earnings"
-                className="rdb-kpi"
-                style={{ textDecoration: "none", color: "inherit" }}
-              >
+              <Link to="/delivery/history" className="rdb-kpi" style={{ textDecoration: "none", color: "inherit" }}>
                 <div className="rdb-kpi-top">
-                  <span className="rdb-kpi-ico tone-green">
-                    <Wallet size={18} />
-                  </span>
+                  <span className="rdb-kpi-ico tone-sky"><CheckCircle2 size={18} /></span>
+                </div>
+                <strong>{dashboard?.deliveredToday || 0}</strong>
+                <span>Delivered Today</span>
+                <small>{dashboard?.totalDelivered || 0} total completed</small>
+              </Link>
+
+              <Link to="/delivery/earnings" className="rdb-kpi" style={{ textDecoration: "none", color: "inherit" }}>
+                <div className="rdb-kpi-top">
+                  <span className="rdb-kpi-ico tone-green"><Wallet size={18} /></span>
                 </div>
                 <strong>{fmtINR(dashboard?.earningsThisMonth)}</strong>
                 <span>Earned This Month</span>
-                <small>
-                  {dashboard?.deliveredToday || 0} delivered today · View ledger
-                </small>
+                <small>View salary slips &amp; ledger</small>
               </Link>
 
-              <div className="rdb-kpi is-cod">
+              <Link to="/delivery/deliveries" className="rdb-kpi is-cod" style={{ textDecoration: "none", color: "inherit" }}>
                 <div className="rdb-kpi-top">
-                  <span className="rdb-kpi-ico tone-gold">
-                    <IndianRupee size={18} />
-                  </span>
+                  <span className="rdb-kpi-ico tone-gold"><IndianRupee size={18} /></span>
                 </div>
                 <strong>{fmtINR(dashboard?.codPendingAmount)}</strong>
                 <span>COD to Collect</span>
-                <small>
-                  {fmtINR(dashboard?.codCollectedToday)} collected today
-                </small>
+                <small>{fmtINR(dashboard?.codCollectedToday)} collected today</small>
+              </Link>
+            </section>
+
+            {/* SHIFT PROGRESS + QUICK PORTAL LINKS */}
+            <section
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(290px, 1fr))",
+                gap: 16,
+              }}
+            >
+              {/* Today's 8-hour shift card */}
+              <div className="rdb-card">
+                <div className="rdb-card-head">
+                  <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                    <span className="rdb-kpi-ico tone-green"><Clock size={18} /></span>
+                    <div>
+                      <h2 style={{ fontFamily: "'Cormorant Garamond', Georgia, serif", fontSize: "1.35rem", fontWeight: 700, margin: 0 }}>
+                        Today&rsquo;s 8-Hour Shift
+                      </h2>
+                      <p style={{ fontSize: "0.75rem", color: "#766267", margin: 0 }}>
+                        {isCheckedIn
+                          ? `Checked in at ${fmtDateTime(todayAtt?.checkInAt)}`
+                          : todayAtt?.checkOutAt
+                            ? `Shift ended · ${fmtWorkedShort(todayAtt.workedMinutes)} logged`
+                            : "Tap Check In to start your 8-hour shift"}
+                      </p>
+                    </div>
+                  </div>
+                  <span className={`rdb-badge tone-${isCheckedIn ? "green" : todayAtt?.checkOutAt ? "sky" : "amber"}`}>
+                    {isCheckedIn ? "On Shift" : todayAtt?.checkOutAt ? "Completed" : "Not Started"}
+                  </span>
+                </div>
+
+                {(() => {
+                  const worked = Number(todayAtt?.workedMinutes || 0);
+                  const pct = Math.min(100, Math.round((worked / 480) * 100));
+                  return (
+                    <>
+                      <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.78rem", fontWeight: 700, color: "#4a3a3f" }}>
+                        <span>Worked: {fmtWorkedShort(worked)} / 8h 0m</span>
+                        <span>{pct}%</span>
+                      </div>
+                      <div style={{ height: 10, borderRadius: 999, background: "#f2e8da", overflow: "hidden" }}>
+                        <div
+                          style={{
+                            width: `${pct}%`,
+                            height: "100%",
+                            borderRadius: 999,
+                            background: pct >= 93 ? "linear-gradient(90deg, #16a34a, #22c55e)" : pct >= 50 ? "linear-gradient(90deg, #d97706, #f59e0b)" : "linear-gradient(90deg, #6d1431, #a81d4a)",
+                          }}
+                        />
+                      </div>
+                      <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 8, fontSize: "0.72rem", color: "#766267", fontWeight: 600 }}>
+                        <span>Full Day: ≥ 7h 30m</span>
+                        <span>Half Day: 4h – 7h 29m</span>
+                        <span>Absent: &lt; 4h</span>
+                      </div>
+                    </>
+                  );
+                })()}
+
+                <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 4 }}>
+                  <button
+                    type="button"
+                    className={`rdb-act-btn ${isCheckedIn ? "is-danger" : "is-success"}`}
+                    onClick={handleToggleAttendance}
+                    disabled={attBusy}
+                    style={{ minHeight: 38 }}
+                  >
+                    {isCheckedIn ? <LogOut size={14} /> : <LogIn size={14} />}
+                    <span>{attBusy ? "Saving…" : isCheckedIn ? "Check Out Now" : "Check In Now"}</span>
+                  </button>
+                  <Link to="/delivery/attendance" className="rdb-icon-action" style={{ minHeight: 38, padding: "0 14px" }}>
+                    <CalendarCheck size={14} />
+                    <span>Attendance Log</span>
+                  </Link>
+                </div>
+              </div>
+
+              {/* Quick Portal Navigation */}
+              <div className="rdb-card">
+                <div className="rdb-card-head">
+                  <div>
+                    <h2 style={{ fontFamily: "'Cormorant Garamond', Georgia, serif", fontSize: "1.35rem", fontWeight: 700, margin: 0 }}>
+                      Quick Navigation
+                    </h2>
+                    <p style={{ fontSize: "0.75rem", color: "#766267", margin: 0 }}>
+                      Jump directly to each dedicated section
+                    </p>
+                  </div>
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(132px, 1fr))", gap: 10 }}>
+                  {[
+                    { to: "/delivery/deliveries", label: "Deliveries", sub: `${sectionSets.activeDeliveries.length} active`, Icon: Truck, tone: "sky" },
+                    { to: "/delivery/pickups", label: "Return Pickups", sub: `${sectionSets.activePickups.length} active`, Icon: RotateCcw, tone: "violet" },
+                    { to: "/delivery/history", label: "History", sub: `${sectionSets.completedList.length} done`, Icon: History, tone: "amber" },
+                    { to: "/delivery/attendance", label: "Attendance", sub: "8h shift log", Icon: CalendarCheck, tone: "green" },
+                    { to: "/delivery/earnings", label: "Earnings & Slips", sub: "PDF slips", Icon: Wallet, tone: "gold" },
+                    { to: "/delivery/settings", label: "Settings", sub: "Bank, UPI, DL", Icon: Settings, tone: "amber" },
+                  ].map((item) => {
+                    const NavIcon = item.Icon;
+                    return (
+                      <Link
+                        key={item.to}
+                        to={item.to}
+                        style={{
+                          textDecoration: "none",
+                          padding: "11px 12px",
+                          borderRadius: 12,
+                          background: "#fcf8f2",
+                          border: "1px solid #eadfce",
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 9,
+                          color: "#1e0d12",
+                        }}
+                      >
+                        <span className={`rdb-kpi-ico tone-${item.tone}`} style={{ width: 34, height: 34, borderRadius: 10, flexShrink: 0 }}>
+                          <NavIcon size={16} />
+                        </span>
+                        <div style={{ minWidth: 0 }}>
+                          <div style={{ fontSize: "0.82rem", fontWeight: 800, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                            {item.label}
+                          </div>
+                          <div style={{ fontSize: "0.7rem", color: "#766267", fontWeight: 600 }}>
+                            {item.sub}
+                          </div>
+                        </div>
+                      </Link>
+                    );
+                  })}
+                </div>
               </div>
             </section>
 
-            {/* TABS & SEARCH */}
+            {/* ACTION QUEUE PREVIEW (Top 3 Deliveries + Top 3 Pickups) */}
+            <section
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))",
+                gap: 16,
+              }}
+            >
+              {/* Active Deliveries Preview */}
+              <div className="rdb-card">
+                <div className="rdb-card-head">
+                  <div style={{ display: "flex", alignItems: "center", gap: 9 }}>
+                    <span className="rdb-kpi-ico tone-sky"><Truck size={17} /></span>
+                    <div>
+                      <h2 style={{ fontFamily: "'Cormorant Garamond', Georgia, serif", fontSize: "1.3rem", fontWeight: 700, margin: 0 }}>
+                        Active Deliveries
+                      </h2>
+                      <p style={{ fontSize: "0.74rem", color: "#766267", margin: 0 }}>
+                        Next orders waiting to be delivered
+                      </p>
+                    </div>
+                  </div>
+                  <Link to="/delivery/deliveries" className="rdb-icon-action" style={{ minHeight: 32, padding: "0 12px" }}>
+                    <span>View All</span>
+                    <ArrowRight size={13} />
+                  </Link>
+                </div>
+
+                {sectionSets.activeDeliveries.length === 0 ? (
+                  <p style={{ margin: 0, fontSize: "0.83rem", color: "#766267", padding: "12px 4px" }}>
+                    All caught up! No active deliveries right now.
+                  </p>
+                ) : (
+                  <div style={{ display: "flex", flexDirection: "column", gap: 9 }}>
+                    {sectionSets.activeDeliveries.slice(0, 3).map((o) => {
+                      const s = String(o.orderStatus || "").toUpperCase();
+                      const isCodPending = Number(o.codAmountToCollect || 0) > 0;
+                      return (
+                        <div
+                          key={o.orderNumber}
+                          style={{
+                            padding: "11px 13px",
+                            borderRadius: 12,
+                            background: "#fcf8f2",
+                            border: "1px solid #efe4d5",
+                            display: "flex",
+                            justifyContent: "space-between",
+                            alignItems: "center",
+                            gap: 10,
+                            flexWrap: "wrap",
+                          }}
+                        >
+                          <div style={{ minWidth: 0 }}>
+                            <div style={{ display: "flex", alignItems: "center", gap: 7, flexWrap: "wrap" }}>
+                              <strong style={{ fontSize: "0.86rem" }}>#{o.orderNumber}</strong>
+                              <span className={`rdb-badge tone-${badgeTone(s)}`}>{s.replace(/_/g, " ")}</span>
+                            </div>
+                            <p style={{ margin: "2px 0 0", fontSize: "0.75rem", color: "#6b585d" }}>
+                              {o.customerName} · {isCodPending ? `COD ${fmtINR(o.finalAmount)}` : fmtINR(o.finalAmount)}
+                            </p>
+                          </div>
+                          {READY_DELIVERY_STATUSES.has(s) ? (
+                            <button
+                              type="button"
+                              className="rdb-act-btn is-primary"
+                              style={{ flex: "none", minHeight: 32, padding: "0 12px", fontSize: "0.74rem" }}
+                              disabled={busyOrder === o.orderNumber}
+                              onClick={() => handleStartDelivery(o.orderNumber)}
+                            >
+                              Start
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              className="rdb-act-btn is-success"
+                              style={{ flex: "none", minHeight: 32, padding: "0 12px", fontSize: "0.74rem" }}
+                              disabled={busyOrder === o.orderNumber}
+                              onClick={() => openPayOrDeliverModal(o, true)}
+                            >
+                              Deliver
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              {/* Active Return Pickups Preview */}
+              <div className="rdb-card">
+                <div className="rdb-card-head">
+                  <div style={{ display: "flex", alignItems: "center", gap: 9 }}>
+                    <span className="rdb-kpi-ico tone-violet"><RotateCcw size={17} /></span>
+                    <div>
+                      <h2 style={{ fontFamily: "'Cormorant Garamond', Georgia, serif", fontSize: "1.3rem", fontWeight: 700, margin: 0 }}>
+                        Pending Return Pickups
+                      </h2>
+                      <p style={{ fontSize: "0.74rem", color: "#766267", margin: 0 }}>
+                        Pickups awaiting collection or QC check
+                      </p>
+                    </div>
+                  </div>
+                  <Link to="/delivery/pickups" className="rdb-icon-action" style={{ minHeight: 32, padding: "0 12px" }}>
+                    <span>View All</span>
+                    <ArrowRight size={13} />
+                  </Link>
+                </div>
+
+                {sectionSets.activePickups.length === 0 ? (
+                  <p style={{ margin: 0, fontSize: "0.83rem", color: "#766267", padding: "12px 4px" }}>
+                    No pending return pickups or quality checks right now.
+                  </p>
+                ) : (
+                  <div style={{ display: "flex", flexDirection: "column", gap: 9 }}>
+                    {sectionSets.activePickups.slice(0, 3).map((o) => {
+                      const s = String(o.orderStatus || "").toUpperCase();
+                      return (
+                        <div
+                          key={o.orderNumber}
+                          style={{
+                            padding: "11px 13px",
+                            borderRadius: 12,
+                            background: "#fcf8f2",
+                            border: "1px solid #efe4d5",
+                            display: "flex",
+                            justifyContent: "space-between",
+                            alignItems: "center",
+                            gap: 10,
+                            flexWrap: "wrap",
+                          }}
+                        >
+                          <div style={{ minWidth: 0 }}>
+                            <div style={{ display: "flex", alignItems: "center", gap: 7, flexWrap: "wrap" }}>
+                              <strong style={{ fontSize: "0.86rem" }}>#{o.orderNumber}</strong>
+                              <span className={`rdb-badge tone-${badgeTone(s)}`}>{s.replace(/_/g, " ")}</span>
+                            </div>
+                            <p style={{ margin: "2px 0 0", fontSize: "0.75rem", color: "#6b585d" }}>
+                              {o.customerName} · {o.returnReason || "Return inspection"}
+                            </p>
+                          </div>
+                          {s === "PICKUP_SCHEDULED" ? (
+                            <button
+                              type="button"
+                              className="rdb-act-btn is-violet"
+                              style={{ flex: "none", minHeight: 32, padding: "0 12px", fontSize: "0.74rem" }}
+                              disabled={busyOrder === o.orderNumber}
+                              onClick={() => handleMarkPickedUp(o.orderNumber)}
+                            >
+                              Picked Up
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              className="rdb-act-btn is-success"
+                              style={{ flex: "none", minHeight: 32, padding: "0 12px", fontSize: "0.74rem" }}
+                              disabled={busyOrder === o.orderNumber}
+                              onClick={() => openQcModal(o, true)}
+                            >
+                              QC Check
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </section>
+          </>
+        ) : (
+          <>
+            {/* DEDICATED SECTION KPIs (Strictly related data only!) */}
+            {section === "deliveries" && (
+              <section className="rdb-kpi-grid" aria-label="Deliveries summary">
+                <div className="rdb-kpi">
+                  <div className="rdb-kpi-top"><span className="rdb-kpi-ico tone-amber"><Package size={18} /></span></div>
+                  <strong>{filterCounts.ready || 0}</strong>
+                  <span>Ready to Start</span>
+                  <small>Assigned at store</small>
+                </div>
+                <div className="rdb-kpi">
+                  <div className="rdb-kpi-top"><span className="rdb-kpi-ico tone-sky"><Truck size={18} /></span></div>
+                  <strong>{filterCounts.onroute || 0}</strong>
+                  <span>Out for Delivery</span>
+                  <small>Currently on route</small>
+                </div>
+                <div className="rdb-kpi is-cod">
+                  <div className="rdb-kpi-top"><span className="rdb-kpi-ico tone-gold"><IndianRupee size={18} /></span></div>
+                  <strong>{fmtINR(dashboard?.codPendingAmount)}</strong>
+                  <span>COD to Collect</span>
+                  <small>{filterCounts.cod || 0} pending order(s)</small>
+                </div>
+                <div className="rdb-kpi">
+                  <div className="rdb-kpi-top"><span className="rdb-kpi-ico tone-green"><CheckCircle2 size={18} /></span></div>
+                  <strong>{fmtINR(dashboard?.codCollectedToday)}</strong>
+                  <span>COD Collected Today</span>
+                  <small>{dashboard?.deliveredToday || 0} delivered today</small>
+                </div>
+              </section>
+            )}
+
+            {section === "pickups" && (
+              <section className="rdb-kpi-grid" aria-label="Return pickups summary">
+                <div className="rdb-kpi">
+                  <div className="rdb-kpi-top"><span className="rdb-kpi-ico tone-violet"><RotateCcw size={18} /></span></div>
+                  <strong>{filterCounts.scheduled || 0}</strong>
+                  <span>Pickup Scheduled</span>
+                  <small>Ready to collect from customer</small>
+                </div>
+                <div className="rdb-kpi">
+                  <div className="rdb-kpi-top"><span className="rdb-kpi-ico tone-amber"><ClipboardCheck size={18} /></span></div>
+                  <strong>{filterCounts.qc || 0}</strong>
+                  <span>Awaiting Quality Check</span>
+                  <small>Submit Pass / Fail QC</small>
+                </div>
+                <div className="rdb-kpi">
+                  <div className="rdb-kpi-top"><span className="rdb-kpi-ico tone-green"><CheckCircle2 size={18} /></span></div>
+                  <strong>{dashboard?.qcPassed || 0}</strong>
+                  <span>QC Passed</span>
+                  <small>Approved for wallet refund</small>
+                </div>
+                <div className="rdb-kpi">
+                  <div className="rdb-kpi-top"><span className="rdb-kpi-ico tone-gold"><XCircle size={18} /></span></div>
+                  <strong>{dashboard?.qcFailed || 0}</strong>
+                  <span>QC Failed</span>
+                  <small>Rejected after inspection</small>
+                </div>
+              </section>
+            )}
+
+            {section === "history" && (
+              <section className="rdb-kpi-grid" aria-label="History summary">
+                <div className="rdb-kpi">
+                  <div className="rdb-kpi-top"><span className="rdb-kpi-ico tone-green"><CheckCircle2 size={18} /></span></div>
+                  <strong>{filterCounts.DELIVERED || 0}</strong>
+                  <span>Total Delivered</span>
+                  <small>{dashboard?.deliveredToday || 0} today</small>
+                </div>
+                <div className="rdb-kpi">
+                  <div className="rdb-kpi-top"><span className="rdb-kpi-ico tone-sky"><ClipboardCheck size={18} /></span></div>
+                  <strong>{filterCounts.QC_PASSED || 0}</strong>
+                  <span>QC Passed Returns</span>
+                  <small>Refund credited</small>
+                </div>
+                <div className="rdb-kpi">
+                  <div className="rdb-kpi-top"><span className="rdb-kpi-ico tone-amber"><XCircle size={18} /></span></div>
+                  <strong>{filterCounts.QC_FAILED || 0}</strong>
+                  <span>QC Failed Returns</span>
+                  <small>No refund issued</small>
+                </div>
+                <div className="rdb-kpi">
+                  <div className="rdb-kpi-top"><span className="rdb-kpi-ico tone-violet"><History size={18} /></span></div>
+                  <strong>{filterCounts.CANCELLED || 0}</strong>
+                  <span>Cancelled</span>
+                  <small>Closed tasks</small>
+                </div>
+              </section>
+            )}
+
+            {/* SECTION-ONLY FILTER PILLS & SEARCH */}
             <section className="rdb-toolbar">
               <div className="rdb-tabs" role="tablist">
-                {TABS.map((t) => (
+                {activeFilters.map((t) => (
                   <button
                     key={t.key}
                     type="button"
                     role="tab"
-                    aria-selected={tab === t.key}
-                    className={`rdb-tab ${tab === t.key ? "is-active" : ""}`}
-                    onClick={() => setTab(t.key)}
+                    aria-selected={subFilter === t.key}
+                    className={`rdb-tab ${subFilter === t.key ? "is-active" : ""}`}
+                    onClick={() => {
+                      setSubFilter(t.key);
+                      pagination.setPage(1);
+                    }}
                   >
                     <span>{t.label}</span>
-                    <span className="rdb-tab-count">{counts[t.key] || 0}</span>
+                    <span className="rdb-tab-count">{filterCounts[t.key] || 0}</span>
                   </button>
                 ))}
               </div>
@@ -617,9 +1104,16 @@ export default function DeliveryDashboard({ defaultTab = "deliveries" }) {
                 <Search size={15} className="rdb-search-ico" />
                 <input
                   type="text"
-                  placeholder="Search order #, customer, phone, address…"
+                  placeholder={
+                    section === "pickups"
+                      ? "Search return order #, customer, reason…"
+                      : "Search order #, customer, phone, address…"
+                  }
                   value={search}
-                  onChange={(e) => setSearch(e.target.value)}
+                  onChange={(e) => {
+                    setSearch(e.target.value);
+                    pagination.setPage(1);
+                  }}
                 />
               </div>
             </section>
@@ -628,13 +1122,21 @@ export default function DeliveryDashboard({ defaultTab = "deliveries" }) {
             {filteredOrders.length === 0 ? (
               <div className="rdb-empty">
                 <span className="rdb-empty-ico">
-                  <Package size={25} />
+                  {section === "pickups" ? <RotateCcw size={25} /> : section === "history" ? <History size={25} /> : <Package size={25} />}
                 </span>
-                <h3>No tasks in this queue</h3>
+                <h3>
+                  {section === "pickups"
+                    ? "No return pickups in this queue"
+                    : section === "history"
+                      ? "No completed tasks yet"
+                      : "No active deliveries in this queue"}
+                </h3>
                 <p>
-                  {orders.length === 0
-                    ? "New deliveries and return pickups assigned by the store admin will appear here automatically."
-                    : "Try switching tabs or clearing your search."}
+                  {section === "pickups"
+                    ? "Return pickups and quality check tasks assigned by the admin will appear here."
+                    : section === "history"
+                      ? "Orders you deliver and returns you inspect will be archived here."
+                      : "New customer deliveries assigned by the store admin will appear here automatically."}
                 </p>
               </div>
             ) : (

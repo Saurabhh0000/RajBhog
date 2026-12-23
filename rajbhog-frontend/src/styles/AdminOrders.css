@@ -617,13 +617,23 @@
 }
 
 .rao-card.is-dropdown-open,
-.rao-card:has(.rao-sdd-menu) {
+.rao-card:has(.rao-sdd-menu),
+.rao-card:has(.radx-dd-menu) {
   z-index: 60;
   transform: none;
 }
 
+.rao-assign-wrap {
+  position: relative;
+}
+
+.rao-assign-wrap:has(.radx-dd-menu) {
+  z-index: 65;
+}
+
 .rao-tr.is-dropdown-open,
-.rao-tr:has(.rao-sdd-menu) {
+.rao-tr:has(.rao-sdd-menu),
+.rao-tr:has(.radx-dd-menu) {
   position: relative;
   z-index: 60;
 }

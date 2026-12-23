@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import PageLoader from "../components/PageLoader";
+import AdminSelect from "../components/AdminSelect";
 import Pagination from "../components/Pagination";
 import { usePagination } from "../hooks/usePagination";
 import {
@@ -1039,69 +1040,91 @@ function OrderCard({
 
       <div className="rao-card-foot" style={{ flexDirection: "column", gap: 8 }}>
         {deliveryBoys.length > 0 &&
-          o.orderStatus !== "CANCELLED" &&
-          o.orderStatus !== "DELIVERED" &&
-          o.orderStatus !== "QC_PASSED" &&
-          o.orderStatus !== "QC_FAILED" && (
+          (o.orderStatus === "PACKED" ||
+            o.orderStatus === "RETURN_APPROVED" ||
+            o.orderStatus === "PICKUP_SCHEDULED" ||
+            o.orderStatus === "RETURN_PICKED_UP") && (
             <div
+              className="rao-assign-wrap"
               style={{
                 display: "flex",
-                alignItems: "center",
-                gap: 8,
+                flexDirection: "column",
+                gap: 5,
                 width: "100%",
+                padding: "8px 10px",
+                borderRadius: 12,
+                background: "#fcf8f2",
+                border: "1px solid #eadfce",
               }}
             >
-              <Truck size={14} style={{ color: "#6d1431", flexShrink: 0 }} />
-              <select
-                aria-label="Assign delivery partner"
-                disabled={busyAssign}
-                value={o.deliveryBoyId || ""}
-                onChange={(e) => onAssignRider(o.orderNumber, e.target.value)}
+              <span
                 style={{
-                  flex: 1,
-                  height: 36,
-                  padding: "0 10px",
-                  borderRadius: 10,
-                  border: "1px solid #e5d8c5",
-                  background: "#fcf8f2",
-                  color: "#1e0d12",
-                  fontSize: "0.78rem",
-                  fontWeight: 700,
-                  fontFamily: "inherit",
-                  outline: "none",
-                  cursor: "pointer",
+                  fontSize: "0.68rem",
+                  fontWeight: 800,
+                  textTransform: "uppercase",
+                  letterSpacing: "0.06em",
+                  color: "#6d1431",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 5,
                 }}
               >
-                <option value="">Assign delivery boy…</option>
-                {deliveryBoys
-                  .filter((r) => r.active || r.id === o.deliveryBoyId)
-                  .map((r) => (
-                    <option key={r.id} value={r.id}>
-                      {r.fullName}
-                      {r.active ? "" : " (Inactive)"}
-                    </option>
-                  ))}
-              </select>
+                <Truck size={12} />
+                <span>
+                  {o.orderStatus === "PACKED"
+                    ? "Assign Delivery Partner"
+                    : "Assign Return Pickup Partner"}
+                </span>
+              </span>
+              <AdminSelect
+                icon={Truck}
+                fullWidth
+                disabled={busyAssign}
+                value={o.deliveryBoyId ? String(o.deliveryBoyId) : ""}
+                ariaLabel="Assign delivery partner"
+                options={[
+                  { value: "", label: "Select delivery partner…" },
+                  ...deliveryBoys
+                    .filter((r) => r.active || r.id === o.deliveryBoyId)
+                    .map((r) => ({
+                      value: String(r.id),
+                      label: `${r.fullName}${r.active ? (r.onDuty ? " · On Duty" : " · Offline") : " (Inactive)"}`,
+                      dot: r.active ? (r.onDuty ? "green" : "amber") : "rose",
+                    })),
+                ]}
+                onChange={(val) => onAssignRider(o.orderNumber, val)}
+              />
             </div>
           )}
 
         {o.deliveryBoyName &&
-          (o.orderStatus === "DELIVERED" ||
+          (o.orderStatus === "OUT_FOR_DELIVERY" ||
+            o.orderStatus === "DELIVERED" ||
             o.orderStatus === "QC_PASSED" ||
             o.orderStatus === "QC_FAILED") && (
             <div
               style={{
-                fontSize: "0.74rem",
+                fontSize: "0.75rem",
                 fontWeight: 700,
-                color: "#5f4c51",
+                color: o.orderStatus === "OUT_FOR_DELIVERY" ? "#0369a1" : "#15803d",
+                background: o.orderStatus === "OUT_FOR_DELIVERY" ? "#f0f9ff" : "#ecfdf3",
+                border:
+                  o.orderStatus === "OUT_FOR_DELIVERY"
+                    ? "1px solid #bae6fd"
+                    : "1px solid #bbf7d0",
+                borderRadius: 10,
+                padding: "6px 10px",
                 display: "flex",
                 alignItems: "center",
                 gap: 6,
                 width: "100%",
               }}
             >
-              <Truck size={13} style={{ color: "#15803d" }} />
-              <span>Handled by {o.deliveryBoyName}</span>
+              <Truck size={13} style={{ flexShrink: 0 }} />
+              <span>
+                {o.orderStatus === "OUT_FOR_DELIVERY" ? "Out with " : "Handled by "}
+                {o.deliveryBoyName}
+              </span>
             </div>
           )}
 
