@@ -39,3 +39,8 @@ export const markAdminRiderAttendance = (id, payload) =>
 
 export const applyRiderSalaryHike = (id, payload) =>
   adminAxios.post(`/api/admin/delivery-boys/${id}/apply-hike`, payload);
+
+export const fetchAdminSalarySlipBlob = (payoutId) =>
+  adminAxios.get(`/api/admin/delivery-boys/payouts/${payoutId}/slip`, {
+    responseType: "blob",
+  });

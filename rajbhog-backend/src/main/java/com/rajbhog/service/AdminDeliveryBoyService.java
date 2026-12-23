@@ -36,4 +36,6 @@ public interface AdminDeliveryBoyService {
     DeliveryAttendanceResponse markAttendance(Long deliveryBoyId, MarkAttendanceRequest request);
 
     DeliveryBoyResponse applySalaryHike(Long deliveryBoyId, ApplySalaryHikeRequest request);
+
+    byte[] generateSalarySlip(Long payoutId);
 }

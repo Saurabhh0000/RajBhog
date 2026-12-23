@@ -37,7 +37,9 @@ import com.rajbhog.repository.OrderRepository;
 import com.rajbhog.repository.UserPhoneRepository;
 import com.rajbhog.repository.UserRepository;
 import com.rajbhog.service.AdminDeliveryBoyService;
+import com.rajbhog.service.EmailService;
 import com.rajbhog.service.NotificationService;
+import com.rajbhog.service.SalarySlipService;
 
 import lombok.RequiredArgsConstructor;
 
@@ -52,6 +54,8 @@ public class AdminDeliveryBoyServiceImpl implements AdminDeliveryBoyService {
     private final DeliveryPayoutRepository deliveryPayoutRepository;
     private final DeliveryAttendanceRepository deliveryAttendanceRepository;
     private final NotificationService notificationService;
+    private final SalarySlipService salarySlipService;
+    private final EmailService emailService;
 
     private static final DateTimeFormatter PERIOD_FMT =
             DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH);
@@ -303,7 +307,85 @@ public class AdminDeliveryBoyServiceImpl implements AdminDeliveryBoyService {
                 java.util.Map.of("type", "RIDER_UPDATED")
         );
 
+        // Generate Salary Slip PDF & email the rider safely (never fail payout if email service fails)
+        try {
+            byte[] slipPdf = buildSlipPdfForPayout(payout);
+            String slipNo = "SLIP-" + String.format("%05d", payout.getId());
+            String destDetails;
+            if ("UPI".equalsIgnoreCase(payout.getPaymentMethod())) {
+                destDetails = rider.getUpiId() != null && !rider.getUpiId().isBlank()
+                        ? "UPI: " + rider.getUpiId()
+                        : "UPI (not saved on profile)";
+            } else if ("BANK_TRANSFER".equalsIgnoreCase(payout.getPaymentMethod())) {
+                String acct = rider.getBankAccountNumber() != null ? rider.getBankAccountNumber() : "N/A";
+                String ifsc = rider.getBankIfsc() != null ? rider.getBankIfsc() : "";
+                destDetails = (rider.getBankName() != null ? rider.getBankName() + " · " : "")
+                        + "A/C " + acct + (ifsc.isBlank() ? "" : " (" + ifsc + ")");
+            } else {
+                destDetails = "Cash Paid In-Person";
+            }
+            emailService.sendSalaryPayoutEmail(
+                    rider.getEmail(),
+                    rider.getFullName(),
+                    slipNo,
+                    payout.getPeriodLabel(),
+                    payout.getPayoutType(),
+                    payout.getPaymentMethod(),
+                    payout.getTransactionRef(),
+                    payout.getAmount(),
+                    destDetails,
+                    slipPdf
+            );
+        } catch (Exception ex) {
+            ex.printStackTrace();
+        }
+
         return mapPayout(payout);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public byte[] generateSalarySlip(Long payoutId) {
+        DeliveryPayout payout = deliveryPayoutRepository.findById(payoutId)
+                .orElseThrow(() -> new ResourceNotFoundException("Payout record not found."));
+        return buildSlipPdfForPayout(payout);
+    }
+
+    private byte[] buildSlipPdfForPayout(DeliveryPayout payout) {
+        User rider = payout.getDeliveryBoy();
+        String phone = userPhoneRepository.findByUserAndIsPrimaryTrue(rider)
+                .map(UserPhone::getPhoneNumber)
+                .orElseGet(() -> userPhoneRepository.findByUser(rider).stream()
+                        .findFirst()
+                        .map(UserPhone::getPhoneNumber)
+                        .orElse(null));
+        LocalDate now = payout.getPaidAt() != null ? payout.getPaidAt().toLocalDate() : LocalDate.now();
+        LocalDate monthStart = now.withDayOfMonth(1);
+        LocalDate monthEnd = now.withDayOfMonth(now.lengthOfMonth());
+        List<Order> allOrders = orderRepository.findByDeliveryBoyOrderByCreatedAtDesc(rider);
+        long deliveredThisMonth = allOrders.stream()
+                .filter(o -> o.getOrderStatus() == OrderStatus.DELIVERED
+                        && o.getDeliveredAt() != null
+                        && o.getDeliveredAt().getYear() == now.getYear()
+                        && o.getDeliveredAt().getMonthValue() == now.getMonthValue())
+                .count();
+        List<DeliveryAttendance> monthAttendance = deliveryAttendanceRepository
+                .findByDeliveryBoyAndAttendanceDateBetweenOrderByAttendanceDateDesc(rider, monthStart, monthEnd);
+        BigDecimal baseSalary = rider.getMonthlySalary() != null ? rider.getMonthlySalary() : BigDecimal.ZERO;
+        com.rajbhog.util.RiderPerformanceHelper.PerformanceMetrics perf =
+                com.rajbhog.util.RiderPerformanceHelper.calculate(allOrders, monthAttendance, baseSalary);
+
+        return salarySlipService.generateSalarySlipPdf(
+                payout,
+                phone,
+                perf.fullDaysThisMonth(),
+                perf.halfDaysThisMonth(),
+                perf.absentDaysThisMonth(),
+                (int) Math.round(perf.attendancePercent()),
+                deliveredThisMonth,
+                perf.averageRating(),
+                perf.ratingCount()
+        );
     }
 
     @Override

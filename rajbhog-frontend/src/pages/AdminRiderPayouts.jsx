@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
 import {
   CheckCircle2,
+  FileText,
   IndianRupee,
   Plus,
   RefreshCw,
@@ -12,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 import {
+  fetchAdminSalarySlipBlob,
   fetchAllDeliveryPayouts,
   fetchDeliveryBoys,
   recordRiderPayout,
@@ -19,6 +21,8 @@ import {
 import AdminSelect from "../components/AdminSelect";
 import PageLoader from "../components/PageLoader";
 import Pagination from "../components/Pagination";
+import RiderPayoutDestinationCard from "../components/RiderPayoutDestinationCard";
+import SalarySlipModal from "../components/SalarySlipModal";
 import { usePagination } from "../hooks/usePagination";
 import { useLiveUpdates } from "../hooks/useLiveUpdates";
 import { getErrorMessage } from "../utils/getErrorMessage";
@@ -73,6 +77,7 @@ export default function AdminRiderPayouts() {
 
   const [modalOpen, setModalOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [slipPayout, setSlipPayout] = useState(null);
   const [form, setForm] = useState({
     deliveryBoyId: "",
     amount: "",
@@ -324,6 +329,7 @@ export default function AdminRiderPayouts() {
                           <th>Reference</th>
                           <th>Notes</th>
                           <th style={{ textAlign: "right" }}>Amount</th>
+                          <th style={{ textAlign: "right" }}>Slip</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -347,6 +353,16 @@ export default function AdminRiderPayouts() {
                             <td>{p.notes || "—"}</td>
                             <td style={{ textAlign: "right", color: "#15803d", fontWeight: 800 }}>
                               {fmtINR(p.amount)}
+                            </td>
+                            <td style={{ textAlign: "right" }}>
+                              <button
+                                type="button"
+                                className="radb-btn-outline"
+                                onClick={() => setSlipPayout(p)}
+                                style={{ height: 30, padding: "0 10px", fontSize: "0.73rem", display: "inline-flex", alignItems: "center", gap: 4 }}
+                              >
+                                <FileText size={12} /> View Slip
+                              </button>
                             </td>
                           </tr>
                         ))}
@@ -460,6 +476,10 @@ export default function AdminRiderPayouts() {
                     />
                   </div>
                 </div>
+                <RiderPayoutDestinationCard
+                  rider={riders.find((r) => String(r.id) === String(form.deliveryBoyId))}
+                  paymentMethod={form.paymentMethod}
+                />
                 <div className="radb-field">
                   <label>Transaction Ref (optional)</label>
                   <input
@@ -501,6 +521,13 @@ export default function AdminRiderPayouts() {
             </form>
           </div>
         </div>
+      )}
+      {slipPayout && (
+        <SalarySlipModal
+          payout={slipPayout}
+          fetchBlob={fetchAdminSalarySlipBlob}
+          onClose={() => setSlipPayout(null)}
+        />
       )}
     </div>
   );

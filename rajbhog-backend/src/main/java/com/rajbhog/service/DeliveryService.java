@@ -42,4 +42,6 @@ public interface DeliveryService {
     DeliveryAttendanceResponse checkIn(String email);
 
     DeliveryAttendanceResponse checkOut(String email);
+
+    byte[] generateMySalarySlip(String email, Long payoutId);
 }

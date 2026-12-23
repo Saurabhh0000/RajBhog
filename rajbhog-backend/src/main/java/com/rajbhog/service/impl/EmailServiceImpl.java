@@ -135,6 +135,113 @@ public class EmailServiceImpl implements EmailService {
         }
     }
 
+    // ---------- DELIVERY PARTNER SALARY / PAYOUT EMAIL WITH SLIP PDF ----------
+    @Override
+    @Async
+    public void sendSalaryPayoutEmail(
+            String toEmail,
+            String riderName,
+            String slipNo,
+            String periodLabel,
+            String payoutType,
+            String paymentMethod,
+            String transactionRef,
+            BigDecimal amount,
+            String destinationDetails,
+            byte[] slipPdf) {
+        try {
+            String cleanUrl = (frontendUrl != null && frontendUrl.endsWith("/"))
+                    ? frontendUrl.substring(0, frontendUrl.length() - 1)
+                    : (frontendUrl != null ? frontendUrl : "https://rajbhog-store.netlify.app");
+            String safeName = escapeHtml(riderName != null && !riderName.isBlank() ? riderName : "Partner");
+            String safeType = escapeHtml(payoutType != null ? payoutType.replace('_', ' ') : "SALARY");
+            String safeMethod = escapeHtml(paymentMethod != null ? paymentMethod.replace('_', ' ') : "BANK TRANSFER");
+            String safePeriod = escapeHtml(periodLabel != null ? periodLabel : "Current Month");
+            String safeRef = (transactionRef != null && !transactionRef.isBlank()) ? escapeHtml(transactionRef) : "—";
+            String safeDest = (destinationDetails != null && !destinationDetails.isBlank()) ? escapeHtml(destinationDetails) : "Recorded by Store Admin";
+
+            String html = """
+                    <div style="background:#f7f1e8;padding:24px 12px;font-family:Arial,Helvetica,sans-serif;color:#1e0d12;">
+                      <table role="presentation" cellpadding="0" cellspacing="0" width="100%%" style="max-width:580px;margin:0 auto;background:#ffffff;border:1px solid #eadfce;border-radius:18px;overflow:hidden;">
+                        <tr>
+                          <td style="background:#4c0d21;padding:26px 28px;border-bottom:4px solid #d4961a;">
+                            <div style="font-size:24px;font-weight:800;letter-spacing:5px;color:#fde68a;">RAJBHOG</div>
+                            <div style="margin-top:6px;font-size:11px;font-weight:700;letter-spacing:2px;color:#ffffff;text-transform:uppercase;">Delivery Partner Payout &amp; Salary Slip</div>
+                          </td>
+                        </tr>
+                        <tr>
+                          <td style="padding:26px 28px;">
+                            <p style="margin:0 0 10px;font-size:15px;color:#1e0d12;">Hi <strong>%s</strong>,</p>
+                            <p style="margin:0 0 18px;font-size:13.5px;line-height:1.55;color:#5e494f;">
+                              Your <strong>%s</strong> payout for <strong>%s</strong> has been processed. Please find your official salary slip PDF attached to this email and also available anytime in your Delivery Partner dashboard.
+                            </p>
+                            <div style="background:#ecfdf3;border:1px solid #bbf7d0;border-radius:14px;padding:16px 18px;margin-bottom:18px;">
+                              <div style="font-size:11px;font-weight:700;letter-spacing:1.2px;color:#15803d;text-transform:uppercase;">Amount Disbursed</div>
+                              <div style="font-size:28px;font-weight:800;color:#15803d;margin-top:4px;">&#8377;%s</div>
+                              <div style="font-size:12px;color:#166534;margin-top:3px;">Slip No: <strong>%s</strong> &nbsp;·&nbsp; Status: <strong>PAID</strong></div>
+                            </div>
+                            <table role="presentation" cellpadding="0" cellspacing="0" width="100%%" style="background:#fcf8f2;border:1px solid #eadfce;border-radius:12px;border-collapse:collapse;">
+                              <tr>
+                                <td style="padding:10px 14px;font-size:12.5px;color:#766267;border-bottom:1px solid #efe5d8;">Period</td>
+                                <td align="right" style="padding:10px 14px;font-size:12.5px;font-weight:700;color:#1e0d12;border-bottom:1px solid #efe5d8;">%s</td>
+                              </tr>
+                              <tr>
+                                <td style="padding:10px 14px;font-size:12.5px;color:#766267;border-bottom:1px solid #efe5d8;">Payout Type</td>
+                                <td align="right" style="padding:10px 14px;font-size:12.5px;font-weight:700;color:#1e0d12;border-bottom:1px solid #efe5d8;">%s</td>
+                              </tr>
+                              <tr>
+                                <td style="padding:10px 14px;font-size:12.5px;color:#766267;border-bottom:1px solid #efe5d8;">Payment Mode</td>
+                                <td align="right" style="padding:10px 14px;font-size:12.5px;font-weight:700;color:#1e0d12;border-bottom:1px solid #efe5d8;">%s</td>
+                              </tr>
+                              <tr>
+                                <td style="padding:10px 14px;font-size:12.5px;color:#766267;border-bottom:1px solid #efe5d8;">Account / UPI</td>
+                                <td align="right" style="padding:10px 14px;font-size:12.5px;font-weight:700;color:#1e0d12;border-bottom:1px solid #efe5d8;">%s</td>
+                              </tr>
+                              <tr>
+                                <td style="padding:10px 14px;font-size:12.5px;color:#766267;">Transaction Ref</td>
+                                <td align="right" style="padding:10px 14px;font-size:12.5px;font-weight:700;color:#4c0d21;">%s</td>
+                              </tr>
+                            </table>
+                            <div style="margin-top:22px;text-align:center;">
+                              <a href="%s/delivery/earnings" style="display:inline-block;padding:12px 26px;background:#4c0d21;color:#fde68a;font-size:13px;font-weight:700;text-decoration:none;border-radius:999px;">
+                                View Earnings &amp; Salary Slips
+                              </a>
+                            </div>
+                          </td>
+                        </tr>
+                        <tr>
+                          <td style="background:#fcf8f2;padding:14px 28px;border-top:1px solid #eadfce;text-align:center;font-size:11.5px;color:#766267;">
+                            Thank you for delivering freshness with RAJBHOG! &nbsp;·&nbsp; &copy; %d RAJBHOG Store
+                          </td>
+                        </tr>
+                      </table>
+                    </div>
+                    """.formatted(
+                    safeName,
+                    safeType,
+                    safePeriod,
+                    formatAmount(amount),
+                    escapeHtml(slipNo),
+                    safePeriod,
+                    safeType,
+                    safeMethod,
+                    safeDest,
+                    safeRef,
+                    cleanUrl,
+                    Year.now().getValue());
+
+            brevoEmailService.sendEmailWithAttachment(
+                    toEmail,
+                    "RAJBHOG Salary Slip (" + slipNo + ") · ₹" + formatAmount(amount) + " Paid",
+                    html,
+                    slipPdf,
+                    "Salary-" + slipNo + ".pdf");
+        } catch (Exception ex) {
+            // Log error without breaking payout recording
+            ex.printStackTrace();
+        }
+    }
+
     // ---------- TEMPLATE PLACEHOLDERS ----------
     private String applyOrderPlaceholders(String template, OrderEmailDto dto) {
         String customerName = (dto.getCustomerName() != null && !dto.getCustomerName().isBlank())

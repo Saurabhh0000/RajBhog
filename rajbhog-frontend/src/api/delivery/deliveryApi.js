@@ -64,3 +64,8 @@ export const riderCheckIn = () =>
 
 export const riderCheckOut = () =>
   deliveryAxios.post("/api/delivery/attendance/check-out");
+
+export const fetchRiderSalarySlipBlob = (payoutId) =>
+  deliveryAxios.get(`/api/delivery/payouts/${payoutId}/slip`, {
+    responseType: "blob",
+  });

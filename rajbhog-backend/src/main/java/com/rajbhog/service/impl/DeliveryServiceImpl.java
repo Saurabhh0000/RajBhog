@@ -35,6 +35,7 @@ import com.rajbhog.enums.PaymentStatus;
 import com.rajbhog.enums.Role;
 import com.rajbhog.exception.ApiException;
 import com.rajbhog.exception.OrderException;
+import com.rajbhog.exception.ResourceNotFoundException;
 import com.rajbhog.repository.DeliveryAttendanceRepository;
 import com.rajbhog.repository.DeliveryPayoutRepository;
 import com.rajbhog.repository.OrderItemRepository;
@@ -46,6 +47,7 @@ import com.rajbhog.service.AdminOrderService;
 import com.rajbhog.service.DeliveryService;
 import com.rajbhog.service.EmailService;
 import com.rajbhog.service.NotificationService;
+import com.rajbhog.service.SalarySlipService;
 
 import lombok.RequiredArgsConstructor;
 
@@ -64,6 +66,7 @@ public class DeliveryServiceImpl implements DeliveryService {
     private final AdminOrderService adminOrderService;
     private final EmailService emailService;
     private final NotificationService notificationService;
+    private final SalarySlipService salarySlipService;
 
     private static final DateTimeFormatter PERIOD_FMT =
             DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH);
@@ -776,6 +779,44 @@ public class DeliveryServiceImpl implements DeliveryService {
         return rider.getFullName() != null && !rider.getFullName().isBlank()
                 ? rider.getFullName()
                 : rider.getEmail();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public byte[] generateMySalarySlip(String email, Long payoutId) {
+        User rider = getActiveRider(email);
+        com.rajbhog.entity.DeliveryPayout payout = deliveryPayoutRepository.findById(payoutId)
+                .orElseThrow(() -> new ResourceNotFoundException("Salary slip not found."));
+        if (!payout.getDeliveryBoy().getId().equals(rider.getId())) {
+            throw new ApiException("You do not have access to this salary slip.");
+        }
+        LocalDate refDate = payout.getPaidAt() != null ? payout.getPaidAt().toLocalDate() : LocalDate.now();
+        LocalDate monthStart = refDate.withDayOfMonth(1);
+        LocalDate monthEnd = refDate.withDayOfMonth(refDate.lengthOfMonth());
+        List<Order> allOrders = orderRepository.findByDeliveryBoyOrderByCreatedAtDesc(rider);
+        long deliveredThisMonth = allOrders.stream()
+                .filter(o -> o.getOrderStatus() == OrderStatus.DELIVERED
+                        && o.getDeliveredAt() != null
+                        && o.getDeliveredAt().getYear() == refDate.getYear()
+                        && o.getDeliveredAt().getMonthValue() == refDate.getMonthValue())
+                .count();
+        List<DeliveryAttendance> monthAttendance = deliveryAttendanceRepository
+                .findByDeliveryBoyAndAttendanceDateBetweenOrderByAttendanceDateDesc(rider, monthStart, monthEnd);
+        BigDecimal baseSalary = rider.getMonthlySalary() != null ? rider.getMonthlySalary() : BigDecimal.ZERO;
+        com.rajbhog.util.RiderPerformanceHelper.PerformanceMetrics perf =
+                com.rajbhog.util.RiderPerformanceHelper.calculate(allOrders, monthAttendance, baseSalary);
+
+        return salarySlipService.generateSalarySlipPdf(
+                payout,
+                findPhone(rider),
+                perf.fullDaysThisMonth(),
+                perf.halfDaysThisMonth(),
+                perf.absentDaysThisMonth(),
+                (int) Math.round(perf.attendancePercent()),
+                deliveredThisMonth,
+                perf.averageRating(),
+                perf.ratingCount()
+        );
     }
 
     private DeliverySettingsResponse mapSettings(User rider) {

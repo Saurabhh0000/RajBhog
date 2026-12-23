@@ -114,4 +114,14 @@ public class AdminDeliveryBoyController {
             @Validated @RequestBody ApplySalaryHikeRequest request) {
         return ResponseEntity.ok(adminDeliveryBoyService.applySalaryHike(id, request));
     }
+
+    @GetMapping("/payouts/{payoutId}/slip")
+    public ResponseEntity<byte[]> downloadSalarySlip(@PathVariable Long payoutId) {
+        byte[] pdf = adminDeliveryBoyService.generateSalarySlip(payoutId);
+        return ResponseEntity.ok()
+                .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION,
+                        "inline; filename=salary_slip_" + payoutId + ".pdf")
+                .contentType(org.springframework.http.MediaType.APPLICATION_PDF)
+                .body(pdf);
+    }
 }

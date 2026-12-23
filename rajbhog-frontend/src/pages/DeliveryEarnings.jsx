@@ -6,6 +6,7 @@ import {
   Building2,
   CheckCircle2,
   Clock,
+  FileText,
   IndianRupee,
   RefreshCw,
   Sparkles,
@@ -14,9 +15,13 @@ import {
   Truck,
   Wallet,
 } from "lucide-react";
-import { fetchRiderEarnings } from "../api/delivery/deliveryApi";
+import {
+  fetchRiderEarnings,
+  fetchRiderSalarySlipBlob,
+} from "../api/delivery/deliveryApi";
 import PageLoader from "../components/PageLoader";
 import Pagination from "../components/Pagination";
+import SalarySlipModal from "../components/SalarySlipModal";
 import { usePagination } from "../hooks/usePagination";
 import { getErrorMessage } from "../utils/getErrorMessage";
 import { useLiveUpdates } from "../hooks/useLiveUpdates";
@@ -45,6 +50,7 @@ export default function DeliveryEarnings() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [slipPayout, setSlipPayout] = useState(null);
 
   const loadEarnings = useCallback((isRefresh = false) => {
     if (isRefresh) setRefreshing(true);
@@ -401,16 +407,27 @@ export default function DeliveryEarnings() {
                           {p.notes ? ` · ${p.notes}` : ""}
                         </p>
                       </div>
-                      <strong
-                        style={{
-                          fontSize: "1.12rem",
-                          fontWeight: 800,
-                          color: "#15803d",
-                          fontVariantNumeric: "tabular-nums",
-                        }}
-                      >
-                        + {fmtINR(p.amount)}
-                      </strong>
+                      <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+                        <strong
+                          style={{
+                            fontSize: "1.12rem",
+                            fontWeight: 800,
+                            color: "#15803d",
+                            fontVariantNumeric: "tabular-nums",
+                          }}
+                        >
+                          + {fmtINR(p.amount)}
+                        </strong>
+                        <button
+                          type="button"
+                          className="rdb-icon-action"
+                          onClick={() => setSlipPayout(p)}
+                          style={{ minHeight: 32, padding: "0 12px" }}
+                        >
+                          <FileText size={13} />
+                          <span>Salary Slip</span>
+                        </button>
+                      </div>
                     </div>
                   ))}
                   <Pagination
@@ -428,6 +445,13 @@ export default function DeliveryEarnings() {
           </>
         )}
       </div>
+      {slipPayout && (
+        <SalarySlipModal
+          payout={slipPayout}
+          fetchBlob={fetchRiderSalarySlipBlob}
+          onClose={() => setSlipPayout(null)}
+        />
+      )}
     </div>
   );
 }

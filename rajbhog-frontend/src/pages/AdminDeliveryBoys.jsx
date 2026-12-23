@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
 import {
   Bike,
+  FileText,
   History,
   Pencil,
   Plus,
@@ -20,6 +21,7 @@ import {
   applyRiderSalaryHike,
   createDeliveryBoy,
   deleteDeliveryBoy,
+  fetchAdminSalarySlipBlob,
   fetchDeliveryBoys,
   fetchRiderPayouts,
   recordRiderPayout,
@@ -29,6 +31,8 @@ import {
 import PageLoader from "../components/PageLoader";
 import AdminSelect from "../components/AdminSelect";
 import Pagination from "../components/Pagination";
+import RiderPayoutDestinationCard from "../components/RiderPayoutDestinationCard";
+import SalarySlipModal from "../components/SalarySlipModal";
 import { usePagination } from "../hooks/usePagination";
 import { getErrorMessage } from "../utils/getErrorMessage";
 import {
@@ -139,6 +143,7 @@ export default function AdminDeliveryBoys() {
   const [hikePercent, setHikePercent] = useState("10");
   const [hikeNotes, setHikeNotes] = useState("");
   const [savingHike, setSavingHike] = useState(false);
+  const [slipPayout, setSlipPayout] = useState(null);
 
   const loadRiders = useCallback((isRefresh = false) => {
     if (isRefresh) setRefreshing(true);
@@ -984,22 +989,6 @@ export default function AdminDeliveryBoys() {
 
             <form onSubmit={handleSubmitPayout} noValidate>
               <div className="radb-modal-body">
-                {(payoutTarget.upiId || payoutTarget.bankAccountNumber) && (
-                  <div className="radb-note">
-                    {payoutTarget.upiId && (
-                      <div>
-                        UPI: <strong>{payoutTarget.upiId}</strong>
-                      </div>
-                    )}
-                    {payoutTarget.bankAccountNumber && (
-                      <div>
-                        Bank: <strong>{payoutTarget.bankName}</strong> · A/C{" "}
-                        {payoutTarget.bankAccountNumber} ({payoutTarget.bankIfsc})
-                      </div>
-                    )}
-                  </div>
-                )}
-
                 <div className="radb-row-2">
                   <div className="radb-field">
                     <label>Amount (₹)</label>
@@ -1056,6 +1045,11 @@ export default function AdminDeliveryBoys() {
                     />
                   </div>
                 </div>
+
+                <RiderPayoutDestinationCard
+                  rider={payoutTarget}
+                  paymentMethod={payoutForm.paymentMethod}
+                />
 
                 <div className="radb-field">
                   <label>Transaction Ref (optional)</label>
@@ -1177,15 +1171,25 @@ export default function AdminDeliveryBoys() {
                           {row.transactionRef ? ` · ${row.transactionRef}` : ""}
                         </p>
                       </div>
-                      <strong
-                        style={{
-                          fontSize: "0.96rem",
-                          color: "#15803d",
-                          fontWeight: 800,
-                        }}
-                      >
-                        {fmtINR(row.amount)}
-                      </strong>
+                      <div style={{ display: "flex", alignItems: "center", gap: 10, flexShrink: 0 }}>
+                        <strong
+                          style={{
+                            fontSize: "0.96rem",
+                            color: "#15803d",
+                            fontWeight: 800,
+                          }}
+                        >
+                          {fmtINR(row.amount)}
+                        </strong>
+                        <button
+                          type="button"
+                          className="radb-btn-outline"
+                          onClick={() => setSlipPayout(row)}
+                          style={{ height: 30, padding: "0 9px", fontSize: "0.72rem", display: "inline-flex", alignItems: "center", gap: 4 }}
+                        >
+                          <FileText size={12} /> Slip
+                        </button>
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -1372,6 +1376,13 @@ export default function AdminDeliveryBoys() {
             </div>
           </div>
         </div>
+      )}
+      {slipPayout && (
+        <SalarySlipModal
+          payout={slipPayout}
+          fetchBlob={fetchAdminSalarySlipBlob}
+          onClose={() => setSlipPayout(null)}
+        />
       )}
     </div>
   );
