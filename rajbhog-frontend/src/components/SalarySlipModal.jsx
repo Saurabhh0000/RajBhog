@@ -4,6 +4,7 @@ import toast from "react-hot-toast";
 import { Download, ExternalLink, FileText, X } from "lucide-react";
 import PageLoader from "./PageLoader";
 import { getErrorMessage } from "../utils/getErrorMessage";
+import "../styles/AdminDeliveryBoys.css";
 
 export default function SalarySlipModal({ payout, fetchBlob, onClose }) {
   const [blobUrl, setBlobUrl] = useState("");
@@ -39,9 +40,18 @@ export default function SalarySlipModal({ payout, fetchBlob, onClose }) {
         setBlobUrl(createdUrl);
         setError("");
       })
-      .catch((err) => {
+      .catch(async (err) => {
         if (!active) return;
-        const msg = getErrorMessage(err, "Failed to load salary slip PDF.");
+        let msg = getErrorMessage(err, "Failed to load salary slip PDF.");
+        if (err?.response?.data instanceof Blob) {
+          try {
+            const text = await err.response.data.text();
+            const parsed = JSON.parse(text);
+            if (parsed?.message) msg = parsed.message;
+          } catch {
+            // Keep default message
+          }
+        }
         setError(msg);
         toast.error(msg);
       })
@@ -89,11 +99,14 @@ export default function SalarySlipModal({ payout, fetchBlob, onClose }) {
           flexDirection: "column",
         }}
       >
-        <div className="radb-modal-head" style={{ flexShrink: 0 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <FileText size={18} color="#6d1431" />
-            <div>
-              <h3 style={{ margin: 0 }}>
+        <div
+          className="radb-modal-head"
+          style={{ flexShrink: 0, flexWrap: "wrap", gap: 10 }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
+            <FileText size={18} color="#6d1431" style={{ flexShrink: 0 }} />
+            <div style={{ minWidth: 0 }}>
+              <h3 style={{ margin: 0, fontSize: "1.15rem" }}>
                 Salary Slip · {slipNo}
               </h3>
               <span style={{ fontSize: "0.75rem", color: "#766267", fontWeight: 600 }}>
@@ -103,7 +116,7 @@ export default function SalarySlipModal({ payout, fetchBlob, onClose }) {
             </div>
           </div>
 
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
             {blobUrl && (
               <>
                 <a

@@ -135,6 +135,47 @@ public class EmailServiceImpl implements EmailService {
         }
     }
 
+    // ---------- DELIVERY PARTNER WELCOME EMAIL ----------
+    @Override
+    @Async
+    public void sendRiderWelcomeEmail(
+            String toEmail,
+            String riderName,
+            String vehicleType,
+            String vehicleNumber,
+            BigDecimal monthlySalary,
+            BigDecimal perDeliveryIncentive) {
+        try {
+            String cleanUrl = (frontendUrl != null && frontendUrl.endsWith("/"))
+                    ? frontendUrl.substring(0, frontendUrl.length() - 1)
+                    : (frontendUrl != null ? frontendUrl : "https://rajbhog-store.netlify.app");
+            String safeName = (riderName != null && !riderName.isBlank()) ? riderName.trim() : "Partner";
+            String vehicle = (vehicleType != null && !vehicleType.isBlank())
+                    ? vehicleType.trim().replace('_', ' ')
+                    : "Two-Wheeler";
+            if (vehicleNumber != null && !vehicleNumber.isBlank()) {
+                vehicle = vehicle + " (" + vehicleNumber.trim().toUpperCase() + ")";
+            }
+
+            String html = loadTemplate("email/rider-welcome-email.html")
+                    .replace("{{FRONTEND_URL}}", cleanUrl)
+                    .replace("{{RIDER_NAME}}", escapeHtml(safeName))
+                    .replace("{{RIDER_EMAIL}}", escapeHtml(toEmail))
+                    .replace("{{VEHICLE_INFO}}", escapeHtml(vehicle))
+                    .replace("{{MONTHLY_SALARY}}", formatAmount(monthlySalary))
+                    .replace("{{PER_DELIVERY_BONUS}}", formatAmount(perDeliveryIncentive))
+                    .replace("{{YEAR}}", String.valueOf(Year.now().getValue()));
+
+            sendHtmlEmail(
+                    toEmail,
+                    "Welcome to the RAJBHOG Family, " + safeName + "! ❤️",
+                    html);
+        } catch (Exception ex) {
+            // Do not fail rider onboarding if email delivery encounters an error
+            ex.printStackTrace();
+        }
+    }
+
     // ---------- DELIVERY PARTNER SALARY / PAYOUT EMAIL WITH SLIP PDF ----------
     @Override
     @Async

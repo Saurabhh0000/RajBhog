@@ -17,7 +17,16 @@ public interface EmailService {
             String ticketSubject, String resolutionMessage,
             String status);
 
-    // DELIVERY PARTNER PAYOUT / SALARY SLIP
+    // DELIVERY PARTNER WELCOME & PAYOUT / SALARY SLIP
+    void sendRiderWelcomeEmail(
+            String toEmail,
+            String riderName,
+            String vehicleType,
+            String vehicleNumber,
+            java.math.BigDecimal monthlySalary,
+            java.math.BigDecimal perDeliveryIncentive
+    );
+
     void sendSalaryPayoutEmail(
             String toEmail,
             String riderName,

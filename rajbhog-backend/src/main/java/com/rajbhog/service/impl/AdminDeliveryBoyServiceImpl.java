@@ -133,6 +133,20 @@ public class AdminDeliveryBoyServiceImpl implements AdminDeliveryBoyService {
                 "/delivery/dashboard"
         );
 
+        // Send heartwarming welcome email with banner image to new rider
+        try {
+            emailService.sendRiderWelcomeEmail(
+                    rider.getEmail(),
+                    rider.getFullName(),
+                    rider.getVehicleType(),
+                    rider.getVehicleNumber(),
+                    rider.getMonthlySalary(),
+                    rider.getPerDeliveryIncentive()
+            );
+        } catch (Exception ex) {
+            ex.printStackTrace();
+        }
+
         return map(rider);
     }
 

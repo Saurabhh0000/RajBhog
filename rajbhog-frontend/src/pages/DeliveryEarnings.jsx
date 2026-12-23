@@ -350,12 +350,12 @@ export default function DeliveryEarnings() {
                         fontWeight: 700,
                       }}
                     >
-                      Payout Ledger
+                      Payout Ledger &amp; Salary Slips
                     </h2>
                     <p style={{ fontSize: "0.78rem", color: "#766267" }}>
                       {payouts.length}{" "}
                       {payouts.length === 1 ? "transaction" : "transactions"}{" "}
-                      recorded by store admin
+                      recorded — tap <strong>View Slip</strong> to preview or download your PDF salary slip
                     </p>
                   </div>
                 </div>
@@ -425,7 +425,7 @@ export default function DeliveryEarnings() {
                           style={{ minHeight: 32, padding: "0 12px" }}
                         >
                           <FileText size={13} />
-                          <span>Salary Slip</span>
+                          <span>View Slip</span>
                         </button>
                       </div>
                     </div>
