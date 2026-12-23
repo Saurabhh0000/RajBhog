@@ -48,6 +48,7 @@ public class SecurityConfig {
                                 "/api/reviews/variant/**",
                                 "/api/store-reviews/public/**",
                                 "/api/settings/public",
+                                "/api/coupons/public-banners",
                                 "/v3/api-docs/**",
                                 "/swagger-ui/**",
                                 "/swagger-ui.html",

@@ -39,6 +39,7 @@ import { getCategories } from "../api/public/categoryApi";
 import { getProductsByCategorySlug } from "../api/public/productApi";
 import { fetchPublicStoreReviews } from "../api/storeReviewApi";
 import Navbar from "../components/Navbar";
+import PromoDiscountPopup from "../components/PromoDiscountPopup";
 import "../styles/Home.css";
 
 /* ── Editorial feature images ── */
@@ -1619,6 +1620,7 @@ export default function Home() {
           <ArrowUp size={18} />
         </button>
       )}
+      {!localStorage.getItem("role") && <PromoDiscountPopup mode="guest" />}
     </div>
   );
 }

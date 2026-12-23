@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.rajbhog.dto.request.ApplyCouponRequest;
 import com.rajbhog.dto.response.ApplyCouponResponse;
 import com.rajbhog.dto.response.CouponResponse;
+import com.rajbhog.dto.response.UserOfferFeedResponse;
 import com.rajbhog.entity.Coupon;
 import com.rajbhog.entity.User;
 import com.rajbhog.repository.UserRepository;
@@ -81,6 +82,36 @@ public class CouponApplyController {
                 .toList();
 
         return ResponseEntity.ok(coupons);
+    }
+
+    @GetMapping("/offers")
+    public ResponseEntity<UserOfferFeedResponse> getOfferFeed() {
+        String email = SecurityContextHolder.getContext()
+                .getAuthentication()
+                .getName();
+
+        User user = userRepository.findByEmail(email)
+                .orElseThrow();
+
+        List<CouponResponse> bannerCoupons = couponService.getBannerCoupons(user)
+                .stream()
+                .map(this::map)
+                .toList();
+
+        List<CouponResponse> popupCoupons = couponService.getPopupCoupons(user)
+                .stream()
+                .map(this::map)
+                .toList();
+
+        return ResponseEntity.ok(
+                UserOfferFeedResponse.builder()
+                        .segment(couponService.resolveUserSegment(user))
+                        .totalOrders(couponService.countUserOrders(user))
+                        .totalSpent(couponService.sumUserSpent(user))
+                        .bannerCoupons(bannerCoupons)
+                        .popupCoupons(popupCoupons)
+                        .build()
+        );
     }
 
     private CouponResponse map(Coupon c) {

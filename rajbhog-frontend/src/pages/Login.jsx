@@ -280,6 +280,9 @@ export default function Login() {
       );
       localStorage.setItem("token", res.data.token);
       localStorage.setItem("role", res.data.role);
+      if (res.data.role === "CUSTOMER") {
+        sessionStorage.setItem("rb_just_logged_in", "1");
+      }
 
       const pendingCart =
         res.data.role === "CUSTOMER" ? localStorage.getItem("pendingCart") : null;

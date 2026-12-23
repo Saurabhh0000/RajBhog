@@ -5,6 +5,7 @@ import java.util.List;
 
 import com.rajbhog.entity.Coupon;
 import com.rajbhog.entity.User;
+import com.rajbhog.enums.UserType;
 
 public interface CouponService {
 
@@ -14,7 +15,11 @@ public interface CouponService {
 	
 	List<Coupon> getAvailableCoupons(User user, BigDecimal cartAmount);
 	List<Coupon> getBannerCoupons(User user);
-
+	List<Coupon> getPopupCoupons(User user);
+	List<Coupon> getPublicBannerCoupons();
+	UserType resolveUserSegment(User user);
+	long countUserOrders(User user);
+	BigDecimal sumUserSpent(User user);
 
     void recordCouponUsage(User user, Coupon coupon);
 }

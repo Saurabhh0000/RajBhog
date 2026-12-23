@@ -8,10 +8,12 @@ import org.springframework.transaction.annotation.Transactional;
 import com.rajbhog.dto.request.AdminCouponRequest;
 import com.rajbhog.dto.response.CouponResponse;
 import com.rajbhog.entity.Coupon;
+import com.rajbhog.enums.Role;
 import com.rajbhog.enums.UserType;
 import com.rajbhog.exception.ResourceNotFoundException;
 import com.rajbhog.repository.CouponRepository;
 import com.rajbhog.service.AdminCouponService;
+import com.rajbhog.service.NotificationService;
 
 import lombok.RequiredArgsConstructor;
 
@@ -21,6 +23,7 @@ import lombok.RequiredArgsConstructor;
 public class AdminCouponServiceImpl implements AdminCouponService {
 
     private final CouponRepository couponRepository;
+    private final NotificationService notificationService;
 
     @Override
     public CouponResponse createCoupon(AdminCouponRequest request) {
@@ -50,7 +53,9 @@ public class AdminCouponServiceImpl implements AdminCouponService {
                         .build()
         );
 
-        return map(coupon);
+        CouponResponse res = map(coupon);
+        broadcastCouponChange(res);
+        return res;
     }
 
     @Override
@@ -79,7 +84,9 @@ public class AdminCouponServiceImpl implements AdminCouponService {
             coupon.setUserType(request.getUserType());
         }
 
-        return map(coupon);
+        CouponResponse res = map(coupon);
+        broadcastCouponChange(res);
+        return res;
     }
 
     @Override
@@ -89,6 +96,16 @@ public class AdminCouponServiceImpl implements AdminCouponService {
                 .orElseThrow(() -> new ResourceNotFoundException("Coupon not found"));
 
         coupon.setActive(!coupon.getActive());
+        broadcastCouponChange(map(coupon));
+    }
+
+    private void broadcastCouponChange(CouponResponse payload) {
+        try {
+            notificationService.broadcastEventToRole(Role.CUSTOMER, "COUPON_UPDATED", payload);
+            notificationService.broadcastEventToRole(Role.ADMIN, "COUPON_UPDATED", payload);
+        } catch (Exception ignored) {
+            // Non-blocking live sync
+        }
     }
 
     @Override

@@ -21,6 +21,13 @@ public interface CouponRepository extends JpaRepository<Coupon, Long> {
     		AND c.expiryAt > CURRENT_TIMESTAMP
     		""")
     		List<Coupon> findActiveCoupons();
+
+    @Query("""
+    		SELECT c FROM Coupon c 
+    		WHERE c.active = true 
+    		AND c.expiryAt > CURRENT_TIMESTAMP
+    		""")
+    		List<Coupon> findAllActiveValidCoupons();
     
     @Modifying
     @Query("UPDATE Coupon c SET c.usedCount = c.usedCount + 1 WHERE c.id = :id")

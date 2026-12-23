@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import NotificationBell from "./NotificationBell";
 import MaintenanceBanner from "./MaintenanceBanner";
+import PromoBannerBar from "./PromoBannerBar";
 import "../styles/Navbar.css";
 
 const QUICK_CATEGORIES = [
@@ -261,6 +262,11 @@ export default function Navbar({
       </header>
 
       <MaintenanceBanner
+        className={`${role ? "with-sidebar" : "full"} ${
+          role && expanded ? "is-expanded" : ""
+        }`}
+      />
+      <PromoBannerBar
         className={`${role ? "with-sidebar" : "full"} ${
           role && expanded ? "is-expanded" : ""
         }`}

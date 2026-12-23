@@ -5,6 +5,7 @@ import UserFooter from "../components/UserFooter";
 import Sidebar from "../components/Sidebar";
 import DeliveryRatingModal from "../components/DeliveryRatingModal";
 import StoreReviewModal from "../components/StoreReviewModal";
+import PromoDiscountPopup from "../components/PromoDiscountPopup";
 import { Outlet } from "react-router-dom";
 import "../styles/UserLayout.css";
 import ProfileSetupDialog from "../pages/ProfileSetupDialog";
@@ -184,6 +185,10 @@ export default function UserLayout() {
               setShowStoreReview(false);
             }}
           />
+        )}
+        {/* Targeted Real-Time Discount Popup (New, Returning, Premium, All Users) */}
+        {!showDialog && !ratingOrder && !showStoreReview && (
+          <PromoDiscountPopup mode="customer" />
         )}
       </div>
     </div>

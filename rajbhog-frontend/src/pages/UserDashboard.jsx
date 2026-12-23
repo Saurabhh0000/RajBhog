@@ -195,6 +195,12 @@ export default function UserDashboard() {
     },
   );
 
+  useLiveUpdates(["COUPON_UPDATED"], () => {
+    getBannerCoupons()
+      .then((res) => setCoupons(Array.isArray(res.data) ? res.data : []))
+      .catch(() => {});
+  });
+
   useEffect(() => {
     if (carouselPaused) return undefined;
     const timer = window.setInterval(() => {

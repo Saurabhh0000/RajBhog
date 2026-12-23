@@ -152,6 +152,339 @@
   margin-left: 4px;
 }
 
+/* ── STOREFRONT PROMO BANNER BAR ── */
+.rb-promo-bar {
+  position: fixed;
+  top: 74px;
+  right: 0;
+  left: 0;
+  z-index: 985;
+  background: linear-gradient(90deg, #fff7e6 0%, #fef0cd 50%, #fff7e6 100%);
+  color: #3d0919;
+  border-bottom: 1px solid rgba(200, 143, 25, 0.35);
+  box-shadow: 0 4px 14px rgba(38, 7, 17, 0.08);
+  padding: 7px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-family: "Manrope", system-ui, -apple-system, sans-serif;
+  font-size: 0.81rem;
+  font-weight: 600;
+  transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.rb-promo-bar.with-sidebar {
+  left: 84px;
+}
+
+.rb-promo-bar.with-sidebar.is-expanded {
+  left: 260px;
+}
+
+.rb-promo-bar.full {
+  left: 0;
+}
+
+.rb-promo-bar-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #6d1431;
+  color: #f4c430;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.rb-promo-bar-text {
+  color: #2f0915;
+  text-align: center;
+}
+
+.rb-promo-bar-code {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px dashed #8b1e3f;
+  background: rgba(255, 255, 255, 0.85);
+  color: #6d1431;
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+.rb-promo-bar-code:hover {
+  background: #ffffff;
+}
+
+.rb-promo-bar-close {
+  background: transparent;
+  border: 1px solid rgba(109, 20, 49, 0.2);
+  color: #6d1431;
+  border-radius: 999px;
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+@media (max-width: 900px) {
+  .rb-promo-bar.with-sidebar,
+  .rb-promo-bar.with-sidebar.is-expanded {
+    left: 0;
+  }
+}
+
+/* ── TARGETED PROMO DISCOUNT POPUP ── */
+.rb-promo-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1400;
+  background: rgba(24, 5, 11, 0.62);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  font-family: "Manrope", system-ui, -apple-system, sans-serif;
+}
+
+.rb-promo-modal {
+  width: 100%;
+  max-width: 500px;
+  background: #fcf8f2;
+  border-radius: 22px;
+  overflow: hidden;
+  border: 1.5px solid rgba(200, 143, 25, 0.45);
+  box-shadow: 0 24px 60px rgba(24, 5, 11, 0.35);
+}
+
+.rb-promo-modal-head {
+  position: relative;
+  padding: 24px 24px 20px;
+  background: linear-gradient(135deg, #4a0d20 0%, #7a1836 60%, #5b1027 100%);
+  color: #fcf8f2;
+  border-bottom: 2px solid #c88f19;
+}
+
+.rb-promo-modal-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(244, 196, 48, 0.18);
+  color: #f4c430;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+
+.rb-promo-modal-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.12);
+  color: #fcf8f2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.rb-promo-modal-title {
+  margin: 0 0 6px;
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: #ffffff;
+  line-height: 1.15;
+}
+
+.rb-promo-modal-sub {
+  margin: 0;
+  font-size: 0.85rem;
+  color: rgba(252, 248, 242, 0.86);
+  line-height: 1.45;
+}
+
+.rb-promo-modal-body {
+  padding: 18px 20px 22px;
+}
+
+.rb-promo-coupon-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: 310px;
+  overflow-y: auto;
+  margin-bottom: 18px;
+}
+
+.rb-promo-coupon-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 13px 14px;
+  border-radius: 14px;
+  background: #ffffff;
+  border: 1px solid rgba(139, 30, 63, 0.14);
+  box-shadow: 0 4px 12px rgba(38, 7, 17, 0.04);
+}
+
+.rb-promo-coupon-left {
+  min-width: 0;
+  flex: 1;
+}
+
+.rb-promo-coupon-badges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 5px;
+}
+
+.rb-promo-discount-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #6d1431;
+  color: #f4c430;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.rb-promo-tier-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(200, 143, 25, 0.15);
+  color: #7a4f06;
+  font-size: 0.69rem;
+  font-weight: 700;
+}
+
+.rb-promo-coupon-desc {
+  margin: 0 0 6px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #2f0915;
+  line-height: 1.35;
+}
+
+.rb-promo-coupon-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 0.72rem;
+  color: #6c575e;
+}
+
+.rb-promo-coupon-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.rb-promo-copy-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1.5px dashed #8b1e3f;
+  background: #fff8eb;
+  color: #6d1431;
+  cursor: pointer;
+  flex-shrink: 0;
+  min-width: 96px;
+}
+
+.rb-promo-copy-btn:hover {
+  background: #fef0cd;
+}
+
+.rb-promo-code-text {
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.rb-promo-code-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #9a6708;
+}
+
+.rb-promo-modal-footer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.rb-promo-cta {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 16px;
+  border-radius: 12px;
+  border: none;
+  background: linear-gradient(135deg, #6d1431 0%, #8b1e3f 100%);
+  color: #ffffff;
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.rb-promo-later {
+  padding: 11px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(139, 30, 63, 0.2);
+  background: transparent;
+  color: #6c575e;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+@media (max-width: 520px) {
+  .rb-promo-coupon-card {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .rb-promo-copy-btn {
+    flex-direction: row;
+    justify-content: space-between;
+  }
+  .rb-promo-modal-footer {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
 .rb-navbar *,
 .rb-navbar *::before,
 .rb-navbar *::after,
