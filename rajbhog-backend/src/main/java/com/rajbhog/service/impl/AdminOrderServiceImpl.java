@@ -188,6 +188,18 @@ public class AdminOrderServiceImpl implements AdminOrderService {
                 notifMsg,
                 "/user/orders/" + order.getOrderNumber()
         );
+        notificationService.broadcastEventToRole(
+                Role.ADMIN,
+                "live_sync",
+                java.util.Map.of("type", "ORDER_STATUS", "orderNumber", order.getOrderNumber())
+        );
+        if (order.getDeliveryBoy() != null) {
+            notificationService.sendDirectEvent(
+                    order.getDeliveryBoy().getEmail(),
+                    "live_sync",
+                    java.util.Map.of("type", "ORDER_STATUS", "orderNumber", order.getOrderNumber())
+            );
+        }
     }
 
     @Override
@@ -273,6 +285,18 @@ public class AdminOrderServiceImpl implements AdminOrderService {
              "Your order status is now " + newStatus.name().replace('_', ' ') + ".",
              "/user/orders/" + order.getOrderNumber()
      );
+     notificationService.broadcastEventToRole(
+             Role.ADMIN,
+             "live_sync",
+             java.util.Map.of("type", "ORDER_STATUS", "orderNumber", order.getOrderNumber())
+     );
+     if (order.getDeliveryBoy() != null) {
+         notificationService.sendDirectEvent(
+                 order.getDeliveryBoy().getEmail(),
+                 "live_sync",
+                 java.util.Map.of("type", "ORDER_STATUS", "orderNumber", order.getOrderNumber())
+         );
+     }
     }
 
     // 🔁 Mapper

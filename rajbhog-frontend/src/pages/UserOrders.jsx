@@ -22,6 +22,7 @@ import ReturnModal from "../pages/ReturnModal";
 import CancelOrderModal from "../pages/CancelOrderModal";
 import PageLoader from "../components/PageLoader";
 import { getErrorMessage } from "../utils/getErrorMessage";
+import { useLiveUpdates } from "../hooks/useLiveUpdates";
 import "../styles/UserPortal.css";
 
 const FILTERS = [
@@ -122,6 +123,15 @@ export default function UserOrders() {
       active = false;
     };
   }, []);
+
+  useLiveUpdates(
+    ["ORDER_PLACED", "ORDER_STATUS", "PAYMENT_UPDATED", "RETURN_REQUESTED", "QC_PASSED", "QC_FAILED"],
+    () => {
+      getMyOrders()
+        .then((res) => setOrders(Array.isArray(res.data) ? res.data : []))
+        .catch(() => {});
+    },
+  );
 
   const handleConfirmCancel = async (orderNumber) => {
     try {

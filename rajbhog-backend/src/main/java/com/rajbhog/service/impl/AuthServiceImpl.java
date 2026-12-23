@@ -32,19 +32,37 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public void sendOtp(String email) {
-        otpService.sendOtp(email);
+        String normalized = email == null ? "" : email.trim().toLowerCase();
+        userRepository.findByEmail(normalized).ifPresent(user -> {
+            if (user.getRole() == Role.DELIVERY_BOY && !user.isActiveAccount()) {
+                throw new com.rajbhog.exception.ApiException(
+                        "Your delivery partner account has been deactivated. Please contact the store admin."
+                );
+            }
+        });
+        otpService.sendOtp(normalized);
     }
 
     @Override
     public AuthResponse verifyOtpAndLogin(String email, String otp) {
+        String normalized = email == null ? "" : email.trim().toLowerCase();
+
+        // Reject deactivated riders before issuing JWT
+        userRepository.findByEmail(normalized).ifPresent(existing -> {
+            if (existing.getRole() == Role.DELIVERY_BOY && !existing.isActiveAccount()) {
+                throw new com.rajbhog.exception.ApiException(
+                        "Your delivery partner account has been deactivated. Please contact the store admin."
+                );
+            }
+        });
 
         // 1️⃣ Verify OTP
-        boolean valid = otpService.verifyOtp(email, otp);
+        boolean valid = otpService.verifyOtp(normalized, otp);
         if (!valid) {
             throw new InvalidOtpException();
         }
 
-        User user = userRepository.findByEmail(email).orElse(null);
+        User user = userRepository.findByEmail(normalized).orElse(null);
         boolean isCreatedNow = false;
         if (user == null) {
             user = userRepository.save(

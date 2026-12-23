@@ -15,6 +15,10 @@ public interface NotificationService {
 
     void notifyAdmins(String type, String title, String message, String link);
 
+    void sendDirectEvent(String email, String eventName, Object data);
+
+    void broadcastEventToRole(Role role, String eventName, Object data);
+
     List<NotificationResponse> getRecentNotifications(String email, int limit);
 
     long getUnreadCount(String email);

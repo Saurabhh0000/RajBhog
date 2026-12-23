@@ -32,6 +32,7 @@ import {
   MethodBreakdown,
 } from "../components/AdminAnalyticsCharts";
 import PageLoader from "../components/PageLoader";
+import { useLiveUpdates } from "../hooks/useLiveUpdates";
 import "../styles/AdminDashboard.css";
 
 const PERIODS = [
@@ -427,6 +428,19 @@ export default function AdminDashboard() {
       active = false;
     };
   }, [fetchDashboardBundle]);
+
+  // Silent real-time refresh when any order, payment, return, review, contact or rider changes
+  useLiveUpdates(null, () => {
+    fetchDashboardBundle()
+      .then(({ statsData, ordersData, paymentsData, partialError }) => {
+        setStats(statsData);
+        setOrders(ordersData);
+        setPayments(paymentsData);
+        setAnalyticsPartialError(partialError);
+        setLastUpdated(new Date());
+      })
+      .catch(() => {});
+  });
 
   /* ══ REAL-TIME PERIOD ANALYTICS (Today / Week / Month / Year) ══ */
   const analytics = useMemo(() => {

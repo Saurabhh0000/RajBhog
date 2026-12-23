@@ -95,6 +95,7 @@ public class AdminDeliveryBoyServiceImpl implements AdminDeliveryBoyService {
                         .onDuty(false)
                         .vehicleType(clean(request.getVehicleType()))
                         .vehicleNumber(cleanUpper(request.getVehicleNumber()))
+                        .drivingLicenseNumber(cleanUpper(request.getDrivingLicenseNumber()))
                         .monthlySalary(nonNegative(request.getMonthlySalary()))
                         .perDeliveryIncentive(nonNegative(request.getPerDeliveryIncentive()))
                         .build()
@@ -129,12 +130,18 @@ public class AdminDeliveryBoyServiceImpl implements AdminDeliveryBoyService {
         rider.setFullName(request.getFullName().trim());
         if (request.getActive() != null) {
             rider.setActive(request.getActive());
+            if (!request.getActive()) {
+                rider.setOnDuty(false);
+            }
         }
         if (request.getVehicleType() != null) {
             rider.setVehicleType(clean(request.getVehicleType()));
         }
         if (request.getVehicleNumber() != null) {
             rider.setVehicleNumber(cleanUpper(request.getVehicleNumber()));
+        }
+        if (request.getDrivingLicenseNumber() != null) {
+            rider.setDrivingLicenseNumber(cleanUpper(request.getDrivingLicenseNumber()));
         }
         if (request.getMonthlySalary() != null) {
             rider.setMonthlySalary(nonNegative(request.getMonthlySalary()));
@@ -148,6 +155,15 @@ public class AdminDeliveryBoyServiceImpl implements AdminDeliveryBoyService {
             upsertPrimaryPhone(rider, normalizePhone(request.getPhone()));
         }
 
+        if (Boolean.FALSE.equals(request.getActive())) {
+            notificationService.sendDirectEvent(
+                    rider.getEmail(),
+                    "account_deactivated",
+                    java.util.Map.of("message", "Your delivery partner account has been deactivated. Please contact the store admin.")
+            );
+        }
+        notificationService.broadcastEventToRole(Role.ADMIN, "live_sync", java.util.Map.of("type", "RIDER_UPDATED"));
+
         return map(rider);
     }
 
@@ -159,6 +175,15 @@ public class AdminDeliveryBoyServiceImpl implements AdminDeliveryBoyService {
             rider.setOnDuty(false);
         }
         userRepository.save(rider);
+
+        if (!active) {
+            notificationService.sendDirectEvent(
+                    rider.getEmail(),
+                    "account_deactivated",
+                    java.util.Map.of("message", "Your delivery partner account has been deactivated. Please contact the store admin.")
+            );
+        }
+        notificationService.broadcastEventToRole(Role.ADMIN, "live_sync", java.util.Map.of("type", "RIDER_UPDATED"));
         return map(rider);
     }
 
@@ -223,6 +248,16 @@ public class AdminDeliveryBoyServiceImpl implements AdminDeliveryBoyService {
                         : "You have been assigned order #" + order.getOrderNumber() + " for delivery.",
                 isPickup ? "/delivery/pickups" : "/delivery/deliveries"
         );
+        notificationService.sendDirectEvent(
+                order.getUser().getEmail(),
+                "live_sync",
+                java.util.Map.of("type", "ORDER_STATUS", "orderNumber", order.getOrderNumber())
+        );
+        notificationService.broadcastEventToRole(
+                Role.ADMIN,
+                "live_sync",
+                java.util.Map.of("type", "ORDER_ASSIGNED", "orderNumber", order.getOrderNumber())
+        );
     }
 
     @Override
@@ -253,6 +288,11 @@ public class AdminDeliveryBoyServiceImpl implements AdminDeliveryBoyService {
                 request.getPayoutType().toUpperCase() + " payout for " + request.getPeriodLabel()
                         + " via " + request.getPaymentMethod().replace('_', ' ') + " has been recorded.",
                 "/delivery/earnings"
+        );
+        notificationService.broadcastEventToRole(
+                Role.ADMIN,
+                "live_sync",
+                java.util.Map.of("type", "RIDER_UPDATED")
         );
 
         return mapPayout(payout);
@@ -397,6 +437,7 @@ public class AdminDeliveryBoyServiceImpl implements AdminDeliveryBoyService {
                 .createdAt(rider.getCreatedAt())
                 .vehicleType(rider.getVehicleType())
                 .vehicleNumber(rider.getVehicleNumber())
+                .drivingLicenseNumber(rider.getDrivingLicenseNumber())
                 .monthlySalary(baseSalary)
                 .perDeliveryIncentive(perDel)
                 .totalPaidAllTime(totalPaidAllTime)

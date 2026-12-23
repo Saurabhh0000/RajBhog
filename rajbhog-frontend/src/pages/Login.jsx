@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useCallback } from "react";
 import { Link } from "react-router-dom";
 import { sendOtp, verifyOtp } from "../api/admin/authApi";
 import { addToCart } from "../api/user/cartApi";
+import { getErrorMessage } from "../utils/getErrorMessage";
 import {
   AlertCircle,
   ArrowLeft,
@@ -196,6 +197,28 @@ export default function Login() {
   const showAlert = (type, message) => setAlert({ type, message });
   const clearAlert = () => setAlert({ type: "", message: "" });
 
+  /* Show clear notice if redirected after admin deactivated rider account */
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const savedMsg = (() => {
+      try {
+        const m = sessionStorage.getItem("rb_deactivated_msg");
+        if (m) sessionStorage.removeItem("rb_deactivated_msg");
+        return m;
+      } catch {
+        return null;
+      }
+    })();
+
+    if (params.get("reason") === "deactivated" || savedMsg) {
+      const msg =
+        savedMsg ||
+        "Your delivery partner account has been deactivated. Please contact the store admin.";
+      setAlert({ type: "error", message: msg });
+      toast.error("Account Deactivated", msg);
+    }
+  }, []);
+
   /* ─── Send OTP ─────────────────────────────────────────── */
   const handleSendOtp = async () => {
     clearAlert();
@@ -218,9 +241,11 @@ export default function Login() {
       toast.success("OTP Sent", `A 6-digit code was sent to ${trimmed}`);
       setStep("OTP");
       setTimer(30);
-    } catch {
-      showAlert("error", "Failed to send OTP. Please try again.");
-      toast.error("Delivery Failed", "Couldn't send OTP right now. Try again.");
+    } catch (err) {
+      const msg = getErrorMessage(err, "Failed to send OTP. Please try again.");
+      const isDeactivated = msg.toLowerCase().includes("deactivated");
+      showAlert("error", msg);
+      toast.error(isDeactivated ? "Account Deactivated" : "Delivery Failed", msg);
     } finally {
       setLoading(false);
     }
@@ -278,11 +303,13 @@ export default function Login() {
           window.location.href = "/user/dashboard";
         }
       }, 900);
-    } catch {
+    } catch (err) {
+      const msg = getErrorMessage(err, "Invalid OTP. Please check and try again.");
+      const isDeactivated = msg.toLowerCase().includes("deactivated");
       setOtpStatus("error");
       setOtp(["", "", "", "", "", ""]);
-      showAlert("error", "Invalid OTP. Please check and try again.");
-      toast.error("Wrong Code", "That OTP didn't match. Please try again.");
+      showAlert("error", msg);
+      toast.error(isDeactivated ? "Account Deactivated" : "Wrong Code", msg);
       setTimeout(() => {
         setOtpStatus("");
         clearAlert();

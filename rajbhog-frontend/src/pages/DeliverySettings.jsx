@@ -4,6 +4,7 @@ import toast from "react-hot-toast";
 import {
   Bike,
   Building2,
+  IdCard,
   MapPin,
   Navigation,
   PhoneCall,
@@ -18,10 +19,17 @@ import {
   updateRiderSettings,
 } from "../api/delivery/deliveryApi";
 import PageLoader from "../components/PageLoader";
+import AdminSelect from "../components/AdminSelect";
 import { getErrorMessage } from "../utils/getErrorMessage";
 import "../styles/DeliveryDashboard.css";
 
-const VEHICLE_TYPES = ["BIKE", "SCOOTER", "EV", "BICYCLE", "VAN"];
+const VEHICLE_OPTIONS = [
+  { value: "BIKE", label: "Bike / Motorcycle" },
+  { value: "SCOOTER", label: "Scooter" },
+  { value: "EV", label: "Electric Vehicle (EV)" },
+  { value: "BICYCLE", label: "Bicycle" },
+  { value: "VAN", label: "Delivery Van" },
+];
 
 function fmtTime(val) {
   if (!val) return "Not synced yet";
@@ -50,6 +58,7 @@ export default function DeliverySettings() {
     phone: "",
     vehicleType: "BIKE",
     vehicleNumber: "",
+    drivingLicenseNumber: "",
     emergencyContactName: "",
     emergencyContactPhone: "",
     bankAccountHolder: "",
@@ -71,6 +80,7 @@ export default function DeliverySettings() {
           phone: d.phone || "",
           vehicleType: d.vehicleType || "BIKE",
           vehicleNumber: d.vehicleNumber || "",
+          drivingLicenseNumber: d.drivingLicenseNumber || "",
           emergencyContactName: d.emergencyContactName || "",
           emergencyContactPhone: d.emergencyContactPhone || "",
           bankAccountHolder: d.bankAccountHolder || "",
@@ -146,30 +156,6 @@ export default function DeliverySettings() {
 
   const setField = (key) => (e) =>
     setForm((prev) => ({ ...prev, [key]: e.target.value }));
-
-  const inputStyle = {
-    width: "100%",
-    height: 42,
-    padding: "0 13px",
-    borderRadius: 12,
-    border: "1px solid #eadfce",
-    background: "#fcf8f2",
-    color: "#1e0d12",
-    fontFamily: "inherit",
-    fontSize: "0.86rem",
-    outline: "none",
-    boxShadow: "none",
-  };
-
-  const labelStyle = {
-    fontSize: "0.73rem",
-    fontWeight: 800,
-    color: "#4a3a3f",
-    textTransform: "uppercase",
-    letterSpacing: "0.04em",
-    marginBottom: 5,
-    display: "block",
-  };
 
   return (
     <div className="rdb-page">
@@ -304,29 +290,26 @@ export default function DeliverySettings() {
                   </h2>
                 </div>
                 <div className="rdb-grid">
-                  <div>
-                    <label style={labelStyle}>Full Name</label>
+                  <div className="rdb-field">
+                    <label>Full Name</label>
                     <input
-                      style={inputStyle}
                       value={form.fullName}
                       onChange={setField("fullName")}
                       required
                     />
                   </div>
-                  <div>
-                    <label style={labelStyle}>Mobile Number</label>
+                  <div className="rdb-field">
+                    <label>Mobile Number</label>
                     <input
-                      style={inputStyle}
                       value={form.phone}
                       onChange={setField("phone")}
                       placeholder="10-digit mobile number"
                       maxLength={15}
                     />
                   </div>
-                  <div style={{ gridColumn: "1 / -1" }}>
-                    <label style={labelStyle}>Login Email (read-only)</label>
+                  <div className="rdb-field rdb-span-all">
+                    <label>Login Email (read-only)</label>
                     <input
-                      style={{ ...inputStyle, opacity: 0.7 }}
                       value={profile?.email || ""}
                       disabled
                     />
@@ -347,32 +330,44 @@ export default function DeliverySettings() {
                       fontWeight: 700,
                     }}
                   >
-                    Vehicle Details
+                    Vehicle &amp; License Details
                   </h2>
                 </div>
                 <div className="rdb-grid">
-                  <div>
-                    <label style={labelStyle}>Vehicle Type</label>
-                    <select
-                      style={inputStyle}
+                  <div className="rdb-field">
+                    <label>Vehicle Type</label>
+                    <AdminSelect
+                      icon={Bike}
                       value={form.vehicleType}
-                      onChange={setField("vehicleType")}
-                    >
-                      {VEHICLE_TYPES.map((vt) => (
-                        <option key={vt} value={vt}>
-                          {vt}
-                        </option>
-                      ))}
-                    </select>
+                      options={VEHICLE_OPTIONS}
+                      fullWidth
+                      ariaLabel="Select vehicle type"
+                      onChange={(val) =>
+                        setForm((prev) => ({ ...prev, vehicleType: val }))
+                      }
+                    />
                   </div>
-                  <div>
-                    <label style={labelStyle}>Registration Number</label>
+                  <div className="rdb-field">
+                    <label>Vehicle Number</label>
                     <input
-                      style={inputStyle}
                       value={form.vehicleNumber}
                       onChange={setField("vehicleNumber")}
                       placeholder="e.g. BR-24-AB-1234"
                     />
+                  </div>
+                  <div className="rdb-field rdb-span-all">
+                    <label style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                      <IdCard size={14} style={{ color: "#6d1431" }} />
+                      <span>Driving License Number</span>
+                    </label>
+                    <input
+                      value={form.drivingLicenseNumber}
+                      onChange={setField("drivingLicenseNumber")}
+                      placeholder="e.g. BR2420220012345"
+                    />
+                    <span className="rdb-field-hint">
+                      Required for verified rider compliance (leave blank if using a bicycle).
+                    </span>
                   </div>
                 </div>
               </section>
@@ -394,42 +389,37 @@ export default function DeliverySettings() {
                   </h2>
                 </div>
                 <div className="rdb-grid">
-                  <div>
-                    <label style={labelStyle}>Account Holder Name</label>
+                  <div className="rdb-field">
+                    <label>Account Holder Name</label>
                     <input
-                      style={inputStyle}
                       value={form.bankAccountHolder}
                       onChange={setField("bankAccountHolder")}
                     />
                   </div>
-                  <div>
-                    <label style={labelStyle}>Bank Name</label>
+                  <div className="rdb-field">
+                    <label>Bank Name</label>
                     <input
-                      style={inputStyle}
                       value={form.bankName}
                       onChange={setField("bankName")}
                     />
                   </div>
-                  <div>
-                    <label style={labelStyle}>Account Number</label>
+                  <div className="rdb-field">
+                    <label>Account Number</label>
                     <input
-                      style={inputStyle}
                       value={form.bankAccountNumber}
                       onChange={setField("bankAccountNumber")}
                     />
                   </div>
-                  <div>
-                    <label style={labelStyle}>IFSC Code</label>
+                  <div className="rdb-field">
+                    <label>IFSC Code</label>
                     <input
-                      style={inputStyle}
                       value={form.bankIfsc}
                       onChange={setField("bankIfsc")}
                     />
                   </div>
-                  <div style={{ gridColumn: "1 / -1" }}>
-                    <label style={labelStyle}>UPI ID (PhonePe / GPay / Paytm)</label>
+                  <div className="rdb-field rdb-span-all">
+                    <label>UPI ID (PhonePe / GPay / Paytm)</label>
                     <input
-                      style={inputStyle}
                       value={form.upiId}
                       onChange={setField("upiId")}
                       placeholder="e.g. name@ybl"
@@ -458,19 +448,17 @@ export default function DeliverySettings() {
                   </h2>
                 </div>
                 <div className="rdb-grid">
-                  <div>
-                    <label style={labelStyle}>Contact Name</label>
+                  <div className="rdb-field">
+                    <label>Contact Name</label>
                     <input
-                      style={inputStyle}
                       value={form.emergencyContactName}
                       onChange={setField("emergencyContactName")}
                       placeholder="Family / friend name"
                     />
                   </div>
-                  <div>
-                    <label style={labelStyle}>Contact Phone</label>
+                  <div className="rdb-field">
+                    <label>Contact Phone</label>
                     <input
-                      style={inputStyle}
                       value={form.emergencyContactPhone}
                       onChange={setField("emergencyContactPhone")}
                       placeholder="10-digit phone number"

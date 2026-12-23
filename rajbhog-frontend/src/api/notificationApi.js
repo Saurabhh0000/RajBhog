@@ -26,6 +26,8 @@ export function subscribeNotificationsStream({
   onConnected,
   onNotification,
   onUnreadCount,
+  onLiveSync,
+  onAccountDeactivated,
   onStatusChange,
 }) {
   let closed = false;
@@ -53,6 +55,10 @@ export function subscribeNotificationsStream({
         onNotification?.(payload);
       } else if (eventName === "unread_count") {
         onUnreadCount?.(payload);
+      } else if (eventName === "live_sync") {
+        onLiveSync?.(payload);
+      } else if (eventName === "account_deactivated") {
+        onAccountDeactivated?.(payload);
       }
     } catch {
       // Ignore malformed keep-alive or partial frames
@@ -73,6 +79,21 @@ export function subscribeNotificationsStream({
       });
 
       if (res.status === 401 || res.status === 403) {
+        if (res.status === 403) {
+          try {
+            const errJson = await res.json();
+            if (
+              errJson?.code === "ACCOUNT_DEACTIVATED" ||
+              String(errJson?.message || "").toLowerCase().includes("deactivated")
+            ) {
+              closed = true;
+              onAccountDeactivated?.(errJson);
+              return;
+            }
+          } catch {
+            // Fall through to unauthorized status
+          }
+        }
         onStatusChange?.("unauthorized");
         return;
       }

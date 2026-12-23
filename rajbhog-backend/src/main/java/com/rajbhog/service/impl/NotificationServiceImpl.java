@@ -108,6 +108,30 @@ public class NotificationServiceImpl implements NotificationService {
     }
 
     @Override
+    public void sendDirectEvent(String email, String eventName, Object data) {
+        if (email == null || email.isBlank()) {
+            return;
+        }
+        String key = normalize(email);
+        pushEvent(key, eventName, data);
+    }
+
+    @Override
+    public void broadcastEventToRole(Role role, String eventName, Object data) {
+        if (role == null) {
+            return;
+        }
+        try {
+            List<User> users = userRepository.findByRole(role);
+            for (User user : users) {
+                pushEvent(normalize(user.getEmail()), eventName, data);
+            }
+        } catch (Exception ex) {
+            log.warn("Failed to broadcast {} to role {}: {}", eventName, role, ex.getMessage());
+        }
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public List<NotificationResponse> getRecentNotifications(String email, int limit) {
         String key = normalize(email);

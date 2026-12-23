@@ -33,7 +33,9 @@ import {
   updateDeliveryBoy,
 } from "../api/admin/adminDeliveryApi";
 import PageLoader from "../components/PageLoader";
+import AdminSelect from "../components/AdminSelect";
 import { getErrorMessage } from "../utils/getErrorMessage";
+import { useLiveUpdates } from "../hooks/useLiveUpdates";
 import "../styles/AdminDeliveryBoys.css";
 
 const EMPTY_FORM = {
@@ -42,11 +44,31 @@ const EMPTY_FORM = {
   phone: "",
   vehicleType: "BIKE",
   vehicleNumber: "",
+  drivingLicenseNumber: "",
   monthlySalary: "",
   perDeliveryIncentive: "",
 };
 
-const VEHICLE_TYPES = ["BIKE", "SCOOTER", "EV", "BICYCLE", "VAN"];
+const VEHICLE_OPTIONS = [
+  { value: "BIKE", label: "Bike / Motorcycle" },
+  { value: "SCOOTER", label: "Scooter" },
+  { value: "EV", label: "Electric Vehicle (EV)" },
+  { value: "BICYCLE", label: "Bicycle" },
+  { value: "VAN", label: "Delivery Van" },
+];
+
+const PAYOUT_TYPE_OPTIONS = [
+  { value: "SALARY", label: "Monthly Salary" },
+  { value: "INCENTIVE", label: "Delivery Incentive" },
+  { value: "BONUS", label: "Performance Bonus" },
+  { value: "REIMBURSEMENT", label: "Fuel / Reimbursement" },
+];
+
+const PAYOUT_METHOD_OPTIONS = [
+  { value: "UPI", label: "UPI Transfer" },
+  { value: "BANK_TRANSFER", label: "Bank Transfer" },
+  { value: "CASH", label: "Cash Payment" },
+];
 
 function currentMonthLabel() {
   return new Date().toLocaleDateString("en-IN", {
@@ -139,6 +161,24 @@ export default function AdminDeliveryBoys() {
     };
   }, []);
 
+  useLiveUpdates(
+    [
+      "RIDER_UPDATED",
+      "RIDER_LOCATION",
+      "ORDER_ASSIGNED",
+      "ORDER_STATUS",
+      "RETURN_PICKED_UP",
+      "QC_PASSED",
+      "QC_FAILED",
+      "PAYOUT_CREDITED",
+    ],
+    () => {
+      fetchDeliveryBoys()
+        .then((res) => setRiders(Array.isArray(res.data) ? res.data : []))
+        .catch(() => {});
+    },
+  );
+
   const stats = useMemo(() => {
     const total = riders.length;
     const activeCount = riders.filter((r) => r.active).length;
@@ -182,6 +222,7 @@ export default function AdminDeliveryBoys() {
       phone: rider.phone || "",
       vehicleType: rider.vehicleType || "BIKE",
       vehicleNumber: rider.vehicleNumber || "",
+      drivingLicenseNumber: rider.drivingLicenseNumber || "",
       monthlySalary: rider.monthlySalary != null ? String(rider.monthlySalary) : "",
       perDeliveryIncentive:
         rider.perDeliveryIncentive != null
@@ -207,6 +248,7 @@ export default function AdminDeliveryBoys() {
       phone: form.phone.trim(),
       vehicleType: form.vehicleType,
       vehicleNumber: form.vehicleNumber.trim(),
+      drivingLicenseNumber: form.drivingLicenseNumber.trim(),
       monthlySalary: form.monthlySalary ? Number(form.monthlySalary) : 0,
       perDeliveryIncentive: form.perDeliveryIncentive
         ? Number(form.perDeliveryIncentive)
@@ -525,6 +567,12 @@ export default function AdminDeliveryBoys() {
                           <span>{rider.vehicleNumber}</span>
                         </span>
                       )}
+                      {rider.drivingLicenseNumber && (
+                        <span className="radb-contact-chip">
+                          <ShieldCheck size={13} />
+                          <span>DL: {rider.drivingLicenseNumber}</span>
+                        </span>
+                      )}
                       {rider.currentLatitude != null &&
                         rider.currentLongitude != null && (
                           <a
@@ -772,32 +820,22 @@ export default function AdminDeliveryBoys() {
                   />
                 </div>
 
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                <div className="radb-row-2">
                   <div className="radb-field">
                     <label>Vehicle Type</label>
-                    <select
+                    <AdminSelect
+                      icon={Bike}
                       value={form.vehicleType}
-                      onChange={(e) =>
-                        setForm((f) => ({ ...f, vehicleType: e.target.value }))
+                      options={VEHICLE_OPTIONS}
+                      fullWidth
+                      ariaLabel="Select vehicle type"
+                      onChange={(val) =>
+                        setForm((f) => ({ ...f, vehicleType: val }))
                       }
-                      style={{
-                        height: 42,
-                        padding: "0 11px",
-                        borderRadius: 12,
-                        border: "1px solid #eadfce",
-                        background: "#fcf8f2",
-                        fontFamily: "inherit",
-                      }}
-                    >
-                      {VEHICLE_TYPES.map((vt) => (
-                        <option key={vt} value={vt}>
-                          {vt}
-                        </option>
-                      ))}
-                    </select>
+                    />
                   </div>
                   <div className="radb-field">
-                    <label>Vehicle No.</label>
+                    <label>Vehicle Number</label>
                     <input
                       type="text"
                       placeholder="BR-24-AB-1234"
@@ -809,7 +847,22 @@ export default function AdminDeliveryBoys() {
                   </div>
                 </div>
 
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                <div className="radb-field">
+                  <label>Driving License Number</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. BR2420220012345"
+                    value={form.drivingLicenseNumber}
+                    onChange={(e) =>
+                      setForm((f) => ({
+                        ...f,
+                        drivingLicenseNumber: e.target.value,
+                      }))
+                    }
+                  />
+                </div>
+
+                <div className="radb-row-2">
                   <div className="radb-field">
                     <label>Monthly Salary (₹)</label>
                     <input
@@ -908,7 +961,7 @@ export default function AdminDeliveryBoys() {
                   </div>
                 )}
 
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                <div className="radb-row-2">
                   <div className="radb-field">
                     <label>Amount (₹)</label>
                     <input
@@ -924,55 +977,30 @@ export default function AdminDeliveryBoys() {
                   </div>
                   <div className="radb-field">
                     <label>Type</label>
-                    <select
+                    <AdminSelect
                       value={payoutForm.payoutType}
-                      onChange={(e) =>
-                        setPayoutForm((p) => ({
-                          ...p,
-                          payoutType: e.target.value,
-                        }))
+                      options={PAYOUT_TYPE_OPTIONS}
+                      fullWidth
+                      ariaLabel="Select payout type"
+                      onChange={(val) =>
+                        setPayoutForm((p) => ({ ...p, payoutType: val }))
                       }
-                      style={{
-                        height: 42,
-                        padding: "0 11px",
-                        borderRadius: 12,
-                        border: "1px solid #eadfce",
-                        background: "#fcf8f2",
-                        fontFamily: "inherit",
-                      }}
-                    >
-                      <option value="SALARY">Salary</option>
-                      <option value="INCENTIVE">Incentive</option>
-                      <option value="BONUS">Bonus</option>
-                      <option value="REIMBURSEMENT">Fuel / Reimb.</option>
-                    </select>
+                    />
                   </div>
                 </div>
 
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                <div className="radb-row-2">
                   <div className="radb-field">
                     <label>Method</label>
-                    <select
+                    <AdminSelect
                       value={payoutForm.paymentMethod}
-                      onChange={(e) =>
-                        setPayoutForm((p) => ({
-                          ...p,
-                          paymentMethod: e.target.value,
-                        }))
+                      options={PAYOUT_METHOD_OPTIONS}
+                      fullWidth
+                      ariaLabel="Select payment method"
+                      onChange={(val) =>
+                        setPayoutForm((p) => ({ ...p, paymentMethod: val }))
                       }
-                      style={{
-                        height: 42,
-                        padding: "0 11px",
-                        borderRadius: 12,
-                        border: "1px solid #eadfce",
-                        background: "#fcf8f2",
-                        fontFamily: "inherit",
-                      }}
-                    >
-                      <option value="UPI">UPI</option>
-                      <option value="BANK_TRANSFER">Bank Transfer</option>
-                      <option value="CASH">Cash</option>
-                    </select>
+                    />
                   </div>
                   <div className="radb-field">
                     <label>Month / Period</label>

@@ -44,6 +44,7 @@ import PageLoader from "../components/PageLoader";
 import CancelOrderModal from "./CancelOrderModal";
 import ReturnModal from "./ReturnModal";
 import { getErrorMessage, getErrorMessageAsync } from "../utils/getErrorMessage";
+import { useLiveUpdates } from "../hooks/useLiveUpdates";
 import "../styles/UserPortal.css";
 
 const STATUS_CFG = {
@@ -213,6 +214,15 @@ export default function OrderDetail() {
   useEffect(() => {
     loadOrder();
   }, [loadOrder]);
+
+  useLiveUpdates(
+    ["ORDER_STATUS", "PAYMENT_UPDATED", "RETURN_REQUESTED", "RIDER_LOCATION", "QC_PASSED", "QC_FAILED"],
+    () => {
+      getOrderByNumber(orderNumber)
+        .then((res) => setOrder(res.data))
+        .catch(() => {});
+    },
+  );
 
   // Auto-refresh order every 12s while delivery partner is actively en route
   useEffect(() => {

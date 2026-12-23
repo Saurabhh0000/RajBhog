@@ -36,6 +36,7 @@ import {
 } from "../api/delivery/deliveryApi";
 import PageLoader from "../components/PageLoader";
 import { getErrorMessage } from "../utils/getErrorMessage";
+import { useLiveUpdates } from "../hooks/useLiveUpdates";
 import "../styles/DeliveryDashboard.css";
 
 const TABS = [
@@ -169,6 +170,26 @@ export default function DeliveryDashboard({ defaultTab = "deliveries" }) {
       active = false;
     };
   }, []);
+
+  useLiveUpdates(
+    [
+      "DELIVERY_ASSIGNED",
+      "RETURN_ASSIGNED",
+      "ORDER_STATUS",
+      "PAYMENT_UPDATED",
+      "PAYOUT_CREDITED",
+      "QC_PASSED",
+      "QC_FAILED",
+    ],
+    () => {
+      Promise.all([fetchDeliveryDashboard(), fetchAssignedOrders()])
+        .then(([dashRes, ordersRes]) => {
+          setDashboard(dashRes.data || null);
+          setOrders(Array.isArray(ordersRes.data) ? ordersRes.data : []);
+        })
+        .catch(() => {});
+    },
+  );
 
   const handleUpdateGps = () => {
     if (!navigator.geolocation) {

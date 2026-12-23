@@ -25,6 +25,7 @@ import { getCategories } from "../api/public/categoryApi";
 import { getBannerCoupons } from "../api/user/couponApi";
 import { getMyOrders } from "../api/user/orderApi";
 import PageLoader from "../components/PageLoader";
+import { useLiveUpdates } from "../hooks/useLiveUpdates";
 import harvestBanner from "../assets/dashboard/carousel-fresh-harvest.jpg";
 import dryFruitsBanner from "../assets/dashboard/carousel-dry-fruits.jpg";
 import pantryBanner from "../assets/dashboard/carousel-healthy-pantry.jpg";
@@ -184,6 +185,15 @@ export default function UserDashboard() {
       active = false;
     };
   }, []);
+
+  useLiveUpdates(
+    ["ORDER_PLACED", "ORDER_STATUS", "PAYMENT_UPDATED", "RETURN_REQUESTED", "QC_PASSED", "QC_FAILED"],
+    () => {
+      getMyOrders()
+        .then((res) => setOrders(Array.isArray(res.data) ? res.data : []))
+        .catch(() => {});
+    },
+  );
 
   useEffect(() => {
     if (carouselPaused) return undefined;

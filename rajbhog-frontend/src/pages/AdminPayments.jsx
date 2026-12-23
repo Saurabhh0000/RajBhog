@@ -24,6 +24,7 @@ import {
 import AdminSelect from "../components/AdminSelect";
 import PageLoader from "../components/PageLoader";
 import { getErrorMessage } from "../utils/getErrorMessage";
+import { useLiveUpdates } from "../hooks/useLiveUpdates";
 import "../styles/AdminConsole.css";
 
 const PAY_STATUS_OPTIONS = [
@@ -85,6 +86,15 @@ export default function AdminPayments() {
       setRefreshing(false);
     }
   };
+
+  useLiveUpdates(
+    ["PAYMENT_UPDATED", "ORDER_PLACED", "ORDER_STATUS", "QC_PASSED"],
+    () => {
+      fetchAllPayments()
+        .then((res) => setPayments(Array.isArray(res.data) ? res.data : []))
+        .catch(() => {});
+    },
+  );
 
   const stats = useMemo(() => {
     const paidList = payments.filter((p) => p.paymentStatus === "PAID");

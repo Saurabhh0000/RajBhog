@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { fetchWallet, fetchWalletTransactions } from "../api/user/walletApi";
 import PageLoader from "../components/PageLoader";
+import { useLiveUpdates } from "../hooks/useLiveUpdates";
 import "../styles/UserPortal.css";
 
 function fmtDate(str) {
@@ -53,6 +54,15 @@ export default function UserWallet() {
       active = false;
     };
   }, []);
+
+  useLiveUpdates(["PAYMENT_UPDATED", "ORDER_STATUS", "QC_PASSED"], () => {
+    Promise.all([fetchWallet(), fetchWalletTransactions()])
+      .then(([walletRes, txRes]) => {
+        setWallet(walletRes.data);
+        setTransactions(Array.isArray(txRes.data) ? txRes.data : []);
+      })
+      .catch(() => {});
+  });
 
   const filtered = transactions.filter((tx) => {
     const matchType = filter === "ALL" || tx.type === filter;

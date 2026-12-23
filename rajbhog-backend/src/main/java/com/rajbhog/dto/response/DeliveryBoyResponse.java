@@ -20,6 +20,7 @@ public class DeliveryBoyResponse {
 
     private String vehicleType;
     private String vehicleNumber;
+    private String drivingLicenseNumber;
 
     private BigDecimal monthlySalary;
     private BigDecimal perDeliveryIncentive;

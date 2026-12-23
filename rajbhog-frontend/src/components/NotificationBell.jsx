@@ -20,6 +20,8 @@ import {
   markNotificationRead,
   subscribeNotificationsStream,
 } from "../api/notificationApi";
+import { emitLiveUpdate } from "../hooks/useLiveUpdates";
+import { forceLogoutDeactivated } from "../utils/forceLogout";
 import "../styles/NotificationBell.css";
 
 function getMeta(type = "") {
@@ -127,6 +129,19 @@ export default function NotificationBell() {
           setUnreadCount((c) => c + 1);
         }
         toast(incoming.title, { icon: "🔔", duration: 4000 });
+        emitLiveUpdate({
+          type: incoming.type,
+          link: incoming.link,
+          notification: incoming,
+          source: "notification",
+        });
+      },
+      onLiveSync: (payload) => {
+        if (!active || !payload) return;
+        emitLiveUpdate({ ...payload, source: "sync" });
+      },
+      onAccountDeactivated: (payload) => {
+        forceLogoutDeactivated(payload?.message);
       },
     });
 

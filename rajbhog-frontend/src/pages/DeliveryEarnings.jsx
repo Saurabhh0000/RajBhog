@@ -16,6 +16,7 @@ import {
 import { fetchRiderEarnings } from "../api/delivery/deliveryApi";
 import PageLoader from "../components/PageLoader";
 import { getErrorMessage } from "../utils/getErrorMessage";
+import { useLiveUpdates } from "../hooks/useLiveUpdates";
 import "../styles/DeliveryDashboard.css";
 
 function fmtINR(val) {
@@ -72,6 +73,12 @@ export default function DeliveryEarnings() {
       active = false;
     };
   }, []);
+
+  useLiveUpdates(["PAYOUT_CREDITED", "ORDER_STATUS"], () => {
+    fetchRiderEarnings()
+      .then((res) => setData(res.data || null))
+      .catch(() => {});
+  });
 
   const payouts = Array.isArray(data?.payouts) ? data.payouts : [];
 

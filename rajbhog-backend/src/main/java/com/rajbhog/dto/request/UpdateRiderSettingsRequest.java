@@ -11,6 +11,7 @@ public class UpdateRiderSettingsRequest {
 
     private String vehicleType;
     private String vehicleNumber;
+    private String drivingLicenseNumber;
 
     private String emergencyContactName;
     private String emergencyContactPhone;

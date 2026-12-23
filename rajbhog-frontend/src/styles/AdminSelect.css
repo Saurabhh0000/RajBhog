@@ -1,0 +1,162 @@
+/* ============================================================
+   RAJBHOG — Shared Custom Select Dropdown (AdminSelect)
+   Scoped to .radx-dd-* with safe color fallbacks so it renders
+   identically in Admin, Rider & Delivery Settings pages.
+   ============================================================ */
+
+.radx-dd {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.radx-dd.is-full {
+  width: 100%;
+}
+
+.radx-dd-trigger {
+  width: 100%;
+  height: 42px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 1px solid var(--rx-border, #eadfce);
+  background: #fcf8f2;
+  color: var(--rx-ink, #1e0d12);
+  font-family: "Manrope", system-ui, -apple-system, sans-serif;
+  font-size: 0.84rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  outline: none;
+  box-shadow: none;
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+.radx-dd.is-compact .radx-dd-trigger {
+  height: 36px;
+  font-size: 0.78rem;
+}
+
+.radx-dd-trigger:hover:not(:disabled) {
+  background: #ffffff;
+  border-color: rgba(139, 30, 63, 0.35);
+}
+
+.radx-dd-trigger:focus-visible,
+.radx-dd-trigger.is-open {
+  background: #ffffff;
+  border-color: #8b1e3f;
+  outline: none;
+  box-shadow: none;
+}
+
+.radx-dd-trigger:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.radx-dd-lead {
+  color: #6d1431;
+  flex-shrink: 0;
+}
+
+.radx-dd-label {
+  flex: 1;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.radx-dd-label.is-placeholder {
+  color: #9b898e;
+  font-weight: 500;
+}
+
+.radx-dd-chevron {
+  color: #766267;
+  flex-shrink: 0;
+  transition: transform 0.18s ease, color 0.18s ease;
+}
+
+.radx-dd-chevron.is-rotated {
+  transform: rotate(180deg);
+  color: #8b1e3f;
+}
+
+.radx-dd-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  min-width: 100%;
+  width: 210px;
+  max-height: 250px;
+  overflow-y: auto;
+  padding: 5px;
+  border-radius: 14px;
+  background: #ffffff;
+  border: 1px solid var(--rx-border, #eadfce);
+  box-shadow: 0 22px 44px -10px rgba(27, 4, 12, 0.28);
+  z-index: 1400;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.radx-dd-menu.is-right {
+  left: auto;
+  right: 0;
+}
+
+.radx-dd-menu.is-full {
+  left: 0;
+  right: 0;
+  width: 100%;
+}
+
+.radx-dd-option {
+  width: 100%;
+  min-height: 36px;
+  padding: 0 11px;
+  border-radius: 9px;
+  border: none;
+  background: transparent;
+  color: var(--rx-body, #4a3a3f);
+  font-family: "Manrope", system-ui, -apple-system, sans-serif;
+  font-size: 0.81rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.radx-dd-option:hover {
+  background: #faf3e9;
+  color: var(--rx-ink, #1e0d12);
+}
+
+.radx-dd-option.is-selected {
+  background: #faedf1;
+  color: #6d1431;
+  font-weight: 700;
+}
+
+.radx-dd-opt-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.radx-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: inline-block;
+}

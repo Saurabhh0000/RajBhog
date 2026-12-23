@@ -2,6 +2,7 @@ package com.rajbhog.security;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Optional;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -14,6 +15,10 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
+import com.rajbhog.entity.User;
+import com.rajbhog.enums.Role;
+import com.rajbhog.repository.UserRepository;
+
 import lombok.RequiredArgsConstructor;
 
 @Component
@@ -21,6 +26,7 @@ import lombok.RequiredArgsConstructor;
 public class JwtAuthFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
+    private final UserRepository userRepository;
 
     @Override
     protected void doFilterInternal(
@@ -39,6 +45,20 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
                 String email = jwtService.getEmail(token);
                 String role = jwtService.getRole(token);
+
+                // Immediately block deactivated delivery partners on every API call (including SSE)
+                if (Role.DELIVERY_BOY.name().equals(role)) {
+                    Optional<User> riderOpt = userRepository.findByEmail(email);
+                    if (riderOpt.isEmpty() || !riderOpt.get().isActiveAccount()) {
+                        response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                        response.setContentType("application/json");
+                        response.setCharacterEncoding("UTF-8");
+                        response.getWriter().write(
+                                "{\"code\":\"ACCOUNT_DEACTIVATED\",\"message\":\"Your delivery partner account has been deactivated. Please contact the store admin.\"}"
+                        );
+                        return;
+                    }
+                }
 
                 UsernamePasswordAuthenticationToken auth =
                         new UsernamePasswordAuthenticationToken(

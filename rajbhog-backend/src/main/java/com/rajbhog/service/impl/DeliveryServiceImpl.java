@@ -364,6 +364,25 @@ public class DeliveryServiceImpl implements DeliveryService {
         rider.setCurrentLongitude(request.getLongitude());
         rider.setLastLocationAt(LocalDateTime.now());
         userRepository.save(rider);
+
+        // Push live GPS sync silently to admins & customers with active orders for this rider
+        notificationService.broadcastEventToRole(
+                Role.ADMIN,
+                "live_sync",
+                java.util.Map.of("type", "RIDER_LOCATION")
+        );
+        orderRepository.findByDeliveryBoyOrderByCreatedAtDesc(rider).stream()
+                .filter(o -> o.getOrderStatus() == OrderStatus.OUT_FOR_DELIVERY
+                        || o.getOrderStatus() == OrderStatus.PICKUP_SCHEDULED
+                        || o.getOrderStatus() == OrderStatus.RETURN_PICKED_UP)
+                .map(o -> o.getUser().getEmail())
+                .distinct()
+                .forEach(custEmail -> notificationService.sendDirectEvent(
+                        custEmail,
+                        "live_sync",
+                        java.util.Map.of("type", "RIDER_LOCATION")
+                ));
+
         return mapSettings(rider);
     }
 
@@ -372,6 +391,24 @@ public class DeliveryServiceImpl implements DeliveryService {
         User rider = getActiveRider(email);
         rider.setOnDuty(onDuty);
         userRepository.save(rider);
+
+        notificationService.broadcastEventToRole(
+                Role.ADMIN,
+                "live_sync",
+                java.util.Map.of("type", "RIDER_UPDATED")
+        );
+        orderRepository.findByDeliveryBoyOrderByCreatedAtDesc(rider).stream()
+                .filter(o -> o.getOrderStatus() == OrderStatus.OUT_FOR_DELIVERY
+                        || o.getOrderStatus() == OrderStatus.PICKUP_SCHEDULED
+                        || o.getOrderStatus() == OrderStatus.RETURN_PICKED_UP)
+                .map(o -> o.getUser().getEmail())
+                .distinct()
+                .forEach(custEmail -> notificationService.sendDirectEvent(
+                        custEmail,
+                        "live_sync",
+                        java.util.Map.of("type", "ORDER_STATUS")
+                ));
+
         return mapSettings(rider);
     }
 
@@ -389,6 +426,7 @@ public class DeliveryServiceImpl implements DeliveryService {
         }
         rider.setVehicleType(clean(request.getVehicleType()));
         rider.setVehicleNumber(cleanUpper(request.getVehicleNumber()));
+        rider.setDrivingLicenseNumber(cleanUpper(request.getDrivingLicenseNumber()));
         rider.setEmergencyContactName(clean(request.getEmergencyContactName()));
         rider.setEmergencyContactPhone(clean(request.getEmergencyContactPhone()));
         rider.setBankAccountHolder(clean(request.getBankAccountHolder()));
@@ -615,6 +653,7 @@ public class DeliveryServiceImpl implements DeliveryService {
                 .onDuty(rider.isOnDutyNow())
                 .vehicleType(rider.getVehicleType())
                 .vehicleNumber(rider.getVehicleNumber())
+                .drivingLicenseNumber(rider.getDrivingLicenseNumber())
                 .emergencyContactName(rider.getEmergencyContactName())
                 .emergencyContactPhone(rider.getEmergencyContactPhone())
                 .bankAccountHolder(rider.getBankAccountHolder())

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, ChevronDown, Loader2 } from "lucide-react";
+import "../styles/AdminSelect.css";
 
 /**
  * Reusable themed dropdown for Admin Console pages.

@@ -60,6 +60,9 @@ public class User {
     @Column(length = 30)
     private String vehicleNumber;
 
+    @Column(length = 40)
+    private String drivingLicenseNumber;
+
     @Column(length = 120)
     private String emergencyContactName;
 

@@ -43,6 +43,7 @@ import {
   fetchDeliveryBoys,
 } from "../api/admin/adminDeliveryApi";
 import { getErrorMessage, getErrorMessageAsync } from "../utils/getErrorMessage";
+import { useLiveUpdates } from "../hooks/useLiveUpdates";
 import "../styles/AdminOrders.css";
 
 const ORDER_STATUSES = [
@@ -215,6 +216,28 @@ export default function AdminOrders() {
       setRefreshing(false);
     }
   };
+
+  useLiveUpdates(
+    [
+      "ORDER_PLACED",
+      "ORDER_STATUS",
+      "ORDER_ASSIGNED",
+      "PAYMENT_UPDATED",
+      "RETURN_REQUESTED",
+      "RETURN_PICKED_UP",
+      "QC_PASSED",
+      "QC_FAILED",
+      "RIDER_UPDATED",
+    ],
+    () => {
+      fetchAllOrders()
+        .then((res) => setOrders(Array.isArray(res.data) ? res.data : []))
+        .catch(() => {});
+      fetchDeliveryBoys()
+        .then((res) => setDeliveryBoys(Array.isArray(res.data) ? res.data : []))
+        .catch(() => {});
+    },
+  );
 
   /* Stats & counts */
   const stats = useMemo(() => {

@@ -149,6 +149,18 @@ public class AdminPaymentServiceImpl implements AdminPaymentService {
                 noteMessage,
                 "/user/orders/" + order.getOrderNumber()
         );
+        notificationService.broadcastEventToRole(
+                Role.ADMIN,
+                "live_sync",
+                java.util.Map.of("type", "PAYMENT_UPDATED", "orderNumber", order.getOrderNumber())
+        );
+        if (order.getDeliveryBoy() != null) {
+            notificationService.sendDirectEvent(
+                    order.getDeliveryBoy().getEmail(),
+                    "live_sync",
+                    java.util.Map.of("type", "PAYMENT_UPDATED", "orderNumber", order.getOrderNumber())
+            );
+        }
     }
 
     // 🔁 Mapper
