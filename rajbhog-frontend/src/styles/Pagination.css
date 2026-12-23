@@ -1,0 +1,128 @@
+/* ============================================================
+   RAJBHOG — Unified Pagination Bar  |  rpg-* scope
+   Shown strictly when totalItems > 6 across all 3 roles
+   ============================================================ */
+
+.rpg-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  margin-top: 14px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: #ffffff;
+  border: 1px solid #eadfce;
+  box-shadow: 0 2px 10px -6px rgba(49, 8, 21, 0.08);
+  font-family: "Manrope", system-ui, -apple-system, sans-serif;
+}
+
+.rpg-left {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.rpg-summary {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #766267;
+  font-variant-numeric: tabular-nums;
+}
+
+.rpg-summary strong {
+  color: #1e0d12;
+  font-weight: 800;
+}
+
+.rpg-size {
+  display: inline-flex;
+  align-items: center;
+}
+
+.rpg-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.rpg-pages {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.rpg-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 34px;
+  border-radius: 10px;
+  border: 1px solid #eadfce;
+  background: #fcf8f2;
+  color: #4a3a3f;
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.rpg-btn--nav {
+  padding: 0 11px;
+}
+
+.rpg-btn--num {
+  min-width: 34px;
+  padding: 0 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.rpg-btn:hover:not(:disabled):not(.is-active) {
+  background: #faedf1;
+  border-color: rgba(139, 30, 63, 0.28);
+  color: #6d1431;
+}
+
+.rpg-btn.is-active {
+  background: linear-gradient(135deg, #6d1431 0%, #4c0d21 100%);
+  border-color: transparent;
+  color: #fffaf0;
+  box-shadow: 0 6px 14px -6px rgba(76, 13, 33, 0.5);
+}
+
+.rpg-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.rpg-ellipsis {
+  padding: 0 4px;
+  font-size: 0.85rem;
+  color: #766267;
+  font-weight: 700;
+}
+
+@media (max-width: 640px) {
+  .rpg-bar {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 12px;
+  }
+
+  .rpg-left {
+    justify-content: space-between;
+  }
+
+  .rpg-controls {
+    justify-content: space-between;
+  }
+
+  .rpg-btn--nav span {
+    display: none;
+  }
+}

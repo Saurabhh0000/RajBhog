@@ -1,6 +1,7 @@
 package com.rajbhog.service.impl;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -13,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.rajbhog.dto.request.DeliveryQcRequest;
 import com.rajbhog.dto.request.UpdateRiderLocationRequest;
 import com.rajbhog.dto.request.UpdateRiderSettingsRequest;
+import com.rajbhog.dto.response.DeliveryAttendanceResponse;
 import com.rajbhog.dto.response.DeliveryDashboardResponse;
 import com.rajbhog.dto.response.DeliveryEarningsResponse;
 import com.rajbhog.dto.response.DeliveryOrderResponse;
@@ -20,6 +22,7 @@ import com.rajbhog.dto.response.DeliveryPayoutResponse;
 import com.rajbhog.dto.response.DeliverySettingsResponse;
 import com.rajbhog.dto.response.OrderEmailDto;
 import com.rajbhog.dto.response.OrderItemResponse;
+import com.rajbhog.entity.DeliveryAttendance;
 import com.rajbhog.entity.DeliveryPayout;
 import com.rajbhog.entity.Order;
 import com.rajbhog.entity.OrderItem;
@@ -32,6 +35,7 @@ import com.rajbhog.enums.PaymentStatus;
 import com.rajbhog.enums.Role;
 import com.rajbhog.exception.ApiException;
 import com.rajbhog.exception.OrderException;
+import com.rajbhog.repository.DeliveryAttendanceRepository;
 import com.rajbhog.repository.DeliveryPayoutRepository;
 import com.rajbhog.repository.OrderItemRepository;
 import com.rajbhog.repository.OrderRepository;
@@ -56,6 +60,7 @@ public class DeliveryServiceImpl implements DeliveryService {
     private final OrderItemRepository orderItemRepository;
     private final PaymentRepository paymentRepository;
     private final DeliveryPayoutRepository deliveryPayoutRepository;
+    private final DeliveryAttendanceRepository deliveryAttendanceRepository;
     private final AdminOrderService adminOrderService;
     private final EmailService emailService;
     private final NotificationService notificationService;
@@ -184,7 +189,10 @@ public class DeliveryServiceImpl implements DeliveryService {
             throw new OrderException("Order cannot be started for delivery from status " + current.name().replace('_', ' ') + ".");
         }
 
+        String otp = com.rajbhog.util.RiderPerformanceHelper.generateDeliveryOtp();
         order.setOrderStatus(OrderStatus.OUT_FOR_DELIVERY);
+        order.setDeliveryOtp(otp);
+        order.setDeliveryOtpGeneratedAt(LocalDateTime.now());
         orderRepository.save(order);
 
         notificationService.notifyUser(
@@ -192,7 +200,8 @@ public class DeliveryServiceImpl implements DeliveryService {
                 Role.CUSTOMER,
                 "ORDER_STATUS",
                 "Out for Delivery · #" + order.getOrderNumber(),
-                "Your order is on the way with " + riderDisplayName(rider) + "! Open your order to view live details.",
+                "Your order is on the way with " + riderDisplayName(rider)
+                        + "! Share 4-digit OTP " + otp + " when your order arrives.",
                 "/user/orders/" + order.getOrderNumber()
         );
         notificationService.notifyAdmins(
@@ -223,13 +232,26 @@ public class DeliveryServiceImpl implements DeliveryService {
             String orderNumber,
             boolean codCollected,
             String paymentMode,
-            String reference
+            String reference,
+            String otp
     ) {
         User rider = getActiveRider(email);
         Order order = getOwnedOrder(rider, orderNumber);
 
         if (order.getOrderStatus() != OrderStatus.OUT_FOR_DELIVERY) {
             throw new OrderException("Start delivery before marking the order as delivered.");
+        }
+
+        // Strict 4-digit customer OTP verification before marking delivered
+        if (order.getDeliveryOtp() != null && !order.getDeliveryOtp().isBlank()) {
+            String supplied = otp == null ? "" : otp.trim();
+            if (supplied.length() != 4 || !order.getDeliveryOtp().equals(supplied)) {
+                throw new OrderException(
+                        "Invalid 4-digit delivery OTP. Ask the customer for the OTP shown on their order page."
+                );
+            }
+            order.setDeliveryOtpVerifiedAt(LocalDateTime.now());
+            order.setDeliveryOtp(null);
         }
 
         Payment payment = paymentRepository.findByOrder(order).orElse(null);
@@ -495,6 +517,13 @@ public class DeliveryServiceImpl implements DeliveryService {
                         .build())
                 .toList();
 
+        LocalDate monthStart = now.withDayOfMonth(1);
+        LocalDate monthEnd = now.withDayOfMonth(now.lengthOfMonth());
+        List<DeliveryAttendance> monthAttendance = deliveryAttendanceRepository
+                .findByDeliveryBoyAndAttendanceDateBetweenOrderByAttendanceDateDesc(rider, monthStart, monthEnd);
+        com.rajbhog.util.RiderPerformanceHelper.PerformanceMetrics perf =
+                com.rajbhog.util.RiderPerformanceHelper.calculate(assigned, monthAttendance, baseSalary);
+
         return DeliveryEarningsResponse.builder()
                 .monthlySalary(baseSalary)
                 .perDeliveryIncentive(perDel)
@@ -511,7 +540,113 @@ public class DeliveryServiceImpl implements DeliveryService {
                 .bankAccountNumber(rider.getBankAccountNumber())
                 .bankIfsc(rider.getBankIfsc())
                 .upiId(rider.getUpiId())
+                .averageRating(perf.averageRating())
+                .ratingCount(perf.ratingCount())
+                .fullDaysThisMonth(perf.fullDaysThisMonth())
+                .halfDaysThisMonth(perf.halfDaysThisMonth())
+                .absentDaysThisMonth(perf.absentDaysThisMonth())
+                .attendancePercent(perf.attendancePercent())
+                .recommendedHikePercent(perf.recommendedHikePercent())
+                .hikeTierLabel(perf.hikeTierLabel())
                 .payouts(payoutDtos)
+                .build();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<DeliveryAttendanceResponse> getMyAttendance(String email) {
+        User rider = getActiveRider(email);
+        return deliveryAttendanceRepository.findByDeliveryBoyOrderByAttendanceDateDesc(rider)
+                .stream()
+                .map(this::mapAttendance)
+                .toList();
+    }
+
+    @Override
+    public DeliveryAttendanceResponse checkIn(String email) {
+        User rider = getActiveRider(email);
+        LocalDate today = LocalDate.now();
+        DeliveryAttendance record = deliveryAttendanceRepository
+                .findByDeliveryBoyAndAttendanceDate(rider, today)
+                .orElseGet(() -> DeliveryAttendance.builder()
+                        .deliveryBoy(rider)
+                        .attendanceDate(today)
+                        .build());
+
+        if (record.getCheckInAt() == null) {
+            record.setCheckInAt(LocalDateTime.now());
+        }
+        record.setCheckOutAt(null);
+        record.setStatus("FULL_DAY");
+        record.setMarkedBy(riderDisplayName(rider));
+        DeliveryAttendance saved = deliveryAttendanceRepository.save(record);
+
+        rider.setOnDuty(true);
+        userRepository.save(rider);
+
+        notificationService.broadcastEventToRole(
+                Role.ADMIN,
+                "live_sync",
+                java.util.Map.of("type", "ATTENDANCE_UPDATED")
+        );
+        notificationService.broadcastEventToRole(
+                Role.ADMIN,
+                "live_sync",
+                java.util.Map.of("type", "RIDER_UPDATED")
+        );
+
+        return mapAttendance(saved);
+    }
+
+    @Override
+    public DeliveryAttendanceResponse checkOut(String email) {
+        User rider = getActiveRider(email);
+        LocalDate today = LocalDate.now();
+        DeliveryAttendance record = deliveryAttendanceRepository
+                .findByDeliveryBoyAndAttendanceDate(rider, today)
+                .orElseThrow(() -> new ApiException("Please check in first before checking out."));
+
+        record.setCheckOutAt(LocalDateTime.now());
+        if (record.getCheckInAt() != null) {
+            long mins = Duration.between(record.getCheckInAt(), record.getCheckOutAt()).toMinutes();
+            // Strict 8-hour shift classification: >=7.5h FULL_DAY, 4h-7.5h HALF_DAY, <4h ABSENT
+            record.setStatus(com.rajbhog.util.RiderPerformanceHelper.classifyShiftByMinutes(mins));
+        }
+        DeliveryAttendance saved = deliveryAttendanceRepository.save(record);
+
+        rider.setOnDuty(false);
+        userRepository.save(rider);
+
+        notificationService.broadcastEventToRole(
+                Role.ADMIN,
+                "live_sync",
+                java.util.Map.of("type", "ATTENDANCE_UPDATED")
+        );
+        notificationService.broadcastEventToRole(
+                Role.ADMIN,
+                "live_sync",
+                java.util.Map.of("type", "RIDER_UPDATED")
+        );
+
+        return mapAttendance(saved);
+    }
+
+    private DeliveryAttendanceResponse mapAttendance(DeliveryAttendance a) {
+        User r = a.getDeliveryBoy();
+        Long mins = com.rajbhog.util.RiderPerformanceHelper.computeWorkedMinutes(a);
+        return DeliveryAttendanceResponse.builder()
+                .id(a.getId())
+                .deliveryBoyId(r.getId())
+                .deliveryBoyName(r.getFullName())
+                .deliveryBoyEmail(r.getEmail())
+                .deliveryBoyPhone(findPhone(r))
+                .attendanceDate(a.getAttendanceDate())
+                .checkInAt(a.getCheckInAt())
+                .checkOutAt(a.getCheckOutAt())
+                .workedMinutes(mins)
+                .status(a.getStatus())
+                .notes(a.getNotes())
+                .markedBy(a.getMarkedBy())
                 .build();
     }
 
@@ -692,6 +827,9 @@ public class DeliveryServiceImpl implements DeliveryService {
                 .returnReason(order.getReturnReason())
                 .qcNotes(order.getQcNotes())
                 .qcCheckedBy(order.getQcCheckedBy())
+                .deliveryOtpRequired(order.getDeliveryOtp() != null && !order.getDeliveryOtp().isBlank())
+                .deliveryRating(order.getDeliveryRating())
+                .deliveryRatingComment(order.getDeliveryRatingComment())
                 .createdAt(order.getCreatedAt())
                 .assignedAt(order.getAssignedAt())
                 .deliveredAt(order.getDeliveredAt())

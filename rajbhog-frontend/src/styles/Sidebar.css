@@ -63,7 +63,69 @@
   width: 260px;
 }
 
-/* ================= HEADER (matches 74px Navbar) ================= */
+/* ══ GROUP DROPDOWN SUBMENU ══ */
+.sidebar-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.sidebar-caret {
+  margin-left: auto;
+  font-size: 11px;
+  color: rgba(255, 243, 224, 0.72);
+  transition: transform 0.2s ease;
+}
+
+.sidebar-caret.is-open {
+  transform: rotate(180deg);
+  color: var(--sb-gold);
+}
+
+.sidebar-submenu {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 4px 8px 6px 26px;
+  padding-left: 12px;
+  border-left: 1px solid rgba(244, 196, 48, 0.26);
+}
+
+.sidebar-subitem {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: none;
+  background: transparent;
+  color: rgba(255, 243, 224, 0.78);
+  font-family: inherit;
+  font-size: 0.79rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+
+.sidebar-subitem:hover {
+  background: rgba(255, 247, 235, 0.08);
+  color: #fffaf0;
+}
+
+.sidebar-subitem.is-active {
+  background: rgba(244, 196, 48, 0.16);
+  color: #fde68a;
+  font-weight: 800;
+}
+
+.sidebar-subdot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
 .sidebar-header {
   height: 74px;
   flex-shrink: 0;

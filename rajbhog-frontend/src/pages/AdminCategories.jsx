@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import PageLoader from "../components/PageLoader";
+import Pagination from "../components/Pagination";
+import { usePagination } from "../hooks/usePagination";
 import {
   AlertCircle,
   ArrowUpDown,
@@ -161,6 +163,8 @@ export default function AdminCategories() {
       return (a.displayOrder ?? 0) - (b.displayOrder ?? 0);
     });
   }, [categories, search, filterStatus, sortBy]);
+
+  const pagination = usePagination(filtered, 6);
 
   /* Validation */
   const validateForm = () => {
@@ -535,40 +539,62 @@ export default function AdminCategories() {
               )}
             </div>
           ) : viewMode === "grid" ? (
-            <div className="rac-grid">
-              {filtered.map((c) => (
-                <CategoryCard
-                  key={c.id}
-                  category={c}
-                  copied={copiedId === c.id}
-                  toggling={togglingId === c.id}
-                  onEdit={() => openEditForm(c)}
-                  onToggle={() => handleToggleStatus(c)}
-                  onCopy={() => handleCopySlug(c)}
-                />
-              ))}
-            </div>
-          ) : (
-            <div className="rac-list">
-              <div className="rac-list-head" aria-hidden="true">
-                <span>Category</span>
-                <span>Slug</span>
-                <span>Order</span>
-                <span>Status</span>
-                <span>Actions</span>
+            <>
+              <div className="rac-grid">
+                {pagination.paginatedItems.map((c) => (
+                  <CategoryCard
+                    key={c.id}
+                    category={c}
+                    copied={copiedId === c.id}
+                    toggling={togglingId === c.id}
+                    onEdit={() => openEditForm(c)}
+                    onToggle={() => handleToggleStatus(c)}
+                    onCopy={() => handleCopySlug(c)}
+                  />
+                ))}
               </div>
-              {filtered.map((c) => (
-                <CategoryRow
-                  key={c.id}
-                  category={c}
-                  copied={copiedId === c.id}
-                  toggling={togglingId === c.id}
-                  onEdit={() => openEditForm(c)}
-                  onToggle={() => handleToggleStatus(c)}
-                  onCopy={() => handleCopySlug(c)}
-                />
-              ))}
-            </div>
+              <Pagination
+                page={pagination.page}
+                pageSize={pagination.pageSize}
+                totalItems={pagination.totalItems}
+                totalPages={pagination.totalPages}
+                onPageChange={pagination.setPage}
+                onPageSizeChange={pagination.setPageSize}
+                label="categories"
+              />
+            </>
+          ) : (
+            <>
+              <div className="rac-list">
+                <div className="rac-list-head" aria-hidden="true">
+                  <span>Category</span>
+                  <span>Slug</span>
+                  <span>Order</span>
+                  <span>Status</span>
+                  <span>Actions</span>
+                </div>
+                {pagination.paginatedItems.map((c) => (
+                  <CategoryRow
+                    key={c.id}
+                    category={c}
+                    copied={copiedId === c.id}
+                    toggling={togglingId === c.id}
+                    onEdit={() => openEditForm(c)}
+                    onToggle={() => handleToggleStatus(c)}
+                    onCopy={() => handleCopySlug(c)}
+                  />
+                ))}
+              </div>
+              <Pagination
+                page={pagination.page}
+                pageSize={pagination.pageSize}
+                totalItems={pagination.totalItems}
+                totalPages={pagination.totalPages}
+                onPageChange={pagination.setPage}
+                onPageSizeChange={pagination.setPageSize}
+                label="categories"
+              />
+            </>
           )}
         </section>
       </div>

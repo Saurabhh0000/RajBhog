@@ -26,6 +26,8 @@ import {
 } from "../api/admin/adminCouponApi";
 import AdminSelect from "../components/AdminSelect";
 import PageLoader from "../components/PageLoader";
+import Pagination from "../components/Pagination";
+import { usePagination } from "../hooks/usePagination";
 import "../styles/AdminConsole.css";
 
 const EMPTY_FORM = {
@@ -137,6 +139,8 @@ export default function AdminCoupons() {
       return matchSearch && matchStatus && matchType;
     });
   }, [coupons, search, statusFilter, typeFilter]);
+
+  const pagination = usePagination(filtered, 6);
 
   const openCreate = () => {
     setEditing(null);
@@ -419,7 +423,7 @@ export default function AdminCoupons() {
           </div>
         ) : (
           <div className="radx-grid">
-            {filtered.map((c) => {
+            {pagination.paginatedItems.map((c) => {
               const isExpired =
                 c.expiryAt && new Date(c.expiryAt).getTime() < Date.now();
               const isPct = c.discountType === "PERCENT";
@@ -529,6 +533,15 @@ export default function AdminCoupons() {
             })}
           </div>
         )}
+        <Pagination
+          page={pagination.page}
+          pageSize={pagination.pageSize}
+          totalItems={pagination.totalItems}
+          totalPages={pagination.totalPages}
+          onPageChange={pagination.setPage}
+          onPageSizeChange={pagination.setPageSize}
+          label="coupons"
+        />
       </div>
 
       {/* MODAL */}

@@ -18,13 +18,15 @@ export const markOrderDelivered = (
   orderNumber,
   codCollected = false,
   paymentMode = "CASH",
-  reference = ""
+  reference = "",
+  otp = ""
 ) =>
   deliveryAxios.patch(`/api/delivery/orders/${orderNumber}/deliver`, null, {
     params: {
       codCollected,
       paymentMode,
       reference: reference || undefined,
+      otp: otp || undefined,
     },
   });
 
@@ -53,3 +55,12 @@ export const updateRiderSettings = (payload) =>
 
 export const fetchRiderEarnings = () =>
   deliveryAxios.get("/api/delivery/earnings");
+
+export const fetchRiderAttendance = () =>
+  deliveryAxios.get("/api/delivery/attendance");
+
+export const riderCheckIn = () =>
+  deliveryAxios.post("/api/delivery/attendance/check-in");
+
+export const riderCheckOut = () =>
+  deliveryAxios.post("/api/delivery/attendance/check-out");

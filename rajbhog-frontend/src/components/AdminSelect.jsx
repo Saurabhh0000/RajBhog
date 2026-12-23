@@ -19,6 +19,7 @@ export default function AdminSelect({
   fullWidth = false,
   minWidth,
   align = "left",
+  dropUp = false,
   onOpenChange,
 }) {
   const [open, setOpen] = useState(false);
@@ -90,7 +91,7 @@ export default function AdminSelect({
         <div
           className={`radx-dd-menu ${align === "right" ? "is-right" : ""} ${
             fullWidth ? "is-full" : ""
-          }`}
+          } ${dropUp ? "is-up" : ""}`}
           role="listbox"
           aria-label={ariaLabel}
         >

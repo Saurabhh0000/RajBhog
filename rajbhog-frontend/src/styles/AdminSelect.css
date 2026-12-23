@@ -96,13 +96,22 @@
   overflow-y: auto;
   padding: 5px;
   border-radius: 14px;
-  background: #ffffff;
-  border: 1px solid var(--rx-border, #eadfce);
+  background-color: #ffffff;
+  border: 1px solid #eadfce;
   box-shadow: 0 22px 44px -10px rgba(27, 4, 12, 0.28);
-  z-index: 1400;
+  z-index: 1500;
   display: flex;
   flex-direction: column;
   gap: 2px;
+}
+
+.radx-dd:has(.radx-dd-menu) {
+  z-index: 1500;
+}
+
+.radx-dd-menu.is-up {
+  top: auto;
+  bottom: calc(100% + 6px);
 }
 
 .radx-dd-menu.is-right {

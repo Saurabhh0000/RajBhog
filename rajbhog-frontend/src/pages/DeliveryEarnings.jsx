@@ -9,12 +9,15 @@ import {
   IndianRupee,
   RefreshCw,
   Sparkles,
+  Star,
   TrendingUp,
   Truck,
   Wallet,
 } from "lucide-react";
 import { fetchRiderEarnings } from "../api/delivery/deliveryApi";
 import PageLoader from "../components/PageLoader";
+import Pagination from "../components/Pagination";
+import { usePagination } from "../hooks/usePagination";
 import { getErrorMessage } from "../utils/getErrorMessage";
 import { useLiveUpdates } from "../hooks/useLiveUpdates";
 import "../styles/DeliveryDashboard.css";
@@ -81,6 +84,7 @@ export default function DeliveryEarnings() {
   });
 
   const payouts = Array.isArray(data?.payouts) ? data.payouts : [];
+  const pagination = usePagination(payouts, 6);
 
   return (
     <div className="rdb-page">
@@ -176,6 +180,87 @@ export default function DeliveryEarnings() {
                 <strong>{fmtINR(data?.pendingThisMonth)}</strong>
                 <span>Pending Balance</span>
                 <small>Remaining for {data?.currentPeriod}</small>
+              </div>
+            </section>
+
+            {/* PERFORMANCE & SALARY HIKE ELIGIBILITY */}
+            <section className="rdb-card">
+              <div className="rdb-card-head">
+                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                  <span className="rdb-kpi-ico tone-amber">
+                    <Star size={18} />
+                  </span>
+                  <div>
+                    <h2
+                      style={{
+                        fontFamily: "'Cormorant Garamond', Georgia, serif",
+                        fontSize: "1.45rem",
+                        fontWeight: 700,
+                      }}
+                    >
+                      Rating, Attendance &amp; Salary Hike Eligibility
+                    </h2>
+                    <p style={{ fontSize: "0.78rem", color: "#766267" }}>
+                      Based on customer ratings and 8-hour shift attendance this
+                      month
+                    </p>
+                  </div>
+                </div>
+                <span
+                  className={`rdb-badge tone-${
+                    Number(data?.recommendedHikePercent || 0) > 0
+                      ? "green"
+                      : "amber"
+                  }`}
+                >
+                  {data?.hikeTierLabel || "No data yet"}
+                </span>
+              </div>
+
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))",
+                  gap: 10,
+                }}
+              >
+                <div className="rdb-customer">
+                  <span style={{ fontSize: "0.7rem", fontWeight: 800, color: "#766267", textTransform: "uppercase" }}>
+                    Customer Rating
+                  </span>
+                  <strong style={{ fontSize: "1.35rem", color: "#b87b0e" }}>
+                    {data?.ratingCount > 0 ? `★ ${data.averageRating} / 5` : "No ratings"}
+                  </strong>
+                  <span style={{ fontSize: "0.74rem", color: "#766267" }}>
+                    {data?.ratingCount || 0} customer reviews
+                  </span>
+                </div>
+
+                <div className="rdb-customer">
+                  <span style={{ fontSize: "0.7rem", fontWeight: 800, color: "#766267", textTransform: "uppercase" }}>
+                    Attendance Score
+                  </span>
+                  <strong style={{ fontSize: "1.35rem", color: "#15803d" }}>
+                    {data?.attendancePercent || 0}%
+                  </strong>
+                  <span style={{ fontSize: "0.74rem", color: "#766267" }}>
+                    {data?.fullDaysThisMonth || 0} full ·{" "}
+                    {data?.halfDaysThisMonth || 0} half ·{" "}
+                    {data?.absentDaysThisMonth || 0} absent
+                  </span>
+                </div>
+
+                <div className="rdb-customer">
+                  <span style={{ fontSize: "0.7rem", fontWeight: 800, color: "#766267", textTransform: "uppercase" }}>
+                    Eligible Hike
+                  </span>
+                  <strong style={{ fontSize: "1.35rem", color: "#6d1431" }}>
+                    +{data?.recommendedHikePercent || 0}%
+                  </strong>
+                  <span style={{ fontSize: "0.74rem", color: "#766267" }}>
+                    ★4.5 &amp; 90% → +15% · ★4 &amp; 80% → +10% · ★3.5 &amp; 70% → +5%
+                  </span>
+                </div>
               </div>
             </section>
 
@@ -283,7 +368,7 @@ export default function DeliveryEarnings() {
                 </div>
               ) : (
                 <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                  {payouts.map((p) => (
+                  {pagination.paginatedItems.map((p) => (
                     <div
                       key={p.id}
                       style={{
@@ -328,6 +413,15 @@ export default function DeliveryEarnings() {
                       </strong>
                     </div>
                   ))}
+                  <Pagination
+                    page={pagination.page}
+                    pageSize={pagination.pageSize}
+                    totalItems={pagination.totalItems}
+                    totalPages={pagination.totalPages}
+                    onPageChange={pagination.setPage}
+                    onPageSizeChange={pagination.setPageSize}
+                    label="payouts"
+                  />
                 </div>
               )}
             </section>

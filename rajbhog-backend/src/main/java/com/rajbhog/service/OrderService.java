@@ -21,5 +21,7 @@ public interface OrderService {
     Order getByOrderNumber(String orderNumber);
 
     OrderEmailDto getInvoiceEmailDto(String orderNumber);
+
+    OrderResponse rateDeliveryPartner(String orderNumber, Integer rating, String comment);
 }
 

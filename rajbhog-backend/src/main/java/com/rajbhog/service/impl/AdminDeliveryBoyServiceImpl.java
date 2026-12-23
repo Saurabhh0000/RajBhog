@@ -1,8 +1,10 @@
 package com.rajbhog.service.impl;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
@@ -11,11 +13,15 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.rajbhog.dto.request.ApplySalaryHikeRequest;
 import com.rajbhog.dto.request.CreateDeliveryBoyRequest;
+import com.rajbhog.dto.request.MarkAttendanceRequest;
 import com.rajbhog.dto.request.RecordDeliveryPayoutRequest;
 import com.rajbhog.dto.request.UpdateDeliveryBoyRequest;
+import com.rajbhog.dto.response.DeliveryAttendanceResponse;
 import com.rajbhog.dto.response.DeliveryBoyResponse;
 import com.rajbhog.dto.response.DeliveryPayoutResponse;
+import com.rajbhog.entity.DeliveryAttendance;
 import com.rajbhog.entity.DeliveryPayout;
 import com.rajbhog.entity.Order;
 import com.rajbhog.entity.User;
@@ -25,6 +31,7 @@ import com.rajbhog.enums.Role;
 import com.rajbhog.exception.ApiException;
 import com.rajbhog.exception.OrderException;
 import com.rajbhog.exception.ResourceNotFoundException;
+import com.rajbhog.repository.DeliveryAttendanceRepository;
 import com.rajbhog.repository.DeliveryPayoutRepository;
 import com.rajbhog.repository.OrderRepository;
 import com.rajbhog.repository.UserPhoneRepository;
@@ -43,6 +50,7 @@ public class AdminDeliveryBoyServiceImpl implements AdminDeliveryBoyService {
     private final UserPhoneRepository userPhoneRepository;
     private final OrderRepository orderRepository;
     private final DeliveryPayoutRepository deliveryPayoutRepository;
+    private final DeliveryAttendanceRepository deliveryAttendanceRepository;
     private final NotificationService notificationService;
 
     private static final DateTimeFormatter PERIOD_FMT =
@@ -317,6 +325,133 @@ public class AdminDeliveryBoyServiceImpl implements AdminDeliveryBoyService {
                 .toList();
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public List<DeliveryAttendanceResponse> getAttendanceRecords(String month, Long deliveryBoyId) {
+        List<DeliveryAttendance> rows;
+        if (month != null && !month.isBlank()) {
+            YearMonth ym = YearMonth.parse(month.trim());
+            LocalDate start = ym.atDay(1);
+            LocalDate end = ym.atEndOfMonth();
+            if (deliveryBoyId != null) {
+                User rider = findDeliveryBoy(deliveryBoyId);
+                rows = deliveryAttendanceRepository
+                        .findByDeliveryBoyAndAttendanceDateBetweenOrderByAttendanceDateDesc(rider, start, end);
+            } else {
+                rows = deliveryAttendanceRepository
+                        .findByAttendanceDateBetweenOrderByAttendanceDateDesc(start, end);
+            }
+        } else if (deliveryBoyId != null) {
+            User rider = findDeliveryBoy(deliveryBoyId);
+            rows = deliveryAttendanceRepository.findByDeliveryBoyOrderByAttendanceDateDesc(rider);
+        } else {
+            rows = deliveryAttendanceRepository.findAllByOrderByAttendanceDateDesc();
+        }
+        return rows.stream().map(this::mapAttendance).toList();
+    }
+
+    @Override
+    public DeliveryAttendanceResponse markAttendance(Long deliveryBoyId, MarkAttendanceRequest request) {
+        User rider = findDeliveryBoy(deliveryBoyId);
+        LocalDate date = (request.getDate() != null && !request.getDate().isBlank())
+                ? LocalDate.parse(request.getDate().trim())
+                : LocalDate.now();
+        String status = (request.getStatus() != null && !request.getStatus().isBlank())
+                ? request.getStatus().trim().toUpperCase()
+                : "PRESENT";
+        String adminEmail = SecurityContextHolder.getContext().getAuthentication() != null
+                ? SecurityContextHolder.getContext().getAuthentication().getName()
+                : "Admin";
+
+        DeliveryAttendance record = deliveryAttendanceRepository
+                .findByDeliveryBoyAndAttendanceDate(rider, date)
+                .orElseGet(() -> DeliveryAttendance.builder()
+                        .deliveryBoy(rider)
+                        .attendanceDate(date)
+                        .build());
+
+        record.setStatus(status);
+        record.setNotes(clean(request.getNotes()));
+        record.setMarkedBy(adminEmail);
+        if (("FULL_DAY".equals(status) || "PRESENT".equals(status))
+                && record.getCheckInAt() == null
+                && date.equals(LocalDate.now())) {
+            record.setCheckInAt(LocalDateTime.now());
+        }
+        DeliveryAttendance saved = deliveryAttendanceRepository.save(record);
+
+        notificationService.broadcastEventToRole(
+                Role.ADMIN,
+                "live_sync",
+                java.util.Map.of("type", "ATTENDANCE_UPDATED")
+        );
+        notificationService.sendDirectEvent(
+                rider.getEmail(),
+                "live_sync",
+                java.util.Map.of("type", "ATTENDANCE_UPDATED")
+        );
+
+        return mapAttendance(saved);
+    }
+
+    @Override
+    public DeliveryBoyResponse applySalaryHike(Long deliveryBoyId, ApplySalaryHikeRequest request) {
+        User rider = findDeliveryBoy(deliveryBoyId);
+        BigDecimal current = rider.getMonthlySalary() != null ? rider.getMonthlySalary() : BigDecimal.ZERO;
+        if (current.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new ApiException("Set a base monthly salary before applying a percentage hike.");
+        }
+        int pct = request.getPercent();
+        BigDecimal nextSalary = current.multiply(BigDecimal.valueOf(100 + pct))
+                .divide(BigDecimal.valueOf(100), 2, java.math.RoundingMode.HALF_UP);
+        rider.setMonthlySalary(nextSalary);
+        userRepository.save(rider);
+
+        String note = request.getNotes() != null && !request.getNotes().isBlank()
+                ? " (" + request.getNotes().trim() + ")"
+                : "";
+        notificationService.notifyUser(
+                rider.getEmail(),
+                Role.DELIVERY_BOY,
+                "PAYOUT_CREDITED",
+                "Salary Hike Awarded · +" + pct + "% 🎉",
+                "Congratulations! Your monthly salary increased from ₹"
+                        + current.toPlainString() + " to ₹" + nextSalary.toPlainString() + note,
+                "/delivery/earnings"
+        );
+        notificationService.broadcastEventToRole(
+                Role.ADMIN,
+                "live_sync",
+                java.util.Map.of("type", "RIDER_UPDATED")
+        );
+        return map(rider);
+    }
+
+    private DeliveryAttendanceResponse mapAttendance(DeliveryAttendance a) {
+        User r = a.getDeliveryBoy();
+        String phone = userPhoneRepository.findByUserAndIsPrimaryTrue(r)
+                .map(UserPhone::getPhoneNumber)
+                .orElseGet(() -> userPhoneRepository.findByUser(r).stream()
+                        .findFirst()
+                        .map(UserPhone::getPhoneNumber)
+                        .orElse(null));
+        Long mins = com.rajbhog.util.RiderPerformanceHelper.computeWorkedMinutes(a);
+        return DeliveryAttendanceResponse.builder()
+                .id(a.getId())
+                .deliveryBoyId(r.getId())
+                .deliveryBoyName(r.getFullName())
+                .deliveryBoyEmail(r.getEmail())
+                .deliveryBoyPhone(phone)
+                .attendanceDate(a.getAttendanceDate())
+                .checkInAt(a.getCheckInAt())
+                .checkOutAt(a.getCheckOutAt())
+                .workedMinutes(mins)
+                .status(a.getStatus())
+                .notes(a.getNotes())
+                .markedBy(a.getMarkedBy())
+                .build();
+    }
+
     private User findDeliveryBoy(Long id) {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Delivery partner not found."));
@@ -427,6 +562,14 @@ public class AdminDeliveryBoyServiceImpl implements AdminDeliveryBoyService {
         BigDecimal earnedThisMonth = baseSalary.add(perDel.multiply(BigDecimal.valueOf(deliveredThisMonth)));
         BigDecimal monthlyDue = earnedThisMonth.subtract(paidThisMonth).max(BigDecimal.ZERO);
 
+        List<Order> allRiderOrders = orderRepository.findByDeliveryBoyOrderByCreatedAtDesc(rider);
+        LocalDate monthStart = now.withDayOfMonth(1);
+        LocalDate monthEnd = now.withDayOfMonth(now.lengthOfMonth());
+        List<DeliveryAttendance> monthAttendance = deliveryAttendanceRepository
+                .findByDeliveryBoyAndAttendanceDateBetweenOrderByAttendanceDateDesc(rider, monthStart, monthEnd);
+        com.rajbhog.util.RiderPerformanceHelper.PerformanceMetrics perf =
+                com.rajbhog.util.RiderPerformanceHelper.calculate(allRiderOrders, monthAttendance, baseSalary);
+
         return DeliveryBoyResponse.builder()
                 .id(rider.getId())
                 .fullName(rider.getFullName())
@@ -456,6 +599,15 @@ public class AdminDeliveryBoyServiceImpl implements AdminDeliveryBoyService {
                 .completedDeliveries(completedDeliveries)
                 .pendingPickups(pendingPickups)
                 .qcCompleted(qcCompleted)
+                .averageRating(perf.averageRating())
+                .ratingCount(perf.ratingCount())
+                .fullDaysThisMonth(perf.fullDaysThisMonth())
+                .halfDaysThisMonth(perf.halfDaysThisMonth())
+                .absentDaysThisMonth(perf.absentDaysThisMonth())
+                .attendancePercent(perf.attendancePercent())
+                .recommendedHikePercent(perf.recommendedHikePercent())
+                .recommendedNewSalary(perf.recommendedNewSalary())
+                .hikeTierLabel(perf.hikeTierLabel())
                 .build();
     }
 }

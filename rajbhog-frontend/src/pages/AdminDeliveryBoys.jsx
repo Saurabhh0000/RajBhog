@@ -2,28 +2,22 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
 import {
   Bike,
-  CheckCircle2,
   History,
-  IndianRupee,
-  Mail,
-  MapPin,
   Pencil,
-  Phone,
   Plus,
   RefreshCw,
-  RotateCcw,
   Search,
-  ShieldCheck,
   Sparkles,
+  TrendingUp,
   Trash2,
   Truck,
   UserCheck,
-  UserX,
   Users,
   Wallet,
   X,
 } from "lucide-react";
 import {
+  applyRiderSalaryHike,
   createDeliveryBoy,
   deleteDeliveryBoy,
   fetchDeliveryBoys,
@@ -34,6 +28,8 @@ import {
 } from "../api/admin/adminDeliveryApi";
 import PageLoader from "../components/PageLoader";
 import AdminSelect from "../components/AdminSelect";
+import Pagination from "../components/Pagination";
+import { usePagination } from "../hooks/usePagination";
 import { getErrorMessage } from "../utils/getErrorMessage";
 import { useLiveUpdates } from "../hooks/useLiveUpdates";
 import "../styles/AdminDeliveryBoys.css";
@@ -128,6 +124,12 @@ export default function AdminDeliveryBoys() {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [busyId, setBusyId] = useState(null);
 
+  // Salary hike modal
+  const [hikeTarget, setHikeTarget] = useState(null);
+  const [hikePercent, setHikePercent] = useState("10");
+  const [hikeNotes, setHikeNotes] = useState("");
+  const [savingHike, setSavingHike] = useState(false);
+
   const loadRiders = useCallback((isRefresh = false) => {
     if (isRefresh) setRefreshing(true);
     else setLoading(true);
@@ -207,6 +209,8 @@ export default function AdminDeliveryBoys() {
       );
     });
   }, [riders, search, statusFilter]);
+
+  const pagination = usePagination(filtered, 6);
 
   const openCreateModal = () => {
     setEditing(null);
@@ -334,6 +338,44 @@ export default function AdminDeliveryBoys() {
       toast.error(getErrorMessage(err, "Failed to load payout history"));
     } finally {
       setLoadingHistory(false);
+    }
+  };
+
+  const openHikeModal = (rider) => {
+    setHikeTarget(rider);
+    setHikePercent(
+      String(
+        Number(rider.recommendedHikePercent || 0) > 0
+          ? rider.recommendedHikePercent
+          : 5,
+      ),
+    );
+    setHikeNotes(rider.hikeTierLabel || "");
+  };
+
+  const handleApplyHike = async (e) => {
+    e.preventDefault();
+    if (!hikeTarget) return;
+    const pct = Number(hikePercent);
+    if (!Number.isFinite(pct) || pct < 1 || pct > 100) {
+      toast.error("Enter a valid hike percentage (1–100)");
+      return;
+    }
+    setSavingHike(true);
+    try {
+      await applyRiderSalaryHike(hikeTarget.id, {
+        percent: Math.round(pct),
+        notes: hikeNotes.trim(),
+      });
+      toast.success(
+        `Awarded +${Math.round(pct)}% salary hike to ${hikeTarget.fullName}!`,
+      );
+      setHikeTarget(null);
+      loadRiders(true);
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Unable to apply salary hike"));
+    } finally {
+      setSavingHike(false);
     }
   };
 
@@ -514,241 +556,205 @@ export default function AdminDeliveryBoys() {
                 )}
               </div>
             ) : (
-              <section className="radb-grid">
-                {filtered.map((rider) => (
-                  <article
-                    key={rider.id}
-                    className={`radb-card ${rider.active ? "" : "is-inactive"}`}
-                  >
-                    <div className="radb-card-head">
-                      <div className="radb-rider-id">
-                        <span className="radb-avatar">
-                          {(rider.fullName || "R").charAt(0).toUpperCase()}
-                        </span>
-                        <div style={{ minWidth: 0 }}>
-                          <h3>{rider.fullName}</h3>
-                          <p>
-                            <ShieldCheck size={12} />{" "}
-                            {rider.onDuty ? "On Duty (Live)" : "Offline"}
-                            {rider.vehicleType ? ` · ${rider.vehicleType}` : ""}
-                          </p>
-                        </div>
-                      </div>
+              <>
+                <div className="radb-table-wrap">
+                  <div className="radb-table-scroll">
+                    <table className="radb-table">
+                      <thead>
+                        <tr>
+                          <th>Rider</th>
+                          <th>Contact</th>
+                          <th>Vehicle &amp; DL</th>
+                          <th>Rating &amp; 8h Attend.</th>
+                          <th>Workload</th>
+                          <th>Salary / Paid / Due</th>
+                          <th>Duty &amp; Status</th>
+                          <th>Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {pagination.paginatedItems.map((rider) => (
+                          <tr key={rider.id}>
+                            <td className="radb-td-name">
+                              <strong>{rider.fullName}</strong>
+                              <span>{rider.email}</span>
+                            </td>
+                            <td className="radb-td-name">
+                              <span>
+                                {rider.phone ? (
+                                  <a
+                                    href={`tel:${rider.phone}`}
+                                    style={{ color: "#6d1431", fontWeight: 700, textDecoration: "none" }}
+                                  >
+                                    {rider.phone}
+                                  </a>
+                                ) : (
+                                  "—"
+                                )}
+                              </span>
+                              {rider.currentLatitude != null &&
+                                rider.currentLongitude != null && (
+                                  <a
+                                    href={`https://www.google.com/maps?q=${rider.currentLatitude},${rider.currentLongitude}`}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    style={{ fontSize: "0.71rem", color: "#15803d", fontWeight: 700, textDecoration: "none" }}
+                                  >
+                                    Live Map ↗
+                                  </a>
+                                )}
+                            </td>
+                            <td className="radb-td-name">
+                              <strong>
+                                {[rider.vehicleType, rider.vehicleNumber]
+                                  .filter(Boolean)
+                                  .join(" · ") || "—"}
+                              </strong>
+                              <span>
+                                {rider.drivingLicenseNumber
+                                  ? `DL: ${rider.drivingLicenseNumber}`
+                                  : "No DL added"}
+                              </span>
+                            </td>
+                            <td className="radb-td-name">
+                              <strong>
+                                {rider.ratingCount > 0
+                                  ? `★ ${rider.averageRating} (${rider.ratingCount})`
+                                  : "No ratings"}
+                              </strong>
+                              <span>
+                                {rider.attendancePercent || 0}% attend ·{" "}
+                                {rider.fullDaysThisMonth || 0}F/
+                                {rider.halfDaysThisMonth || 0}H/
+                                {rider.absentDaysThisMonth || 0}A
+                              </span>
+                              {Number(rider.recommendedHikePercent || 0) > 0 && (
+                                <span
+                                  style={{
+                                    color: "#15803d",
+                                    fontWeight: 800,
+                                    fontSize: "0.7rem",
+                                  }}
+                                >
+                                  Hike eligible: +{rider.recommendedHikePercent}%
+                                </span>
+                              )}
+                            </td>
+                            <td className="radb-td-name">
+                              <strong>
+                                {rider.activeDeliveries || 0} active ·{" "}
+                                {rider.completedDeliveries || 0} done
+                              </strong>
+                              <span>
+                                {rider.pendingPickups || 0} pickups ·{" "}
+                                {rider.qcCompleted || 0} QC
+                              </span>
+                            </td>
+                            <td className="radb-td-name">
+                              <strong>{fmtINR(rider.monthlySalary)} / mo</strong>
+                              <span>
+                                Paid {fmtINR(rider.paidThisMonth)} ·{" "}
+                                <span
+                                  style={{
+                                    color:
+                                      Number(rider.estimatedMonthlyDue || 0) > 0
+                                        ? "#be123c"
+                                        : "#15803d",
+                                    fontWeight: 700,
+                                  }}
+                                >
+                                  Due {fmtINR(rider.estimatedMonthlyDue)}
+                                </span>
+                              </span>
+                            </td>
+                            <td>
+                              <div style={{ display: "flex", flexDirection: "column", gap: 4, alignItems: "flex-start" }}>
+                                <span
+                                  className={`radb-status-pill ${
+                                    rider.active ? "is-active" : "is-inactive"
+                                  }`}
+                                >
+                                  {rider.active ? "Active" : "Inactive"}
+                                </span>
+                                <span style={{ fontSize: "0.7rem", color: rider.onDuty ? "#15803d" : "#766267", fontWeight: 700 }}>
+                                  {rider.onDuty ? "● On Duty" : "○ Offline"}
+                                </span>
+                              </div>
+                            </td>
+                            <td>
+                              <div className="radb-row-actions">
+                                <button
+                                  type="button"
+                                  className="radb-mini-btn is-gold"
+                                  onClick={() => openPayoutModal(rider)}
+                                >
+                                  Pay
+                                </button>
+                                <button
+                                  type="button"
+                                  className="radb-mini-btn"
+                                  onClick={() => openHikeModal(rider)}
+                                  title="Award salary hike based on rating & attendance"
+                                  style={{ color: "#15803d", borderColor: "#bbf7d0" }}
+                                >
+                                  <TrendingUp size={13} />
+                                  <span>Hike</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  className="radb-mini-btn"
+                                  onClick={() => openHistoryModal(rider)}
+                                  title="Payout history"
+                                >
+                                  <History size={13} />
+                                </button>
+                                <button
+                                  type="button"
+                                  className="radb-mini-btn"
+                                  onClick={() => openEditModal(rider)}
+                                  disabled={busyId === rider.id}
+                                  title="Edit rider"
+                                >
+                                  <Pencil size={13} />
+                                </button>
+                                <button
+                                  type="button"
+                                  className={`radb-mini-btn ${
+                                    rider.active ? "" : "is-primary"
+                                  }`}
+                                  onClick={() => handleToggleStatus(rider)}
+                                  disabled={busyId === rider.id}
+                                >
+                                  {rider.active ? "Pause" : "Activate"}
+                                </button>
+                                <button
+                                  type="button"
+                                  className="radb-mini-btn is-danger"
+                                  onClick={() => setDeleteTarget(rider)}
+                                  disabled={busyId === rider.id}
+                                  title="Delete rider"
+                                >
+                                  <Trash2 size={13} />
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
 
-                      <span
-                        className={`radb-status-pill ${
-                          rider.active ? "is-active" : "is-inactive"
-                        }`}
-                      >
-                        {rider.active ? "Active" : "Inactive"}
-                      </span>
-                    </div>
-
-                    <div className="radb-contact-row">
-                      <a
-                        href={`mailto:${rider.email}`}
-                        className="radb-contact-chip"
-                      >
-                        <Mail size={13} />
-                        <span>{rider.email}</span>
-                      </a>
-                      {rider.phone && (
-                        <a
-                          href={`tel:${rider.phone}`}
-                          className="radb-contact-chip"
-                        >
-                          <Phone size={13} />
-                          <span>{rider.phone}</span>
-                        </a>
-                      )}
-                      {rider.vehicleNumber && (
-                        <span className="radb-contact-chip">
-                          <Bike size={13} />
-                          <span>{rider.vehicleNumber}</span>
-                        </span>
-                      )}
-                      {rider.drivingLicenseNumber && (
-                        <span className="radb-contact-chip">
-                          <ShieldCheck size={13} />
-                          <span>DL: {rider.drivingLicenseNumber}</span>
-                        </span>
-                      )}
-                      {rider.currentLatitude != null &&
-                        rider.currentLongitude != null && (
-                          <a
-                            href={`https://www.google.com/maps?q=${rider.currentLatitude},${rider.currentLongitude}`}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="radb-contact-chip"
-                            style={{ color: "#15803d" }}
-                          >
-                            <MapPin size={13} />
-                            <span>Live Map</span>
-                          </a>
-                        )}
-                    </div>
-
-                    {/* SALARY & PAYROLL STRIP */}
-                    <div
-                      style={{
-                        display: "grid",
-                        gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
-                        gap: 8,
-                        padding: "10px 12px",
-                        borderRadius: 13,
-                        background: "#fef5d8",
-                        border: "1px solid #fde68a",
-                      }}
-                    >
-                      <div>
-                        <span
-                          style={{
-                            fontSize: "0.66rem",
-                            fontWeight: 800,
-                            color: "#92400e",
-                            textTransform: "uppercase",
-                          }}
-                        >
-                          Salary/mo
-                        </span>
-                        <strong
-                          style={{
-                            display: "block",
-                            fontSize: "0.95rem",
-                            color: "#1e0d12",
-                          }}
-                        >
-                          {fmtINR(rider.monthlySalary)}
-                        </strong>
-                      </div>
-                      <div>
-                        <span
-                          style={{
-                            fontSize: "0.66rem",
-                            fontWeight: 800,
-                            color: "#92400e",
-                            textTransform: "uppercase",
-                          }}
-                        >
-                          Paid (Mo)
-                        </span>
-                        <strong
-                          style={{
-                            display: "block",
-                            fontSize: "0.95rem",
-                            color: "#15803d",
-                          }}
-                        >
-                          {fmtINR(rider.paidThisMonth)}
-                        </strong>
-                      </div>
-                      <div>
-                        <span
-                          style={{
-                            fontSize: "0.66rem",
-                            fontWeight: 800,
-                            color: "#92400e",
-                            textTransform: "uppercase",
-                          }}
-                        >
-                          Est. Due
-                        </span>
-                        <strong
-                          style={{
-                            display: "block",
-                            fontSize: "0.95rem",
-                            color:
-                              Number(rider.estimatedMonthlyDue || 0) > 0
-                                ? "#be123c"
-                                : "#15803d",
-                          }}
-                        >
-                          {fmtINR(rider.estimatedMonthlyDue)}
-                        </strong>
-                      </div>
-                    </div>
-
-                    <div className="radb-stats-strip">
-                      <div className="radb-stat-box">
-                        <strong>{rider.activeDeliveries || 0}</strong>
-                        <span>Active</span>
-                      </div>
-                      <div className="radb-stat-box">
-                        <strong>{rider.completedDeliveries || 0}</strong>
-                        <span>Delivered</span>
-                      </div>
-                      <div className="radb-stat-box">
-                        <strong>{rider.pendingPickups || 0}</strong>
-                        <span>Pickups</span>
-                      </div>
-                      <div className="radb-stat-box">
-                        <strong>{rider.qcCompleted || 0}</strong>
-                        <span>QC Done</span>
-                      </div>
-                    </div>
-
-                    <div className="radb-card-foot">
-                      <button
-                        type="button"
-                        className="radb-btn-gold"
-                        onClick={() => openPayoutModal(rider)}
-                      >
-                        <IndianRupee size={13} />
-                        <span>Pay Salary</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        className="radb-btn-outline"
-                        onClick={() => openHistoryModal(rider)}
-                      >
-                        <History size={13} />
-                        <span>History</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        className="radb-btn-outline"
-                        onClick={() => openEditModal(rider)}
-                        disabled={busyId === rider.id}
-                      >
-                        <Pencil size={13} />
-                        <span>Edit</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        className={
-                          rider.active ? "radb-btn-outline" : "radb-btn-primary"
-                        }
-                        onClick={() => handleToggleStatus(rider)}
-                        disabled={busyId === rider.id}
-                      >
-                        {rider.active ? (
-                          <>
-                            <UserX size={13} />
-                            <span>Pause</span>
-                          </>
-                        ) : (
-                          <>
-                            <CheckCircle2 size={13} />
-                            <span>Activate</span>
-                          </>
-                        )}
-                      </button>
-
-                      <button
-                        type="button"
-                        className="radb-btn-danger"
-                        onClick={() => setDeleteTarget(rider)}
-                        disabled={busyId === rider.id}
-                      >
-                        <Trash2 size={13} />
-                      </button>
-                    </div>
-                  </article>
-                ))}
-              </section>
+                <Pagination
+                  page={pagination.page}
+                  pageSize={pagination.pageSize}
+                  totalItems={pagination.totalItems}
+                  totalPages={pagination.totalPages}
+                  onPageChange={pagination.setPage}
+                  onPageSizeChange={pagination.setPageSize}
+                  label="riders"
+                />
+              </>
             )}
           </>
         )}
@@ -1161,6 +1167,124 @@ export default function AdminDeliveryBoys() {
                 Close
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* AWARD SALARY HIKE MODAL */}
+      {hikeTarget && (
+        <div
+          className="radb-backdrop"
+          onClick={() => !savingHike && setHikeTarget(null)}
+        >
+          <div
+            className="radb-modal"
+            role="dialog"
+            aria-modal="true"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="radb-modal-head">
+              <h3>Award Salary Hike · {hikeTarget.fullName}</h3>
+              <button
+                type="button"
+                className="radb-icon-close"
+                onClick={() => setHikeTarget(null)}
+                disabled={savingHike}
+              >
+                <X size={16} />
+              </button>
+            </div>
+            <form onSubmit={handleApplyHike}>
+              <div className="radb-modal-body">
+                <div className="radb-note">
+                  Rating:{" "}
+                  <strong>
+                    {hikeTarget.ratingCount > 0
+                      ? `★ ${hikeTarget.averageRating} (${hikeTarget.ratingCount})`
+                      : "No ratings"}
+                  </strong>{" "}
+                  · Attendance:{" "}
+                  <strong>{hikeTarget.attendancePercent || 0}%</strong> (
+                  {hikeTarget.fullDaysThisMonth || 0}F /{" "}
+                  {hikeTarget.halfDaysThisMonth || 0}H /{" "}
+                  {hikeTarget.absentDaysThisMonth || 0}A)
+                  <br />
+                  Tier: <strong>{hikeTarget.hikeTierLabel || "—"}</strong>
+                </div>
+
+                <div className="radb-row-2">
+                  <div className="radb-field">
+                    <label>Current Salary</label>
+                    <input
+                      type="text"
+                      disabled
+                      value={fmtINR(hikeTarget.monthlySalary)}
+                    />
+                  </div>
+                  <div className="radb-field">
+                    <label>Hike % (1–100)</label>
+                    <input
+                      type="number"
+                      min="1"
+                      max="100"
+                      required
+                      value={hikePercent}
+                      onChange={(e) => setHikePercent(e.target.value)}
+                    />
+                  </div>
+                </div>
+
+                <div
+                  style={{
+                    padding: "11px 14px",
+                    borderRadius: 12,
+                    background: "#ecfdf3",
+                    border: "1px solid #bbf7d0",
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    fontSize: "0.86rem",
+                    color: "#15803d",
+                    fontWeight: 800,
+                  }}
+                >
+                  <span>New Monthly Salary</span>
+                  <span style={{ fontSize: "1.1rem" }}>
+                    {fmtINR(
+                      Number(hikeTarget.monthlySalary || 0) *
+                        (1 + (Number(hikePercent) || 0) / 100),
+                    )}
+                  </span>
+                </div>
+
+                <div className="radb-field">
+                  <label>Notes (optional)</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Top Performer Q4 bonus hike"
+                    value={hikeNotes}
+                    onChange={(e) => setHikeNotes(e.target.value)}
+                  />
+                </div>
+              </div>
+              <div className="radb-modal-foot">
+                <button
+                  type="button"
+                  className="radb-btn-outline"
+                  onClick={() => setHikeTarget(null)}
+                  disabled={savingHike}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="radb-btn-primary"
+                  disabled={savingHike}
+                >
+                  {savingHike ? "Awarding…" : "Award Salary Hike"}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

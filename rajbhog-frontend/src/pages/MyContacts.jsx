@@ -16,6 +16,8 @@ import {
 } from "lucide-react";
 import { getMyContacts } from "../api/public/contactApi";
 import PageLoader from "../components/PageLoader";
+import Pagination from "../components/Pagination";
+import { usePagination } from "../hooks/usePagination";
 import "../styles/UserPortal.css";
 
 const FILTERS = [
@@ -77,6 +79,8 @@ export default function MyContacts() {
       return matchFilter && matchSearch;
     });
   }, [contacts, filter, search]);
+
+  const pagination = usePagination(filtered, 6);
 
   const counts = {
     ALL: contacts.length,
@@ -201,7 +205,7 @@ export default function MyContacts() {
         </div>
       ) : (
         <div className="rup-grid">
-          {filtered.map((c) => (
+          {pagination.paginatedItems.map((c) => (
             <article key={c.id} className="rup-card">
               <div className="rup-card-head">
                 <span
@@ -268,6 +272,16 @@ export default function MyContacts() {
           ))}
         </div>
       )}
+
+      <Pagination
+        page={pagination.page}
+        pageSize={pagination.pageSize}
+        totalItems={pagination.totalItems}
+        totalPages={pagination.totalPages}
+        onPageChange={pagination.setPage}
+        onPageSizeChange={pagination.setPageSize}
+        label="enquiries"
+      />
     </div>
   );
 }

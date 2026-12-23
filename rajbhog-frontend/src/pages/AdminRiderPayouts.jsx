@@ -1,0 +1,499 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import toast from "react-hot-toast";
+import {
+  CheckCircle2,
+  IndianRupee,
+  Plus,
+  RefreshCw,
+  Search,
+  Sparkles,
+  Users,
+  Wallet,
+  X,
+} from "lucide-react";
+import {
+  fetchAllDeliveryPayouts,
+  fetchDeliveryBoys,
+  recordRiderPayout,
+} from "../api/admin/adminDeliveryApi";
+import AdminSelect from "../components/AdminSelect";
+import PageLoader from "../components/PageLoader";
+import Pagination from "../components/Pagination";
+import { usePagination } from "../hooks/usePagination";
+import { useLiveUpdates } from "../hooks/useLiveUpdates";
+import { getErrorMessage } from "../utils/getErrorMessage";
+import "../styles/AdminDeliveryBoys.css";
+
+const PAYOUT_TYPE_OPTIONS = [
+  { value: "SALARY", label: "Monthly Salary" },
+  { value: "INCENTIVE", label: "Delivery Incentive" },
+  { value: "BONUS", label: "Performance Bonus" },
+  { value: "REIMBURSEMENT", label: "Fuel / Reimbursement" },
+];
+
+const PAYOUT_METHOD_OPTIONS = [
+  { value: "UPI", label: "UPI Transfer" },
+  { value: "BANK_TRANSFER", label: "Bank Transfer" },
+  { value: "CASH", label: "Cash Payment" },
+];
+
+function currentMonthLabel() {
+  return new Date().toLocaleDateString("en-IN", {
+    month: "long",
+    year: "numeric",
+  });
+}
+
+function fmtINR(val) {
+  return `₹${Number(val || 0).toLocaleString("en-IN", {
+    maximumFractionDigits: 2,
+  })}`;
+}
+
+function fmtDate(val) {
+  if (!val) return "—";
+  const str = String(val).trim();
+  const hasZone = /([zZ]|[+-]\d{2}:?\d{2})$/.test(str);
+  const d = new Date(hasZone ? str : `${str}Z`);
+  if (Number.isNaN(d.getTime())) return "—";
+  return d.toLocaleDateString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+export default function AdminRiderPayouts() {
+  const [payouts, setPayouts] = useState([]);
+  const [riders, setRiders] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [search, setSearch] = useState("");
+  const [typeFilter, setTypeFilter] = useState("ALL");
+
+  const [modalOpen, setModalOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [form, setForm] = useState({
+    deliveryBoyId: "",
+    amount: "",
+    payoutType: "SALARY",
+    paymentMethod: "UPI",
+    periodLabel: currentMonthLabel(),
+    transactionRef: "",
+    notes: "",
+  });
+
+  const loadData = useCallback((isRefresh = false) => {
+    if (isRefresh) setRefreshing(true);
+    else setLoading(true);
+    Promise.all([fetchAllDeliveryPayouts(), fetchDeliveryBoys()])
+      .then(([pRes, rRes]) => {
+        setPayouts(Array.isArray(pRes.data) ? pRes.data : []);
+        setRiders(Array.isArray(rRes.data) ? rRes.data : []);
+      })
+      .catch((err) =>
+        toast.error(getErrorMessage(err, "Failed to load payouts")),
+      )
+      .finally(() => {
+        setLoading(false);
+        setRefreshing(false);
+      });
+  }, []);
+
+  useEffect(() => {
+    loadData(false);
+  }, [loadData]);
+
+  useLiveUpdates(["PAYOUT_CREDITED", "RIDER_UPDATED"], () => {
+    Promise.all([fetchAllDeliveryPayouts(), fetchDeliveryBoys()])
+      .then(([pRes, rRes]) => {
+        setPayouts(Array.isArray(pRes.data) ? pRes.data : []);
+        setRiders(Array.isArray(rRes.data) ? rRes.data : []);
+      })
+      .catch(() => {});
+  });
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return payouts.filter((p) => {
+      if (typeFilter !== "ALL" && p.payoutType !== typeFilter) return false;
+      if (!q) return true;
+      return (
+        String(p.deliveryBoyName || "").toLowerCase().includes(q) ||
+        String(p.periodLabel || "").toLowerCase().includes(q) ||
+        String(p.transactionRef || "").toLowerCase().includes(q) ||
+        String(p.paymentMethod || "").toLowerCase().includes(q)
+      );
+    });
+  }, [payouts, search, typeFilter]);
+
+  const pagination = usePagination(filtered, 6);
+
+  const stats = useMemo(() => {
+    const totalPaid = payouts.reduce((s, p) => s + Number(p.amount || 0), 0);
+    const totalDue = riders.reduce(
+      (s, r) => s + Number(r.estimatedMonthlyDue || 0),
+      0,
+    );
+    const monthlyPayroll = riders.reduce(
+      (s, r) => s + Number(r.monthlySalary || 0),
+      0,
+    );
+    return { totalPaid, totalDue, monthlyPayroll, txns: payouts.length };
+  }, [payouts, riders]);
+
+  const openModal = () => {
+    const first = riders[0];
+    setForm({
+      deliveryBoyId: first ? String(first.id) : "",
+      amount:
+        first && Number(first.estimatedMonthlyDue || 0) > 0
+          ? String(first.estimatedMonthlyDue)
+          : "",
+      payoutType: "SALARY",
+      paymentMethod: first?.upiId ? "UPI" : "BANK_TRANSFER",
+      periodLabel: currentMonthLabel(),
+      transactionRef: "",
+      notes: "",
+    });
+    setModalOpen(true);
+  };
+
+  const handleSave = async (e) => {
+    e.preventDefault();
+    if (!form.deliveryBoyId || !form.amount || Number(form.amount) <= 0) {
+      toast.error("Select a rider and enter a valid amount");
+      return;
+    }
+    setSaving(true);
+    try {
+      await recordRiderPayout(Number(form.deliveryBoyId), {
+        amount: Number(form.amount),
+        payoutType: form.payoutType,
+        paymentMethod: form.paymentMethod,
+        periodLabel: form.periodLabel.trim() || currentMonthLabel(),
+        transactionRef: form.transactionRef.trim(),
+        notes: form.notes.trim(),
+      });
+      toast.success("Salary / incentive payout recorded!");
+      setModalOpen(false);
+      loadData(true);
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Unable to record payout"));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="radb-page">
+      <div className="radb-container">
+        <header className="radb-hero">
+          <div>
+            <span className="radb-eyebrow">
+              <Sparkles size={11} />
+              <span>Delivery Boys · Payroll</span>
+            </span>
+            <h1 className="radb-title">
+              Salary <em>&amp; Payouts</em>
+            </h1>
+            <p className="radb-sub">
+              Complete table of rider salary payments, delivery incentives,
+              bonuses, and fuel reimbursements.
+            </p>
+          </div>
+          <div className="radb-hero-actions">
+            <button
+              type="button"
+              className="radb-btn-ghost"
+              onClick={() => loadData(true)}
+              disabled={loading || refreshing}
+            >
+              <RefreshCw size={14} className={refreshing ? "radb-spin" : ""} />
+              <span>{refreshing ? "Syncing…" : "Refresh"}</span>
+            </button>
+            <button
+              type="button"
+              className="radb-btn-gold"
+              onClick={openModal}
+              disabled={riders.length === 0}
+            >
+              <Plus size={15} />
+              <span>Record Payout</span>
+            </button>
+          </div>
+        </header>
+
+        {loading ? (
+          <PageLoader message="Loading payroll ledger…" />
+        ) : (
+          <>
+            <section className="radb-kpi-grid">
+              <div className="radb-kpi">
+                <span className="radb-kpi-ico tone-maroon">
+                  <Users size={19} />
+                </span>
+                <div>
+                  <strong>{fmtINR(stats.monthlyPayroll)}</strong>
+                  <span>Monthly Base Payroll</span>
+                </div>
+              </div>
+              <div className="radb-kpi">
+                <span className="radb-kpi-ico tone-green">
+                  <CheckCircle2 size={19} />
+                </span>
+                <div>
+                  <strong>{fmtINR(stats.totalPaid)}</strong>
+                  <span>Total Paid</span>
+                </div>
+              </div>
+              <div className="radb-kpi">
+                <span className="radb-kpi-ico tone-amber">
+                  <Wallet size={19} />
+                </span>
+                <div>
+                  <strong>{fmtINR(stats.totalDue)}</strong>
+                  <span>Est. Pending Due</span>
+                </div>
+              </div>
+              <div className="radb-kpi">
+                <span className="radb-kpi-ico tone-violet">
+                  <IndianRupee size={19} />
+                </span>
+                <div>
+                  <strong>{stats.txns}</strong>
+                  <span>Payout Transactions</span>
+                </div>
+              </div>
+            </section>
+
+            <section className="radb-toolbar">
+              <div className="radb-search">
+                <Search size={15} className="radb-search-ico" />
+                <input
+                  type="text"
+                  placeholder="Search rider, month, reference, or method…"
+                  value={search}
+                  onChange={(e) => {
+                    setSearch(e.target.value);
+                    pagination.setPage(1);
+                  }}
+                />
+              </div>
+
+              <AdminSelect
+                value={typeFilter}
+                options={[{ value: "ALL", label: "All Types" }, ...PAYOUT_TYPE_OPTIONS]}
+                minWidth={170}
+                ariaLabel="Filter payout type"
+                onChange={(val) => {
+                  setTypeFilter(val);
+                  pagination.setPage(1);
+                }}
+              />
+            </section>
+
+            {filtered.length === 0 ? (
+              <div className="radb-empty">
+                <span className="radb-empty-ico">
+                  <Wallet size={24} />
+                </span>
+                <h3>No payout records yet</h3>
+                <p>Click Record Payout above to log a rider salary or bonus.</p>
+              </div>
+            ) : (
+              <>
+                <div className="radb-table-wrap">
+                  <div className="radb-table-scroll">
+                    <table className="radb-table">
+                      <thead>
+                        <tr>
+                          <th>Date</th>
+                          <th>Delivery Boy</th>
+                          <th>Period</th>
+                          <th>Type</th>
+                          <th>Method</th>
+                          <th>Reference</th>
+                          <th>Notes</th>
+                          <th style={{ textAlign: "right" }}>Amount</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {pagination.paginatedItems.map((p) => (
+                          <tr key={p.id}>
+                            <td>{fmtDate(p.paidAt)}</td>
+                            <td className="radb-td-name">
+                              <strong>{p.deliveryBoyName}</strong>
+                              <span>By: {p.paidBy || "Admin"}</span>
+                            </td>
+                            <td>{p.periodLabel}</td>
+                            <td>
+                              <span className="radb-att-badge is-leave">
+                                {p.payoutType}
+                              </span>
+                            </td>
+                            <td>
+                              {String(p.paymentMethod || "").replace(/_/g, " ")}
+                            </td>
+                            <td>{p.transactionRef || "—"}</td>
+                            <td>{p.notes || "—"}</td>
+                            <td style={{ textAlign: "right", color: "#15803d", fontWeight: 800 }}>
+                              {fmtINR(p.amount)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <Pagination
+                  page={pagination.page}
+                  pageSize={pagination.pageSize}
+                  totalItems={pagination.totalItems}
+                  totalPages={pagination.totalPages}
+                  onPageChange={pagination.setPage}
+                  onPageSizeChange={pagination.setPageSize}
+                  label="payouts"
+                />
+              </>
+            )}
+          </>
+        )}
+      </div>
+
+      {modalOpen && (
+        <div
+          className="radb-backdrop"
+          onClick={() => !saving && setModalOpen(false)}
+        >
+          <div
+            className="radb-modal"
+            role="dialog"
+            aria-modal="true"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="radb-modal-head">
+              <h3>Record Rider Payout</h3>
+              <button
+                type="button"
+                className="radb-icon-close"
+                onClick={() => setModalOpen(false)}
+              >
+                <X size={16} />
+              </button>
+            </div>
+            <form onSubmit={handleSave}>
+              <div className="radb-modal-body">
+                <div className="radb-field">
+                  <label>Delivery Boy</label>
+                  <AdminSelect
+                    value={form.deliveryBoyId}
+                    options={riders.map((r) => ({
+                      value: String(r.id),
+                      label: `${r.fullName} (Due ${fmtINR(r.estimatedMonthlyDue)})`,
+                    }))}
+                    fullWidth
+                    ariaLabel="Select rider"
+                    onChange={(val) =>
+                      setForm((f) => ({ ...f, deliveryBoyId: val }))
+                    }
+                  />
+                </div>
+                <div className="radb-row-2">
+                  <div className="radb-field">
+                    <label>Amount (₹)</label>
+                    <input
+                      type="number"
+                      min="1"
+                      step="0.01"
+                      required
+                      value={form.amount}
+                      onChange={(e) =>
+                        setForm((f) => ({ ...f, amount: e.target.value }))
+                      }
+                    />
+                  </div>
+                  <div className="radb-field">
+                    <label>Type</label>
+                    <AdminSelect
+                      value={form.payoutType}
+                      options={PAYOUT_TYPE_OPTIONS}
+                      fullWidth
+                      ariaLabel="Select payout type"
+                      onChange={(val) =>
+                        setForm((f) => ({ ...f, payoutType: val }))
+                      }
+                    />
+                  </div>
+                </div>
+                <div className="radb-row-2">
+                  <div className="radb-field">
+                    <label>Method</label>
+                    <AdminSelect
+                      value={form.paymentMethod}
+                      options={PAYOUT_METHOD_OPTIONS}
+                      fullWidth
+                      ariaLabel="Select payment method"
+                      onChange={(val) =>
+                        setForm((f) => ({ ...f, paymentMethod: val }))
+                      }
+                    />
+                  </div>
+                  <div className="radb-field">
+                    <label>Month / Period</label>
+                    <input
+                      type="text"
+                      required
+                      value={form.periodLabel}
+                      onChange={(e) =>
+                        setForm((f) => ({ ...f, periodLabel: e.target.value }))
+                      }
+                    />
+                  </div>
+                </div>
+                <div className="radb-field">
+                  <label>Transaction Ref (optional)</label>
+                  <input
+                    type="text"
+                    placeholder="UTR / Cash voucher no."
+                    value={form.transactionRef}
+                    onChange={(e) =>
+                      setForm((f) => ({ ...f, transactionRef: e.target.value }))
+                    }
+                  />
+                </div>
+                <div className="radb-field">
+                  <label>Notes (optional)</label>
+                  <input
+                    type="text"
+                    value={form.notes}
+                    onChange={(e) =>
+                      setForm((f) => ({ ...f, notes: e.target.value }))
+                    }
+                  />
+                </div>
+              </div>
+              <div className="radb-modal-foot">
+                <button
+                  type="button"
+                  className="radb-btn-outline"
+                  onClick={() => setModalOpen(false)}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="radb-btn-primary"
+                  disabled={saving}
+                >
+                  {saving ? "Recording…" : "Record Payout"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

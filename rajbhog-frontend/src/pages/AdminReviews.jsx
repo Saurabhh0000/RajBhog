@@ -23,6 +23,8 @@ import {
 } from "../api/admin/adminReviewApi";
 import AdminSelect from "../components/AdminSelect";
 import PageLoader from "../components/PageLoader";
+import Pagination from "../components/Pagination";
+import { usePagination } from "../hooks/usePagination";
 import "../styles/AdminConsole.css";
 
 const RATING_OPTIONS = [
@@ -116,6 +118,8 @@ export default function AdminReviews() {
       return matchSearch && matchStatus && matchRating;
     });
   }, [reviews, search, statusFilter, ratingFilter]);
+
+  const pagination = usePagination(filtered, 6);
 
   const changeStatus = async (id, approved) => {
     try {
@@ -334,7 +338,7 @@ export default function AdminReviews() {
           </div>
         ) : viewMode === "grid" ? (
           <div className="radx-grid">
-            {filtered.map((r) => (
+            {pagination.paginatedItems.map((r) => (
               <article key={r.id} className="radx-card">
                 <div className="radx-card-head">
                   <div
@@ -467,7 +471,7 @@ export default function AdminReviews() {
                   </tr>
                 </thead>
                 <tbody>
-                  {filtered.map((r) => (
+                  {pagination.paginatedItems.map((r) => (
                     <tr key={r.id}>
                       <td>
                         <strong>{r.productName}</strong>
@@ -528,7 +532,7 @@ export default function AdminReviews() {
               </table>
             </div>
             <div className="radx-mobile-cards">
-              {filtered.map((r) => (
+              {pagination.paginatedItems.map((r) => (
                 <article key={r.id} className="radx-card">
                   <div className="radx-card-head">
                     <strong>{r.productName}</strong>
@@ -564,6 +568,15 @@ export default function AdminReviews() {
             </div>
           </div>
         )}
+        <Pagination
+          page={pagination.page}
+          pageSize={pagination.pageSize}
+          totalItems={pagination.totalItems}
+          totalPages={pagination.totalPages}
+          onPageChange={pagination.setPage}
+          onPageSizeChange={pagination.setPageSize}
+          label="reviews"
+        />
       </div>
     </div>
   );

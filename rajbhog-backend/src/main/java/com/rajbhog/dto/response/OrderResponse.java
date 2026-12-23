@@ -43,6 +43,14 @@ public class OrderResponse {
     private String qcNotes;
     private String qcCheckedBy;
 
+    // 4-digit delivery OTP shown ONLY to customer while OUT_FOR_DELIVERY
+    private String deliveryOtp;
+
+    // Customer's rating of the delivery partner (1–5)
+    private Integer deliveryRating;
+    private String deliveryRatingComment;
+    private LocalDateTime deliveryRatedAt;
+
     // Assigned delivery partner details & live GPS (visible during OUT_FOR_DELIVERY & return flow)
     private DeliveryPartnerSummaryDto deliveryPartner;
 

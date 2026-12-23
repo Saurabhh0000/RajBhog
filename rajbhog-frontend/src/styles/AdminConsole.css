@@ -459,9 +459,9 @@
   height: 40px;
   padding: 0 11px;
   border-radius: 12px;
-  border: 1px solid var(--rx-border);
+  border: 1px solid var(--rx-border, #eadfce);
   background: #fcfaf6;
-  color: var(--rx-ink);
+  color: var(--rx-ink, #1e0d12);
   font-family: inherit;
   font-size: 0.8rem;
   font-weight: 700;
@@ -478,13 +478,13 @@
 }
 
 .radx-dd-trigger:hover:not(:disabled) {
-  background: var(--rx-white);
+  background: var(--rx-white, #ffffff);
   border-color: rgba(139, 30, 63, 0.35);
 }
 
 .radx-dd-trigger.is-open {
-  background: var(--rx-white);
-  border-color: var(--rx-maroon-600);
+  background: var(--rx-white, #ffffff);
+  border-color: var(--rx-maroon-600, #8b1e3f);
 }
 
 .radx-dd-trigger:disabled {
@@ -493,7 +493,7 @@
 }
 
 .radx-dd-lead {
-  color: var(--rx-maroon-600);
+  color: var(--rx-maroon-600, #8b1e3f);
   flex-shrink: 0;
 }
 
@@ -511,14 +511,14 @@
 }
 
 .radx-dd-chevron {
-  color: var(--rx-muted);
+  color: var(--rx-muted, #766267);
   flex-shrink: 0;
   transition: transform 0.18s ease;
 }
 
 .radx-dd-chevron.is-rotated {
   transform: rotate(180deg);
-  color: var(--rx-maroon-600);
+  color: var(--rx-maroon-600, #8b1e3f);
 }
 
 .radx-dd-menu {
@@ -531,10 +531,10 @@
   overflow-y: auto;
   padding: 5px;
   border-radius: 14px;
-  background: var(--rx-white);
-  border: 1px solid var(--rx-border);
+  background: #ffffff;
+  border: 1px solid var(--rx-border, #eadfce);
   box-shadow: 0 22px 44px -10px rgba(27, 4, 12, 0.3);
-  z-index: 220;
+  z-index: 900;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -558,7 +558,7 @@
   border-radius: 9px;
   border: none;
   background: transparent;
-  color: var(--rx-body);
+  color: var(--rx-body, #4a3a3f);
   font-family: inherit;
   font-size: 0.79rem;
   font-weight: 600;
@@ -572,12 +572,12 @@
 
 .radx-dd-option:hover {
   background: #faf3e9;
-  color: var(--rx-ink);
+  color: var(--rx-ink, #1e0d12);
 }
 
 .radx-dd-option.is-selected {
-  background: var(--rx-maroon-soft);
-  color: var(--rx-maroon-700);
+  background: var(--rx-maroon-soft, #faedf1);
+  color: var(--rx-maroon-700, #6d1431);
   font-weight: 700;
 }
 

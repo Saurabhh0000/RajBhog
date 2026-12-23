@@ -15,6 +15,8 @@ import AdminReviews from "../pages/AdminReviews";
 import AdminContacts from "../pages/AdminContacts";
 import AdminSettings from "../pages/AdminSettings";
 import AdminDeliveryBoys from "../pages/AdminDeliveryBoys";
+import AdminRiderAttendance from "../pages/AdminRiderAttendance";
+import AdminRiderPayouts from "../pages/AdminRiderPayouts";
 import AdminLayout from "../layouts/AdminLayout";
 
 /* DELIVERY BOY */
@@ -22,6 +24,7 @@ import DeliveryLayout from "../layouts/DeliveryLayout";
 import DeliveryDashboard from "../pages/DeliveryDashboard";
 import DeliveryEarnings from "../pages/DeliveryEarnings";
 import DeliverySettings from "../pages/DeliverySettings";
+import DeliveryAttendance from "../pages/DeliveryAttendance";
 
 /* USER */
 import UserDashboard from "../pages/UserDashboard";
@@ -91,6 +94,8 @@ export default function AppRoutes() {
           <Route path="reviews" element={<AdminReviews />} />
           <Route path="contacts" element={<AdminContacts />} />
           <Route path="delivery-boys" element={<AdminDeliveryBoys />} />
+          <Route path="delivery-boys/attendance" element={<AdminRiderAttendance />} />
+          <Route path="delivery-boys/payouts" element={<AdminRiderPayouts />} />
           <Route path="settings" element={<AdminSettings />} />
         </Route>
 
@@ -107,6 +112,7 @@ export default function AppRoutes() {
           <Route path="deliveries" element={<DeliveryDashboard defaultTab="deliveries" />} />
           <Route path="pickups" element={<DeliveryDashboard defaultTab="pickups" />} />
           <Route path="history" element={<DeliveryDashboard defaultTab="completed" />} />
+          <Route path="attendance" element={<DeliveryAttendance />} />
           <Route path="earnings" element={<DeliveryEarnings />} />
           <Route path="settings" element={<DeliverySettings />} />
         </Route>

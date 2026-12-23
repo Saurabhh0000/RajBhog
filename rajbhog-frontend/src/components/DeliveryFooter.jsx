@@ -6,6 +6,7 @@ const RIDER_LINKS = [
   { label: "Dashboard", to: "/delivery/dashboard" },
   { label: "Deliveries", to: "/delivery/deliveries" },
   { label: "Return Pickups", to: "/delivery/pickups" },
+  { label: "Attendance", to: "/delivery/attendance" },
   { label: "Earnings & Salary", to: "/delivery/earnings" },
   { label: "Completed", to: "/delivery/history" },
   { label: "Settings", to: "/delivery/settings" },

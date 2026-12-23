@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import PageLoader from "../components/PageLoader";
+import Pagination from "../components/Pagination";
+import { usePagination } from "../hooks/usePagination";
 import {
   AlertCircle,
   ArrowUpDown,
@@ -218,6 +220,8 @@ export default function AdminProducts() {
       return (a.name || "").localeCompare(b.name || "");
     });
   }, [products, search, filterStatus, filterCategory, sortBy]);
+
+  const pagination = usePagination(filtered, 6);
 
   /* Validation */
   const validateForm = () => {
@@ -597,42 +601,64 @@ export default function AdminProducts() {
               )}
             </div>
           ) : viewMode === "grid" ? (
-            <div className="rap-grid">
-              {filtered.map((p) => (
-                <ProductCard
-                  key={p.id}
-                  product={p}
-                  copied={copiedId === p.id}
-                  toggling={togglingId === p.id}
-                  onEdit={() => openEditForm(p)}
-                  onToggle={() => handleToggle(p)}
-                  onCopy={() => handleCopySlug(p)}
-                  onVariants={() => setSelectedProduct(p)}
-                />
-              ))}
-            </div>
-          ) : (
-            <div className="rap-list">
-              <div className="rap-list-head" aria-hidden="true">
-                <span>Product</span>
-                <span>Category</span>
-                <span>Slug</span>
-                <span>Status</span>
-                <span>Actions</span>
+            <>
+              <div className="rap-grid">
+                {pagination.paginatedItems.map((p) => (
+                  <ProductCard
+                    key={p.id}
+                    product={p}
+                    copied={copiedId === p.id}
+                    toggling={togglingId === p.id}
+                    onEdit={() => openEditForm(p)}
+                    onToggle={() => handleToggle(p)}
+                    onCopy={() => handleCopySlug(p)}
+                    onVariants={() => setSelectedProduct(p)}
+                  />
+                ))}
               </div>
-              {filtered.map((p) => (
-                <ProductRow
-                  key={p.id}
-                  product={p}
-                  copied={copiedId === p.id}
-                  toggling={togglingId === p.id}
-                  onEdit={() => openEditForm(p)}
-                  onToggle={() => handleToggle(p)}
-                  onCopy={() => handleCopySlug(p)}
-                  onVariants={() => setSelectedProduct(p)}
-                />
-              ))}
-            </div>
+              <Pagination
+                page={pagination.page}
+                pageSize={pagination.pageSize}
+                totalItems={pagination.totalItems}
+                totalPages={pagination.totalPages}
+                onPageChange={pagination.setPage}
+                onPageSizeChange={pagination.setPageSize}
+                label="products"
+              />
+            </>
+          ) : (
+            <>
+              <div className="rap-list">
+                <div className="rap-list-head" aria-hidden="true">
+                  <span>Product</span>
+                  <span>Category</span>
+                  <span>Slug</span>
+                  <span>Status</span>
+                  <span>Actions</span>
+                </div>
+                {pagination.paginatedItems.map((p) => (
+                  <ProductRow
+                    key={p.id}
+                    product={p}
+                    copied={copiedId === p.id}
+                    toggling={togglingId === p.id}
+                    onEdit={() => openEditForm(p)}
+                    onToggle={() => handleToggle(p)}
+                    onCopy={() => handleCopySlug(p)}
+                    onVariants={() => setSelectedProduct(p)}
+                  />
+                ))}
+              </div>
+              <Pagination
+                page={pagination.page}
+                pageSize={pagination.pageSize}
+                totalItems={pagination.totalItems}
+                totalPages={pagination.totalPages}
+                onPageChange={pagination.setPage}
+                onPageSizeChange={pagination.setPageSize}
+                label="products"
+              />
+            </>
           )}
         </section>
       </div>

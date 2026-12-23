@@ -24,6 +24,8 @@ import {
 } from "../api/admin/adminContactApi";
 import AdminSelect from "../components/AdminSelect";
 import PageLoader from "../components/PageLoader";
+import Pagination from "../components/Pagination";
+import { usePagination } from "../hooks/usePagination";
 import "../styles/AdminConsole.css";
 
 const CONTACT_STATUS_OPTIONS = [
@@ -110,6 +112,8 @@ export default function AdminContacts() {
       return matchSearch && matchStatus;
     });
   }, [contacts, search, statusFilter]);
+
+  const pagination = usePagination(filtered, 6);
 
   const handleUpdate = async (c) => {
     const draft = drafts[c.id] || {};
@@ -284,7 +288,7 @@ export default function AdminContacts() {
           </div>
         ) : (
           <div className="radx-grid">
-            {filtered.map((c) => (
+            {pagination.paginatedItems.map((c) => (
               <ContactCard
                 key={c.id}
                 contact={c}
@@ -305,6 +309,15 @@ export default function AdminContacts() {
             ))}
           </div>
         )}
+        <Pagination
+          page={pagination.page}
+          pageSize={pagination.pageSize}
+          totalItems={pagination.totalItems}
+          totalPages={pagination.totalPages}
+          onPageChange={pagination.setPage}
+          onPageSizeChange={pagination.setPageSize}
+          label="enquiries"
+        />
       </div>
     </div>
   );

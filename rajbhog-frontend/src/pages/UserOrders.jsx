@@ -21,6 +21,8 @@ import UserReviewModal from "../pages/UserReviewModal";
 import ReturnModal from "../pages/ReturnModal";
 import CancelOrderModal from "../pages/CancelOrderModal";
 import PageLoader from "../components/PageLoader";
+import Pagination from "../components/Pagination";
+import { usePagination } from "../hooks/usePagination";
 import { getErrorMessage } from "../utils/getErrorMessage";
 import { useLiveUpdates } from "../hooks/useLiveUpdates";
 import "../styles/UserPortal.css";
@@ -161,6 +163,8 @@ export default function UserOrders() {
     });
   }, [orders, filter, search]);
 
+  const pagination = usePagination(filtered, 6);
+
   const tabCount = (key) => {
     if (key === "ALL") return orders.length;
     if (key === "RETURNS") {
@@ -300,7 +304,7 @@ export default function UserOrders() {
         </div>
       ) : (
         <div className={viewMode === "grid" ? "rup-grid" : "rup-list"}>
-          {filtered.map((order) => {
+          {pagination.paginatedItems.map((order) => {
             const status = (order.orderStatus || "").toUpperCase();
             const isDelivered = status === "DELIVERED";
             const canCancel = ["PLACED", "CONFIRMED"].includes(status);
@@ -416,6 +420,16 @@ export default function UserOrders() {
           })}
         </div>
       )}
+
+      <Pagination
+        page={pagination.page}
+        pageSize={pagination.pageSize}
+        totalItems={pagination.totalItems}
+        totalPages={pagination.totalPages}
+        onPageChange={pagination.setPage}
+        onPageSizeChange={pagination.setPageSize}
+        label="orders"
+      />
 
       {cancelTarget && (
         <CancelOrderModal

@@ -5,6 +5,7 @@ import java.util.List;
 import com.rajbhog.dto.request.DeliveryQcRequest;
 import com.rajbhog.dto.request.UpdateRiderLocationRequest;
 import com.rajbhog.dto.request.UpdateRiderSettingsRequest;
+import com.rajbhog.dto.response.DeliveryAttendanceResponse;
 import com.rajbhog.dto.response.DeliveryDashboardResponse;
 import com.rajbhog.dto.response.DeliveryEarningsResponse;
 import com.rajbhog.dto.response.DeliveryOrderResponse;
@@ -20,7 +21,7 @@ public interface DeliveryService {
 
     DeliveryOrderResponse collectCodPayment(String email, String orderNumber, String mode, String reference);
 
-    DeliveryOrderResponse markDelivered(String email, String orderNumber, boolean codCollected, String paymentMode, String reference);
+    DeliveryOrderResponse markDelivered(String email, String orderNumber, boolean codCollected, String paymentMode, String reference, String otp);
 
     DeliveryOrderResponse markReturnPickedUp(String email, String orderNumber);
 
@@ -35,4 +36,10 @@ public interface DeliveryService {
     DeliverySettingsResponse updateSettings(String email, UpdateRiderSettingsRequest request);
 
     DeliveryEarningsResponse getEarnings(String email);
+
+    List<DeliveryAttendanceResponse> getMyAttendance(String email);
+
+    DeliveryAttendanceResponse checkIn(String email);
+
+    DeliveryAttendanceResponse checkOut(String email);
 }

@@ -16,6 +16,8 @@ public class DeliveryPartnerSummaryDto {
     private String vehicleType;
     private String vehicleNumber;
     private long completedDeliveries;
+    private Double averageRating;
+    private long ratingCount;
 
     private Double currentLatitude;
     private Double currentLongitude;

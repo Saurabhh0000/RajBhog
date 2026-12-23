@@ -482,6 +482,56 @@ public class OrderServiceImpl implements OrderService {
 	            .build();
 	}
 
+	@Override
+	public OrderResponse rateDeliveryPartner(String orderNumber, Integer rating, String comment) {
+		User user = getCurrentUser();
+		Order order = orderRepository.findByOrderNumber(orderNumber)
+				.orElseThrow(() -> new OrderException("Order not found"));
+
+		if (!order.getUser().getId().equals(user.getId())) {
+			throw new OrderException("Access denied");
+		}
+		if (order.getOrderStatus() != OrderStatus.DELIVERED && !order.getOrderStatus().name().startsWith("RETURN_")
+				&& order.getOrderStatus() != OrderStatus.PICKUP_SCHEDULED
+				&& order.getOrderStatus() != OrderStatus.RETURN_PICKED_UP
+				&& order.getOrderStatus() != OrderStatus.QC_PASSED
+				&& order.getOrderStatus() != OrderStatus.QC_FAILED) {
+			throw new OrderException("You can rate the delivery partner after your order is delivered.");
+		}
+		if (order.getDeliveryBoy() == null) {
+			throw new OrderException("No delivery partner is assigned to this order.");
+		}
+		if (rating == null || rating < 1 || rating > 5) {
+			throw new OrderException("Please select a rating between 1 and 5 stars.");
+		}
+
+		order.setDeliveryRating(rating);
+		order.setDeliveryRatingComment(
+				comment != null && !comment.isBlank() ? comment.trim() : null
+		);
+		order.setDeliveryRatedAt(LocalDateTime.now());
+		orderRepository.save(order);
+
+		User rider = order.getDeliveryBoy();
+		notificationService.notifyUser(
+				rider.getEmail(),
+				Role.DELIVERY_BOY,
+				"DELIVERY_RATED",
+				"New Rating · " + rating + "★ on #" + order.getOrderNumber(),
+				comment != null && !comment.isBlank()
+						? "Customer rated your delivery " + rating + "/5: \"" + comment.trim() + "\""
+						: "Customer rated your delivery " + rating + " out of 5 stars!",
+				"/delivery/earnings"
+		);
+		notificationService.broadcastEventToRole(
+				Role.ADMIN,
+				"live_sync",
+				java.util.Map.of("type", "RIDER_UPDATED")
+		);
+
+		return map(order);
+	}
+
 	// ---------- helpers ----------
 
 	private User getCurrentUser() {
@@ -539,6 +589,18 @@ public class OrderServiceImpl implements OrderService {
 							.map(UserPhone::getPhoneNumber)
 							.orElse(null));
 			long completedCount = orderRepository.countByDeliveryBoyAndOrderStatus(rider, OrderStatus.DELIVERED);
+			List<Order> riderOrders = orderRepository.findByDeliveryBoyOrderByCreatedAtDesc(rider);
+			long ratingCount = 0;
+			long ratingSum = 0;
+			for (Order ro : riderOrders) {
+				if (ro.getDeliveryRating() != null && ro.getDeliveryRating() >= 1 && ro.getDeliveryRating() <= 5) {
+					ratingCount++;
+					ratingSum += ro.getDeliveryRating();
+				}
+			}
+			double avgRating = ratingCount > 0
+					? Math.round(((double) ratingSum / ratingCount) * 10.0) / 10.0
+					: 0.0;
 			partnerDto = DeliveryPartnerSummaryDto.builder()
 					.id(rider.getId())
 					.fullName(rider.getFullName())
@@ -548,12 +610,19 @@ public class OrderServiceImpl implements OrderService {
 					.vehicleType(rider.getVehicleType())
 					.vehicleNumber(rider.getVehicleNumber())
 					.completedDeliveries(completedCount)
+					.averageRating(avgRating)
+					.ratingCount(ratingCount)
 					.currentLatitude(rider.getCurrentLatitude())
 					.currentLongitude(rider.getCurrentLongitude())
 					.lastLocationAt(rider.getLastLocationAt())
 					.assignedAt(order.getAssignedAt())
 					.build();
 		}
+
+		// Show 4-digit delivery OTP ONLY to owning customer while OUT_FOR_DELIVERY
+		String otpToShow = order.getOrderStatus() == OrderStatus.OUT_FOR_DELIVERY
+				? order.getDeliveryOtp()
+				: null;
 
 		return OrderResponse.builder().orderNumber(order.getOrderNumber()).totalAmount(order.getTotalAmount())
 				.deliveryCharge(order.getDeliveryCharge()).finalAmount(order.getFinalAmount())
@@ -589,6 +658,10 @@ public class OrderServiceImpl implements OrderService {
 				.qcCheckedAt(order.getQcCheckedAt())
 				.qcNotes(order.getQcNotes())
 				.qcCheckedBy(order.getQcCheckedBy())
+				.deliveryOtp(otpToShow)
+				.deliveryRating(order.getDeliveryRating())
+				.deliveryRatingComment(order.getDeliveryRatingComment())
+				.deliveryRatedAt(order.getDeliveryRatedAt())
 				.deliveryPartner(partnerDto)
 				.items(items.stream()
 						.map(i -> OrderItemResponse.builder().id(i.getId()).

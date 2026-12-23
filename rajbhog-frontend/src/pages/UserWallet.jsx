@@ -12,6 +12,8 @@ import {
 } from "lucide-react";
 import { fetchWallet, fetchWalletTransactions } from "../api/user/walletApi";
 import PageLoader from "../components/PageLoader";
+import Pagination from "../components/Pagination";
+import { usePagination } from "../hooks/usePagination";
 import { useLiveUpdates } from "../hooks/useLiveUpdates";
 import "../styles/UserPortal.css";
 
@@ -74,6 +76,8 @@ export default function UserWallet() {
       String(tx.amount || "").includes(q);
     return matchType && matchSearch;
   });
+
+  const pagination = usePagination(filtered, 6);
 
   const totalCredit = transactions
     .filter((t) => t.type === "CREDIT")
@@ -224,7 +228,7 @@ export default function UserWallet() {
           </div>
         ) : viewMode === "list" ? (
           <div className="rup-list">
-            {filtered.map((tx) => {
+            {pagination.paginatedItems.map((tx) => {
               const credit = tx.type === "CREDIT";
               return (
                 <div className="rup-row" key={tx.transactionRef}>
@@ -267,7 +271,7 @@ export default function UserWallet() {
           </div>
         ) : (
           <div className="rup-grid">
-            {filtered.map((tx) => {
+            {pagination.paginatedItems.map((tx) => {
               const credit = tx.type === "CREDIT";
               return (
                 <article className="rup-card" key={tx.transactionRef}>
@@ -315,6 +319,16 @@ export default function UserWallet() {
             })}
           </div>
         )}
+
+        <Pagination
+          page={pagination.page}
+          pageSize={pagination.pageSize}
+          totalItems={pagination.totalItems}
+          totalPages={pagination.totalPages}
+          onPageChange={pagination.setPage}
+          onPageSizeChange={pagination.setPageSize}
+          label="transactions"
+        />
       </section>
     </div>
   );

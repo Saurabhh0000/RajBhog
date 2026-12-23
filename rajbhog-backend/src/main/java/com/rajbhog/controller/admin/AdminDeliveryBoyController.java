@@ -16,10 +16,13 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.rajbhog.dto.request.ApplySalaryHikeRequest;
 import com.rajbhog.dto.request.AssignDeliveryBoyRequest;
 import com.rajbhog.dto.request.CreateDeliveryBoyRequest;
+import com.rajbhog.dto.request.MarkAttendanceRequest;
 import com.rajbhog.dto.request.RecordDeliveryPayoutRequest;
 import com.rajbhog.dto.request.UpdateDeliveryBoyRequest;
+import com.rajbhog.dto.response.DeliveryAttendanceResponse;
 import com.rajbhog.dto.response.DeliveryBoyResponse;
 import com.rajbhog.dto.response.DeliveryPayoutResponse;
 import com.rajbhog.service.AdminDeliveryBoyService;
@@ -89,5 +92,26 @@ public class AdminDeliveryBoyController {
             @Validated @RequestBody RecordDeliveryPayoutRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(adminDeliveryBoyService.recordPayout(id, request));
+    }
+
+    @GetMapping("/attendance")
+    public ResponseEntity<List<DeliveryAttendanceResponse>> getAttendance(
+            @RequestParam(required = false) String month,
+            @RequestParam(required = false) Long deliveryBoyId) {
+        return ResponseEntity.ok(adminDeliveryBoyService.getAttendanceRecords(month, deliveryBoyId));
+    }
+
+    @PostMapping("/{id}/attendance")
+    public ResponseEntity<DeliveryAttendanceResponse> markAttendance(
+            @PathVariable Long id,
+            @RequestBody MarkAttendanceRequest request) {
+        return ResponseEntity.ok(adminDeliveryBoyService.markAttendance(id, request));
+    }
+
+    @PostMapping("/{id}/apply-hike")
+    public ResponseEntity<DeliveryBoyResponse> applyHike(
+            @PathVariable Long id,
+            @Validated @RequestBody ApplySalaryHikeRequest request) {
+        return ResponseEntity.ok(adminDeliveryBoyService.applySalaryHike(id, request));
     }
 }

@@ -825,9 +825,16 @@
 
 /* ══ RIDER SETTINGS FORM FIELDS ══ */
 .rdb-field {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+
+.rdb-card:has(.radx-dd-menu),
+.rdb-field:has(.radx-dd-menu) {
+  position: relative;
+  z-index: 60;
 }
 
 .rdb-field label {

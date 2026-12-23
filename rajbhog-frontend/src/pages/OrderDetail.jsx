@@ -19,6 +19,7 @@ import {
   Hash,
   HelpCircle,
   IndianRupee,
+  KeyRound,
   MapPin,
   Navigation,
   Package,
@@ -28,6 +29,7 @@ import {
   RefreshCcw,
   ShieldCheck,
   ShoppingBag,
+  Star,
   Truck,
   Wallet,
   X,
@@ -38,6 +40,7 @@ import {
   cancelOrder,
   getInvoice,
   getOrderByNumber,
+  rateDeliveryPartner,
   requestReturn,
 } from "../api/user/orderApi";
 import PageLoader from "../components/PageLoader";
@@ -198,6 +201,9 @@ export default function OrderDetail() {
   const [invoiceUrl, setInvoiceUrl] = useState(null);
   const [returnOrder, setReturnOrder] = useState(null);
   const [showCancelModal, setShowCancelModal] = useState(false);
+  const [riderStars, setRiderStars] = useState(0);
+  const [riderComment, setRiderComment] = useState("");
+  const [ratingBusy, setRatingBusy] = useState(false);
 
   const loadOrder = useCallback(async () => {
     try {
@@ -261,6 +267,27 @@ export default function OrderDetail() {
       window.removeEventListener("keydown", onKey);
     };
   }, [showInvoice, closeInvoice]);
+
+  const handleRateRider = async () => {
+    if (!riderStars) {
+      toast.error("Please tap a star rating (1 to 5)");
+      return;
+    }
+    setRatingBusy(true);
+    try {
+      const res = await rateDeliveryPartner(
+        order.orderNumber,
+        riderStars,
+        riderComment.trim(),
+      );
+      setOrder(res.data);
+      toast.success("Thank you for rating your delivery partner!");
+    } catch (e) {
+      toast.error(getErrorMessage(e, "Could not submit delivery rating"));
+    } finally {
+      setRatingBusy(false);
+    }
+  };
 
   const handleConfirmCancel = async () => {
     try {
@@ -494,6 +521,207 @@ export default function OrderDetail() {
             </div>
           </section>
 
+          {/* 4-Digit Delivery OTP Card (shown ONLY to customer while OUT_FOR_DELIVERY) */}
+          {order.orderStatus === "OUT_FOR_DELIVERY" && order.deliveryOtp && (
+            <section
+              className="rup-panel"
+              style={{
+                background: "linear-gradient(135deg, #2b0612 0%, #5e1129 100%)",
+                border: "1px solid rgba(244, 196, 48, 0.45)",
+                color: "#fffaf0",
+              }}
+            >
+              <div className="rup-section-head">
+                <div className="rup-section-title">
+                  <span
+                    className="rup-section-ico"
+                    style={{
+                      background: "rgba(244, 196, 48, 0.2)",
+                      color: "#fde68a",
+                    }}
+                  >
+                    <KeyRound size={18} />
+                  </span>
+                  <h2 style={{ color: "#fffaf0" }}>Delivery Verification OTP</h2>
+                </div>
+                <span
+                  className="rup-badge"
+                  style={{
+                    background: "rgba(244, 196, 48, 0.22)",
+                    color: "#fde68a",
+                    border: "1px solid rgba(244, 196, 48, 0.4)",
+                  }}
+                >
+                  4-Digit Code
+                </span>
+              </div>
+
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  flexWrap: "wrap",
+                  gap: 14,
+                }}
+              >
+                <div style={{ display: "flex", gap: 10 }}>
+                  {String(order.deliveryOtp)
+                    .slice(0, 4)
+                    .split("")
+                    .map((digit, i) => (
+                      <span
+                        key={i}
+                        style={{
+                          width: 48,
+                          height: 54,
+                          borderRadius: 14,
+                          background: "#fffaf0",
+                          color: "#3d0a1a",
+                          fontSize: "1.6rem",
+                          fontWeight: 800,
+                          display: "inline-flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          boxShadow: "0 8px 18px -6px rgba(0, 0, 0, 0.35)",
+                        }}
+                      >
+                        {digit}
+                      </span>
+                    ))}
+                </div>
+                <p
+                  style={{
+                    fontSize: "0.82rem",
+                    color: "rgba(255, 248, 236, 0.85)",
+                    maxWidth: 320,
+                    lineHeight: 1.5,
+                  }}
+                >
+                  Share this <strong>4-digit OTP</strong> with your delivery
+                  partner only after receiving your items in good condition.
+                </p>
+              </div>
+            </section>
+          )}
+
+          {/* Rate Delivery Partner Card (after delivery) */}
+          {order.deliveryPartner &&
+            order.orderStatus === "DELIVERED" && (
+              <section className="rup-panel">
+                <div className="rup-section-head">
+                  <div className="rup-section-title">
+                    <span className="rup-section-ico" style={{ background: "#fef5d8", color: "#b87b0e" }}>
+                      <Star size={18} />
+                    </span>
+                    <h2>Rate Delivery Partner</h2>
+                  </div>
+                  {order.deliveryRating && (
+                    <span className="rup-badge tone-green">
+                      Rated {order.deliveryRating}/5 ★
+                    </span>
+                  )}
+                </div>
+
+                {order.deliveryRating ? (
+                  <div
+                    style={{
+                      padding: "13px 15px",
+                      borderRadius: 14,
+                      background: "#ecfdf3",
+                      border: "1px solid #bbf7d0",
+                      color: "#15803d",
+                    }}
+                  >
+                    <div style={{ display: "flex", alignItems: "center", gap: 4, marginBottom: 4 }}>
+                      {[1, 2, 3, 4, 5].map((s) => (
+                        <Star
+                          key={s}
+                          size={16}
+                          fill={s <= order.deliveryRating ? "#f4c430" : "none"}
+                          color={s <= order.deliveryRating ? "#b87b0e" : "#cbd5e1"}
+                        />
+                      ))}
+                      <strong style={{ marginLeft: 8, fontSize: "0.86rem" }}>
+                        Thank you for rating {order.deliveryPartner.fullName}!
+                      </strong>
+                    </div>
+                    {order.deliveryRatingComment && (
+                      <p style={{ fontSize: "0.82rem", color: "#166534" }}>
+                        “{order.deliveryRatingComment}”
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                    <p style={{ fontSize: "0.84rem", color: "#4a3a3f" }}>
+                      How was your delivery experience with{" "}
+                      <strong>{order.deliveryPartner.fullName}</strong>? Your
+                      rating helps reward top-performing riders!
+                    </p>
+                    <div style={{ display: "flex", gap: 8 }}>
+                      {[1, 2, 3, 4, 5].map((star) => (
+                        <button
+                          key={star}
+                          type="button"
+                          onClick={() => setRiderStars(star)}
+                          aria-label={`Rate ${star} stars`}
+                          style={{
+                            width: 44,
+                            height: 44,
+                            borderRadius: 12,
+                            border:
+                              star <= riderStars
+                                ? "1.5px solid #d97706"
+                                : "1px solid #eadfce",
+                            background:
+                              star <= riderStars ? "#fef5d8" : "#fcf8f2",
+                            cursor: "pointer",
+                            display: "inline-flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                          }}
+                        >
+                          <Star
+                            size={21}
+                            fill={star <= riderStars ? "#f4c430" : "none"}
+                            color={star <= riderStars ? "#b87b0e" : "#9ca3af"}
+                          />
+                        </button>
+                      ))}
+                    </div>
+                    <textarea
+                      placeholder="Optional note (polite, fast, on time…)"
+                      value={riderComment}
+                      onChange={(e) => setRiderComment(e.target.value)}
+                      style={{
+                        width: "100%",
+                        minHeight: 74,
+                        padding: "10px 12px",
+                        borderRadius: 12,
+                        border: "1px solid #eadfce",
+                        background: "#fcf8f2",
+                        fontFamily: "inherit",
+                        fontSize: "0.84rem",
+                        outline: "none",
+                      }}
+                    />
+                    <div>
+                      <button
+                        type="button"
+                        className="rup-btn-primary"
+                        disabled={ratingBusy || !riderStars}
+                        onClick={handleRateRider}
+                      >
+                        <Star size={14} />
+                        <span>{ratingBusy ? "Submitting…" : "Submit Delivery Rating"}</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </section>
+            )}
+
           {/* Assigned Delivery Partner & Live Location */}
           {order.deliveryPartner && (
             <section className="rup-panel">
@@ -561,6 +789,9 @@ export default function OrderDetail() {
                         .join(" · ") || "Verified Delivery Partner"}
                       {order.deliveryPartner.completedDeliveries > 0
                         ? ` · ${order.deliveryPartner.completedDeliveries} deliveries`
+                        : ""}
+                      {order.deliveryPartner.ratingCount > 0
+                        ? ` · ★ ${order.deliveryPartner.averageRating} (${order.deliveryPartner.ratingCount})`
                         : ""}
                     </p>
                     {order.deliveryPartner.email && (

@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.rajbhog.dto.request.DeliveryQcRequest;
 import com.rajbhog.dto.request.UpdateRiderLocationRequest;
 import com.rajbhog.dto.request.UpdateRiderSettingsRequest;
+import com.rajbhog.dto.response.DeliveryAttendanceResponse;
 import com.rajbhog.dto.response.DeliveryDashboardResponse;
 import com.rajbhog.dto.response.DeliveryEarningsResponse;
 import com.rajbhog.dto.response.DeliveryOrderResponse;
@@ -65,9 +66,10 @@ public class DeliveryController {
             @PathVariable String orderNumber,
             @RequestParam(defaultValue = "false") boolean codCollected,
             @RequestParam(defaultValue = "CASH") String paymentMode,
-            @RequestParam(required = false) String reference) {
+            @RequestParam(required = false) String reference,
+            @RequestParam(required = false) String otp) {
         return ResponseEntity.ok(
-                deliveryService.markDelivered(auth.getName(), orderNumber, codCollected, paymentMode, reference)
+                deliveryService.markDelivered(auth.getName(), orderNumber, codCollected, paymentMode, reference, otp)
         );
     }
 
@@ -115,5 +117,20 @@ public class DeliveryController {
     @GetMapping("/earnings")
     public ResponseEntity<DeliveryEarningsResponse> getEarnings(Authentication auth) {
         return ResponseEntity.ok(deliveryService.getEarnings(auth.getName()));
+    }
+
+    @GetMapping("/attendance")
+    public ResponseEntity<List<DeliveryAttendanceResponse>> getAttendance(Authentication auth) {
+        return ResponseEntity.ok(deliveryService.getMyAttendance(auth.getName()));
+    }
+
+    @org.springframework.web.bind.annotation.PostMapping("/attendance/check-in")
+    public ResponseEntity<DeliveryAttendanceResponse> checkIn(Authentication auth) {
+        return ResponseEntity.ok(deliveryService.checkIn(auth.getName()));
+    }
+
+    @org.springframework.web.bind.annotation.PostMapping("/attendance/check-out")
+    public ResponseEntity<DeliveryAttendanceResponse> checkOut(Authentication auth) {
+        return ResponseEntity.ok(deliveryService.checkOut(auth.getName()));
     }
 }

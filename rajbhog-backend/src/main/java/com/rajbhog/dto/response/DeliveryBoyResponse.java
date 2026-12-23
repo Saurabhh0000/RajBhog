@@ -43,4 +43,15 @@ public class DeliveryBoyResponse {
     private long completedDeliveries;
     private long pendingPickups;
     private long qcCompleted;
+
+    // Rating & 8-hour Attendance metrics + Salary Hike Recommendation
+    private Double averageRating;
+    private long ratingCount;
+    private long fullDaysThisMonth;
+    private long halfDaysThisMonth;
+    private long absentDaysThisMonth;
+    private Double attendancePercent;
+    private int recommendedHikePercent;
+    private BigDecimal recommendedNewSalary;
+    private String hikeTierLabel;
 }

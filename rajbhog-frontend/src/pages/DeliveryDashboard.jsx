@@ -10,6 +10,8 @@ import {
   Clock,
   ExternalLink,
   IndianRupee,
+  LogIn,
+  LogOut,
   MapPin,
   Navigation,
   Package,
@@ -28,13 +30,18 @@ import {
   collectCodOrderPayment,
   fetchAssignedOrders,
   fetchDeliveryDashboard,
+  fetchRiderAttendance,
   markOrderDelivered,
   markReturnOrderPickedUp,
+  riderCheckIn,
+  riderCheckOut,
   startOrderDelivery,
   submitReturnQualityCheck,
   updateRiderLocation,
 } from "../api/delivery/deliveryApi";
 import PageLoader from "../components/PageLoader";
+import Pagination from "../components/Pagination";
+import { usePagination } from "../hooks/usePagination";
 import { getErrorMessage } from "../utils/getErrorMessage";
 import { useLiveUpdates } from "../hooks/useLiveUpdates";
 import "../styles/DeliveryDashboard.css";
@@ -105,24 +112,27 @@ function fmtINR(val) {
 
 export default function DeliveryDashboard({ defaultTab = "deliveries" }) {
   const outlet = useOutletContext() || {};
-  const { setRiderProfile } = outlet;
+  const { setRiderProfile, refreshProfile } = outlet;
 
   const [dashboard, setDashboard] = useState(null);
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [locBusy, setLocBusy] = useState(false);
+  const [todayAtt, setTodayAtt] = useState(null);
+  const [attBusy, setAttBusy] = useState(false);
 
   const [tab, setTab] = useState(defaultTab);
   const [search, setSearch] = useState("");
   const [expandedItems, setExpandedItems] = useState({});
   const [busyOrder, setBusyOrder] = useState(null);
 
-  // Payment / Delivery modal (Cash OR UPI QR collection, synced with Order & Payment)
+  // Payment / Delivery modal (4-digit OTP + Cash OR UPI QR collection)
   const [payModal, setPayModal] = useState(null); // { order, deliverAfter }
   const [payMode, setPayMode] = useState("CASH");
   const [payRef, setPayRef] = useState("");
   const [payConfirmed, setPayConfirmed] = useState(false);
+  const [otpDigits, setOtpDigits] = useState(["", "", "", ""]);
 
   // Return Quality Check modal
   const [qcModal, setQcModal] = useState(null);
@@ -136,10 +146,21 @@ export default function DeliveryDashboard({ defaultTab = "deliveries" }) {
   const loadAll = useCallback((isRefresh = false) => {
     if (isRefresh) setRefreshing(true);
     else setLoading(true);
-    Promise.all([fetchDeliveryDashboard(), fetchAssignedOrders()])
-      .then(([dashRes, ordersRes]) => {
+    Promise.all([
+      fetchDeliveryDashboard(),
+      fetchAssignedOrders(),
+      fetchRiderAttendance(),
+    ])
+      .then(([dashRes, ordersRes, attRes]) => {
         setDashboard(dashRes.data || null);
         setOrders(Array.isArray(ordersRes.data) ? ordersRes.data : []);
+        const d = new Date();
+        const todayStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(
+          2,
+          "0",
+        )}-${String(d.getDate()).padStart(2, "0")}`;
+        const list = Array.isArray(attRes.data) ? attRes.data : [];
+        setTodayAtt(list.find((r) => r.attendanceDate === todayStr) || null);
       })
       .catch((err) =>
         toast.error(getErrorMessage(err, "Unable to load delivery tasks")),
@@ -152,11 +173,22 @@ export default function DeliveryDashboard({ defaultTab = "deliveries" }) {
 
   useEffect(() => {
     let active = true;
-    Promise.all([fetchDeliveryDashboard(), fetchAssignedOrders()])
-      .then(([dashRes, ordersRes]) => {
+    Promise.all([
+      fetchDeliveryDashboard(),
+      fetchAssignedOrders(),
+      fetchRiderAttendance(),
+    ])
+      .then(([dashRes, ordersRes, attRes]) => {
         if (!active) return;
         setDashboard(dashRes.data || null);
         setOrders(Array.isArray(ordersRes.data) ? ordersRes.data : []);
+        const d = new Date();
+        const todayStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(
+          2,
+          "0",
+        )}-${String(d.getDate()).padStart(2, "0")}`;
+        const list = Array.isArray(attRes.data) ? attRes.data : [];
+        setTodayAtt(list.find((r) => r.attendanceDate === todayStr) || null);
       })
       .catch((err) => {
         if (active) {
@@ -190,6 +222,27 @@ export default function DeliveryDashboard({ defaultTab = "deliveries" }) {
         .catch(() => {});
     },
   );
+
+  const isCheckedIn = Boolean(todayAtt?.checkInAt && !todayAtt?.checkOutAt);
+
+  const handleToggleAttendance = async () => {
+    setAttBusy(true);
+    try {
+      if (!isCheckedIn) {
+        await riderCheckIn();
+        toast.success("Attendance marked Present! You are now On Duty.");
+      } else {
+        await riderCheckOut();
+        toast.success("Checked out! Shift attendance saved.");
+      }
+      loadAll(true);
+      refreshProfile?.();
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Unable to update attendance"));
+    } finally {
+      setAttBusy(false);
+    }
+  };
 
   const handleUpdateGps = () => {
     if (!navigator.geolocation) {
@@ -251,6 +304,8 @@ export default function DeliveryDashboard({ defaultTab = "deliveries" }) {
     });
   }, [orders, tab, search]);
 
+  const pagination = usePagination(filteredOrders, 6);
+
   const toggleItems = (orderNumber) => {
     setExpandedItems((prev) => ({
       ...prev,
@@ -276,12 +331,38 @@ export default function DeliveryDashboard({ defaultTab = "deliveries" }) {
     setPayMode("CASH");
     setPayRef("");
     setPayConfirmed(false);
+    setOtpDigits(["", "", "", ""]);
+  };
+
+  const handleOtpDigitChange = (idx, val) => {
+    const clean = val.replace(/\D/g, "").slice(-1);
+    setOtpDigits((prev) => {
+      const next = [...prev];
+      next[idx] = clean;
+      return next;
+    });
+    if (clean && idx < 3) {
+      document.getElementById(`del-otp-${idx + 1}`)?.focus();
+    }
+  };
+
+  const handleOtpDigitKey = (idx, e) => {
+    if (e.key === "Backspace" && !otpDigits[idx] && idx > 0) {
+      document.getElementById(`del-otp-${idx - 1}`)?.focus();
+    }
   };
 
   const handleConfirmPayOrDeliver = async () => {
     if (!payModal) return;
     const { order, deliverAfter } = payModal;
     const needsCod = Number(order.codAmountToCollect || 0) > 0;
+    const needsOtp = deliverAfter && Boolean(order.deliveryOtpRequired);
+    const otpValue = otpDigits.join("");
+
+    if (needsOtp && otpValue.length !== 4) {
+      toast.error("Please enter the 4-digit OTP shared by the customer");
+      return;
+    }
 
     if (needsCod && !payConfirmed) {
       toast.error(`Please confirm ${payMode} payment collection first`);
@@ -296,11 +377,12 @@ export default function DeliveryDashboard({ defaultTab = "deliveries" }) {
           needsCod,
           payMode,
           payRef.trim(),
+          needsOtp ? otpValue : "",
         );
         toast.success(
           needsCod
             ? `Payment synced (${payMode}) & Order #${order.orderNumber} delivered!`
-            : `Order #${order.orderNumber} marked delivered!`,
+            : `OTP verified! Order #${order.orderNumber} marked delivered!`,
         );
       } else {
         await collectCodOrderPayment(order.orderNumber, payMode, payRef.trim());
@@ -392,6 +474,22 @@ export default function DeliveryDashboard({ defaultTab = "deliveries" }) {
           </div>
 
           <div className="rdb-hero-right">
+            <button
+              type="button"
+              className={`rdb-act-btn ${isCheckedIn ? "is-danger" : "is-success"}`}
+              style={{ flex: "none", minHeight: 38, borderRadius: 999, padding: "0 15px", fontSize: "0.78rem" }}
+              onClick={handleToggleAttendance}
+              disabled={attBusy}
+            >
+              {isCheckedIn ? <LogOut size={14} /> : <LogIn size={14} />}
+              <span>
+                {attBusy
+                  ? "Saving…"
+                  : isCheckedIn
+                    ? "Check Out"
+                    : "Check In"}
+              </span>
+            </button>
             <button
               type="button"
               className="rdb-btn-ghost"
@@ -535,8 +633,9 @@ export default function DeliveryDashboard({ defaultTab = "deliveries" }) {
                 </p>
               </div>
             ) : (
-              <section className="rdb-grid">
-                {filteredOrders.map((o) => {
+              <>
+                <section className="rdb-grid">
+                  {pagination.paginatedItems.map((o) => {
                   const status = String(o.orderStatus || "").toUpperCase();
                   const isCodPending = Number(o.codAmountToCollect || 0) > 0;
                   const isPickup = PICKUP_ACTIVE_STATUSES.has(status);
@@ -768,7 +867,17 @@ export default function DeliveryDashboard({ defaultTab = "deliveries" }) {
                     </article>
                   );
                 })}
-              </section>
+                </section>
+                <Pagination
+                  page={pagination.page}
+                  pageSize={pagination.pageSize}
+                  totalItems={pagination.totalItems}
+                  totalPages={pagination.totalPages}
+                  onPageChange={pagination.setPage}
+                  onPageSizeChange={pagination.setPageSize}
+                  label="tasks"
+                />
+              </>
             )}
           </>
         )}
@@ -806,6 +915,66 @@ export default function DeliveryDashboard({ defaultTab = "deliveries" }) {
                 Order <strong>#{payModal.order.orderNumber}</strong> ·{" "}
                 <strong>{payModal.order.customerName || "Customer"}</strong>
               </p>
+
+              {/* 4-DIGIT DELIVERY OTP VERIFICATION */}
+              {payModal.deliverAfter && payModal.order.deliveryOtpRequired && (
+                <div
+                  style={{
+                    padding: "14px",
+                    borderRadius: 14,
+                    background: "#faf4eb",
+                    border: "1px solid #eadfce",
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "center",
+                    gap: 10,
+                  }}
+                >
+                  <span
+                    style={{
+                      fontSize: "0.74rem",
+                      fontWeight: 800,
+                      letterSpacing: "0.06em",
+                      textTransform: "uppercase",
+                      color: "#6d1431",
+                    }}
+                  >
+                    Enter Customer&apos;s 4-Digit Delivery OTP
+                  </span>
+                  <div style={{ display: "flex", gap: 10 }}>
+                    {otpDigits.map((digit, i) => (
+                      <input
+                        key={i}
+                        id={`del-otp-${i}`}
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={1}
+                        value={digit}
+                        onChange={(e) => handleOtpDigitChange(i, e.target.value)}
+                        onKeyDown={(e) => handleOtpDigitKey(i, e)}
+                        style={{
+                          width: 48,
+                          height: 52,
+                          textAlign: "center",
+                          borderRadius: 12,
+                          border: digit
+                            ? "1.5px solid #6d1431"
+                            : "1px solid #d6c3ac",
+                          background: "#ffffff",
+                          fontSize: "1.45rem",
+                          fontWeight: 800,
+                          color: "#1e0d12",
+                          outline: "none",
+                        }}
+                      />
+                    ))}
+                  </div>
+                  <small style={{ fontSize: "0.72rem", color: "#766267", textAlign: "center" }}>
+                    Ask the customer for the 4-digit OTP visible on their order
+                    tracking page.
+                  </small>
+                </div>
+              )}
 
               {Number(payModal.order.codAmountToCollect || 0) > 0 && (
                 <>

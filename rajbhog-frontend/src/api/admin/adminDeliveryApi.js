@@ -30,3 +30,12 @@ export const fetchRiderPayouts = (id) =>
 
 export const recordRiderPayout = (id, payload) =>
   adminAxios.post(`/api/admin/delivery-boys/${id}/payouts`, payload);
+
+export const fetchAdminRiderAttendance = (params = {}) =>
+  adminAxios.get("/api/admin/delivery-boys/attendance", { params });
+
+export const markAdminRiderAttendance = (id, payload) =>
+  adminAxios.post(`/api/admin/delivery-boys/${id}/attendance`, payload);
+
+export const applyRiderSalaryHike = (id, payload) =>
+  adminAxios.post(`/api/admin/delivery-boys/${id}/apply-hike`, payload);

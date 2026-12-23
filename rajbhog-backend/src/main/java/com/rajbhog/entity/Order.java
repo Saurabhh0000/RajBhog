@@ -114,6 +114,22 @@ public class Order {
     @Column(length = 160)
     private String qcCheckedBy;
 
+    // ── 4-Digit Delivery OTP Verification ──
+    @Column(length = 6)
+    private String deliveryOtp;
+
+    private LocalDateTime deliveryOtpGeneratedAt;
+
+    private LocalDateTime deliveryOtpVerifiedAt;
+
+    // ── Customer Rating for Delivery Partner (1–5 stars) ──
+    private Integer deliveryRating;
+
+    @Column(length = 400)
+    private String deliveryRatingComment;
+
+    private LocalDateTime deliveryRatedAt;
+
     @CreationTimestamp
     private LocalDateTime createdAt;
 }

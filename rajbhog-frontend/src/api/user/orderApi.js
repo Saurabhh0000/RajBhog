@@ -32,3 +32,9 @@ export const requestReturn = (orderNumber, reason) => {
     }
   );
 };
+
+export const rateDeliveryPartner = (orderNumber, rating, comment = "") =>
+  axiosInstance.post(`/api/orders/${orderNumber}/rate-delivery`, {
+    rating,
+    comment,
+  });

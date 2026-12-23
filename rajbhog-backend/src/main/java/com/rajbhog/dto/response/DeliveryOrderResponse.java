@@ -32,6 +32,11 @@ public class DeliveryOrderResponse {
     private String qcNotes;
     private String qcCheckedBy;
 
+    // Indicates whether a 4-digit customer OTP is required (NEVER sends actual OTP to rider!)
+    private boolean deliveryOtpRequired;
+    private Integer deliveryRating;
+    private String deliveryRatingComment;
+
     private LocalDateTime createdAt;
     private LocalDateTime assignedAt;
     private LocalDateTime deliveredAt;

@@ -28,5 +28,15 @@ public class DeliveryEarningsResponse {
     private String bankIfsc;
     private String upiId;
 
+    // Rating, 8h Attendance & Salary Hike Eligibility
+    private Double averageRating;
+    private long ratingCount;
+    private long fullDaysThisMonth;
+    private long halfDaysThisMonth;
+    private long absentDaysThisMonth;
+    private Double attendancePercent;
+    private int recommendedHikePercent;
+    private String hikeTierLabel;
+
     private List<DeliveryPayoutResponse> payouts;
 }

@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.rajbhog.dto.request.PlaceOrderRequest;
+import com.rajbhog.dto.request.RateDeliveryRequest;
 import com.rajbhog.dto.response.OrderEmailDto;
 import com.rajbhog.dto.response.OrderResponse;
 import com.rajbhog.dto.response.PlaceOrderResponse;
@@ -75,6 +76,15 @@ public class OrderController {
 
         orderService.cancelOrder(orderNumber);
         return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/{orderNumber}/rate-delivery")
+    public ResponseEntity<OrderResponse> rateDelivery(
+            @PathVariable String orderNumber,
+            @org.springframework.validation.annotation.Validated @RequestBody RateDeliveryRequest request) {
+        return ResponseEntity.ok(
+                orderService.rateDeliveryPartner(orderNumber, request.getRating(), request.getComment())
+        );
     }
     
     @GetMapping("/{orderNumber}/invoice")

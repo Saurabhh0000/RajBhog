@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import PageLoader from "../components/PageLoader";
+import Pagination from "../components/Pagination";
+import { usePagination } from "../hooks/usePagination";
 import {
   ArrowUpDown,
   Box,
@@ -304,6 +306,8 @@ export default function AdminOrders() {
     return list;
   }, [orders, search, orderFilter, paymentFilter, sortBy]);
 
+  const pagination = usePagination(filtered, 6);
+
   /* Actions */
   const handleOrderStatus = async (orderNumber, status, notes) => {
     try {
@@ -410,6 +414,7 @@ export default function AdminOrders() {
     setOrderFilter("ALL");
     setPaymentFilter("ALL");
     setSortBy("default");
+    pagination.setPage(1);
   };
 
   const hasFilters =
@@ -674,60 +679,9 @@ export default function AdminOrders() {
             )}
           </div>
         ) : viewMode === "grid" ? (
-          <div className="rao-grid">
-            {filtered.map((o) => (
-              <OrderCard
-                key={o.orderNumber}
-                order={o}
-                copied={copiedId === o.orderNumber}
-                busyOrder={busyOrder === o.orderNumber}
-                busyPayment={busyPayment === o.orderNumber}
-                busyReceipt={busyReceipt === o.orderNumber}
-                onCopy={() => handleCopyOrderNo(o.orderNumber)}
-                onStatusChange={handleOrderStatus}
-                onPaymentChange={handlePaymentStatus}
-                onPrintReceipt={() => handleOpenReceipt(o.orderNumber)}
-                deliveryBoys={deliveryBoys}
-                busyAssign={busyAssign === o.orderNumber}
-                onAssignRider={handleAssignRider}
-              />
-            ))}
-          </div>
-        ) : (
-          <div className="rao-table-wrap">
-            <div className="rao-table-scroll">
-              <table className="rao-table">
-                <thead>
-                  <tr>
-                    <th>Order No.</th>
-                    <th>Customer</th>
-                    <th>Amount</th>
-                    <th>Status</th>
-                    <th>Update Status</th>
-                    <th>Payment</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filtered.map((o) => (
-                    <OrderRow
-                      key={o.orderNumber}
-                      order={o}
-                      copied={copiedId === o.orderNumber}
-                      busyOrder={busyOrder === o.orderNumber}
-                      busyPayment={busyPayment === o.orderNumber}
-                      busyReceipt={busyReceipt === o.orderNumber}
-                      onCopy={() => handleCopyOrderNo(o.orderNumber)}
-                      onStatusChange={handleOrderStatus}
-                      onPaymentChange={handlePaymentStatus}
-                      onPrintReceipt={() => handleOpenReceipt(o.orderNumber)}
-                    />
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            <div className="rao-mobile-cards">
-              {filtered.map((o) => (
+          <>
+            <div className="rao-grid">
+              {pagination.paginatedItems.map((o) => (
                 <OrderCard
                   key={o.orderNumber}
                   order={o}
@@ -739,10 +693,86 @@ export default function AdminOrders() {
                   onStatusChange={handleOrderStatus}
                   onPaymentChange={handlePaymentStatus}
                   onPrintReceipt={() => handleOpenReceipt(o.orderNumber)}
+                  deliveryBoys={deliveryBoys}
+                  busyAssign={busyAssign === o.orderNumber}
+                  onAssignRider={handleAssignRider}
                 />
               ))}
             </div>
-          </div>
+            <Pagination
+              page={pagination.page}
+              pageSize={pagination.pageSize}
+              totalItems={pagination.totalItems}
+              totalPages={pagination.totalPages}
+              onPageChange={pagination.setPage}
+              onPageSizeChange={pagination.setPageSize}
+              label="orders"
+            />
+          </>
+        ) : (
+          <>
+            <div className="rao-table-wrap">
+              <div className="rao-table-scroll">
+                <table className="rao-table">
+                  <thead>
+                    <tr>
+                      <th>Order No.</th>
+                      <th>Customer</th>
+                      <th>Amount</th>
+                      <th>Status</th>
+                      <th>Update Status</th>
+                      <th>Payment</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {pagination.paginatedItems.map((o) => (
+                      <OrderRow
+                        key={o.orderNumber}
+                        order={o}
+                        copied={copiedId === o.orderNumber}
+                        busyOrder={busyOrder === o.orderNumber}
+                        busyPayment={busyPayment === o.orderNumber}
+                        busyReceipt={busyReceipt === o.orderNumber}
+                        onCopy={() => handleCopyOrderNo(o.orderNumber)}
+                        onStatusChange={handleOrderStatus}
+                        onPaymentChange={handlePaymentStatus}
+                        onPrintReceipt={() => handleOpenReceipt(o.orderNumber)}
+                      />
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="rao-mobile-cards">
+                {pagination.paginatedItems.map((o) => (
+                  <OrderCard
+                    key={o.orderNumber}
+                    order={o}
+                    copied={copiedId === o.orderNumber}
+                    busyOrder={busyOrder === o.orderNumber}
+                    busyPayment={busyPayment === o.orderNumber}
+                    busyReceipt={busyReceipt === o.orderNumber}
+                    onCopy={() => handleCopyOrderNo(o.orderNumber)}
+                    onStatusChange={handleOrderStatus}
+                    onPaymentChange={handlePaymentStatus}
+                    onPrintReceipt={() => handleOpenReceipt(o.orderNumber)}
+                    deliveryBoys={deliveryBoys}
+                    busyAssign={busyAssign === o.orderNumber}
+                    onAssignRider={handleAssignRider}
+                  />
+                ))}
+              </div>
+            </div>
+            <Pagination
+              page={pagination.page}
+              pageSize={pagination.pageSize}
+              totalItems={pagination.totalItems}
+              totalPages={pagination.totalPages}
+              onPageChange={pagination.setPage}
+              onPageSizeChange={pagination.setPageSize}
+              label="orders"
+            />
+          </>
         )}
       </div>
 

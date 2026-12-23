@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import "../styles/Sidebar.css";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -21,6 +21,8 @@ import {
   faTruckFast,
   faClockRotateLeft,
   faIndianRupeeSign,
+  faCalendarCheck,
+  faChevronDown,
 } from "@fortawesome/free-solid-svg-icons";
 import toast from "react-hot-toast";
 
@@ -78,6 +80,11 @@ const ADMIN_ITEMS = [
     label: "Delivery Boys",
     shortLabel: "Riders",
     path: "/admin/delivery-boys",
+    children: [
+      { label: "All Riders", path: "/admin/delivery-boys", exact: true },
+      { label: "Attendance", path: "/admin/delivery-boys/attendance" },
+      { label: "Salary & Payouts", path: "/admin/delivery-boys/payouts" },
+    ],
   },
   {
     icon: faGear,
@@ -111,6 +118,12 @@ const DELIVERY_BOY_ITEMS = [
     label: "Completed",
     shortLabel: "History",
     path: "/delivery/history",
+  },
+  {
+    icon: faCalendarCheck,
+    label: "Attendance",
+    shortLabel: "Attendance",
+    path: "/delivery/attendance",
   },
   {
     icon: faIndianRupeeSign,
@@ -186,6 +199,13 @@ export default function Sidebar({ expanded, setExpanded }) {
   const navigate = useNavigate();
   const location = useLocation();
   const role = localStorage.getItem("role");
+  const [openGroups, setOpenGroups] = useState(() => ({
+    "/admin/delivery-boys": location.pathname.startsWith("/admin/delivery-boys"),
+  }));
+
+  const toggleGroup = (path) => {
+    setOpenGroups((prev) => ({ ...prev, [path]: !prev[path] }));
+  };
 
   const items =
     role === "ADMIN"
@@ -311,6 +331,7 @@ export default function Sidebar({ expanded, setExpanded }) {
 
   const handleBrandClick = () => {
     if (role === "ADMIN") go("/admin/dashboard");
+    else if (role === "DELIVERY_BOY") go("/delivery/dashboard");
     else if (role === "CUSTOMER") go("/user/dashboard");
     else go("/");
   };
@@ -356,7 +377,11 @@ export default function Sidebar({ expanded, setExpanded }) {
                   <span className="sidebar-word-bhog">BHOG</span>
                 </span>
                 <span className="sidebar-role-label">
-                  {role === "ADMIN" ? "Admin Console" : "Member Account"}
+                  {role === "ADMIN"
+                    ? "Admin Console"
+                    : role === "DELIVERY_BOY"
+                      ? "Rider Portal"
+                      : "Member Account"}
                 </span>
               </button>
 
@@ -375,17 +400,74 @@ export default function Sidebar({ expanded, setExpanded }) {
 
         {/* MENU */}
         <nav className="sidebar-menu" aria-label="Sidebar menu">
-          {items.map((item) => (
-            <Item
-              key={item.path}
-              icon={item.icon}
-              label={item.label}
-              shortLabel={item.shortLabel}
-              expanded={expanded}
-              active={isActive(item)}
-              onClick={() => go(item.path)}
-            />
-          ))}
+          {items.map((item) => {
+            if (Array.isArray(item.children) && item.children.length > 0) {
+              const parentActive = location.pathname.startsWith(item.path);
+              const groupOpen = Boolean(openGroups[item.path]) || (expanded && parentActive);
+              return (
+                <div key={item.path} className="sidebar-group">
+                  <button
+                    type="button"
+                    className={`sidebar-item ${parentActive ? "is-active" : ""}`}
+                    title={!expanded ? item.label : undefined}
+                    aria-expanded={expanded ? groupOpen : undefined}
+                    onClick={() => {
+                      if (!expanded) {
+                        go(item.path);
+                      } else {
+                        toggleGroup(item.path);
+                      }
+                    }}
+                  >
+                    <span className="sidebar-item-icon">
+                      <FontAwesomeIcon icon={item.icon} />
+                    </span>
+                    <span className="sidebar-item-text">
+                      {expanded ? item.label : item.shortLabel || item.label}
+                    </span>
+                    {expanded && (
+                      <FontAwesomeIcon
+                        icon={faChevronDown}
+                        className={`sidebar-caret ${groupOpen ? "is-open" : ""}`}
+                      />
+                    )}
+                  </button>
+
+                  {expanded && groupOpen && (
+                    <div className="sidebar-submenu">
+                      {item.children.map((sub) => {
+                        const subActive = sub.exact
+                          ? location.pathname === sub.path
+                          : location.pathname.startsWith(sub.path);
+                        return (
+                          <button
+                            key={sub.path}
+                            type="button"
+                            className={`sidebar-subitem ${subActive ? "is-active" : ""}`}
+                            onClick={() => go(sub.path)}
+                          >
+                            <span className="sidebar-subdot" aria-hidden="true" />
+                            <span>{sub.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            }
+            return (
+              <Item
+                key={item.path}
+                icon={item.icon}
+                label={item.label}
+                shortLabel={item.shortLabel}
+                expanded={expanded}
+                active={isActive(item)}
+                onClick={() => go(item.path)}
+              />
+            );
+          })}
         </nav>
 
         {/* FOOTER */}

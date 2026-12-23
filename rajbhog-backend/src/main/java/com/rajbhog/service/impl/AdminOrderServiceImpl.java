@@ -236,6 +236,14 @@ public class AdminOrderServiceImpl implements AdminOrderService {
             order.setDeliveredAt(LocalDateTime.now()); // 🔥 REQUIRED
         }
 
+        String generatedOtp = null;
+        if (newStatus == OrderStatus.OUT_FOR_DELIVERY
+                && (order.getDeliveryOtp() == null || order.getDeliveryOtp().isBlank())) {
+            generatedOtp = com.rajbhog.util.RiderPerformanceHelper.generateDeliveryOtp();
+            order.setDeliveryOtp(generatedOtp);
+            order.setDeliveryOtpGeneratedAt(LocalDateTime.now());
+        }
+
         order.setOrderStatus(newStatus);
         
      // 🔥 ADD THIS BLOCK
@@ -282,7 +290,9 @@ public class AdminOrderServiceImpl implements AdminOrderService {
              Role.CUSTOMER,
              "ORDER_STATUS",
              "Order Update · #" + order.getOrderNumber(),
-             "Your order status is now " + newStatus.name().replace('_', ' ') + ".",
+             generatedOtp != null
+                     ? "Your order is Out for Delivery! Share 4-digit OTP " + generatedOtp + " with your delivery partner on arrival."
+                     : "Your order status is now " + newStatus.name().replace('_', ' ') + ".",
              "/user/orders/" + order.getOrderNumber()
      );
      notificationService.broadcastEventToRole(

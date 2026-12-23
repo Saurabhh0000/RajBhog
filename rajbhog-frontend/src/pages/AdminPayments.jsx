@@ -23,6 +23,8 @@ import {
 } from "../api/admin/adminPaymentApi";
 import AdminSelect from "../components/AdminSelect";
 import PageLoader from "../components/PageLoader";
+import Pagination from "../components/Pagination";
+import { usePagination } from "../hooks/usePagination";
 import { getErrorMessage } from "../utils/getErrorMessage";
 import { useLiveUpdates } from "../hooks/useLiveUpdates";
 import "../styles/AdminConsole.css";
@@ -125,6 +127,8 @@ export default function AdminPayments() {
       return matchSearch && matchStatus && matchMethod;
     });
   }, [payments, search, statusFilter, methodFilter]);
+
+  const pagination = usePagination(filtered, 6);
 
   const changeStatus = async (orderNumber, status) => {
     try {
@@ -363,49 +367,9 @@ export default function AdminPayments() {
             </p>
           </div>
         ) : viewMode === "grid" ? (
-          <div className="radx-grid">
-            {filtered.map((p) => (
-              <PaymentCard
-                key={p.orderNumber}
-                payment={p}
-                busy={busyOrder === p.orderNumber}
-                copied={copiedId === p.orderNumber}
-                onCopy={() => copyText(p.orderNumber, p.orderNumber)}
-                onStatusChange={changeStatus}
-              />
-            ))}
-          </div>
-        ) : (
-          <div className="radx-table-wrap">
-            <div className="radx-table-scroll">
-              <table className="radx-table">
-                <thead>
-                  <tr>
-                    <th>Order No.</th>
-                    <th>Customer</th>
-                    <th>Amount</th>
-                    <th>Method</th>
-                    <th>Status</th>
-                    <th>Transaction ID</th>
-                    <th>Update</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filtered.map((p) => (
-                    <PaymentRow
-                      key={p.orderNumber}
-                      payment={p}
-                      busy={busyOrder === p.orderNumber}
-                      copied={copiedId === p.orderNumber}
-                      onCopy={() => copyText(p.orderNumber, p.orderNumber)}
-                      onStatusChange={changeStatus}
-                    />
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <div className="radx-mobile-cards">
-              {filtered.map((p) => (
+          <>
+            <div className="radx-grid">
+              {pagination.paginatedItems.map((p) => (
                 <PaymentCard
                   key={p.orderNumber}
                   payment={p}
@@ -416,7 +380,69 @@ export default function AdminPayments() {
                 />
               ))}
             </div>
-          </div>
+            <Pagination
+              page={pagination.page}
+              pageSize={pagination.pageSize}
+              totalItems={pagination.totalItems}
+              totalPages={pagination.totalPages}
+              onPageChange={pagination.setPage}
+              onPageSizeChange={pagination.setPageSize}
+              label="payments"
+            />
+          </>
+        ) : (
+          <>
+            <div className="radx-table-wrap">
+              <div className="radx-table-scroll">
+                <table className="radx-table">
+                  <thead>
+                    <tr>
+                      <th>Order No.</th>
+                      <th>Customer</th>
+                      <th>Amount</th>
+                      <th>Method</th>
+                      <th>Status</th>
+                      <th>Transaction ID</th>
+                      <th>Update</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {pagination.paginatedItems.map((p) => (
+                      <PaymentRow
+                        key={p.orderNumber}
+                        payment={p}
+                        busy={busyOrder === p.orderNumber}
+                        copied={copiedId === p.orderNumber}
+                        onCopy={() => copyText(p.orderNumber, p.orderNumber)}
+                        onStatusChange={changeStatus}
+                      />
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <div className="radx-mobile-cards">
+                {pagination.paginatedItems.map((p) => (
+                  <PaymentCard
+                    key={p.orderNumber}
+                    payment={p}
+                    busy={busyOrder === p.orderNumber}
+                    copied={copiedId === p.orderNumber}
+                    onCopy={() => copyText(p.orderNumber, p.orderNumber)}
+                    onStatusChange={changeStatus}
+                  />
+                ))}
+              </div>
+            </div>
+            <Pagination
+              page={pagination.page}
+              pageSize={pagination.pageSize}
+              totalItems={pagination.totalItems}
+              totalPages={pagination.totalPages}
+              onPageChange={pagination.setPage}
+              onPageSizeChange={pagination.setPageSize}
+              label="payments"
+            />
+          </>
         )}
       </div>
     </div>
