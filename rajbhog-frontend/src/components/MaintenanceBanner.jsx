@@ -3,7 +3,7 @@ import { AlertTriangle, X } from "lucide-react";
 import axiosInstance from "../api/axiosInstance";
 import { useLiveUpdates } from "../hooks/useLiveUpdates";
 
-export default function MaintenanceBanner({ className = "full" }) {
+export default function MaintenanceBanner() {
   const role = localStorage.getItem("role");
   const [settings, setSettings] = useState(null);
   const [dismissed, setDismissed] = useState(false);
@@ -49,7 +49,7 @@ export default function MaintenanceBanner({ className = "full" }) {
     <div
       role="status"
       aria-live="polite"
-      className={`rb-maintenance-banner ${className}`}
+      className="rb-maintenance-banner"
     >
       <span className="rb-maintenance-icon" aria-hidden="true">
         <AlertTriangle size={14} />

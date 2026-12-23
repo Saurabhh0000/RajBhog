@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import NotificationBell from "./NotificationBell";
 import MaintenanceBanner from "./MaintenanceBanner";
+import ServiceHoursBanner from "./ServiceHoursBanner";
 import PromoBannerBar from "./PromoBannerBar";
 import "../styles/Navbar.css";
 
@@ -261,16 +262,15 @@ export default function Navbar({
         </div>
       </header>
 
-      <MaintenanceBanner
-        className={`${role ? "with-sidebar" : "full"} ${
+      <div
+        className={`rb-banner-stack ${role ? "with-sidebar" : "full"} ${
           role && expanded ? "is-expanded" : ""
         }`}
-      />
-      <PromoBannerBar
-        className={`${role ? "with-sidebar" : "full"} ${
-          role && expanded ? "is-expanded" : ""
-        }`}
-      />
+      >
+        <MaintenanceBanner />
+        <ServiceHoursBanner />
+        <PromoBannerBar />
+      </div>
 
       {/* MOBILE GUEST DRAWER */}
       {!role && (

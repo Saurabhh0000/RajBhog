@@ -83,6 +83,11 @@ public class PaymentServiceImpl implements PaymentService {
         if (settings.isMaintenanceMode()) {
             throw new OrderException("Store is currently in maintenance mode. Orders cannot be processed right now.");
         }
+        if (!storeSettingService.isServiceOpenNow(settings)) {
+            throw new OrderException("Orders are accepted only between "
+                    + storeSettingService.formatServiceHoursLabel(settings)
+                    + ". Please place your order during service hours.");
+        }
         if (request.getPaymentMethod() == PaymentMethod.COD && !settings.isEnableCod()) {
             throw new OrderException("Cash on Delivery (COD) is currently disabled.");
         }
@@ -322,6 +327,11 @@ public void verifyRazorpayPayment(
         if (settings.isMaintenanceMode()) {
             throw new OrderException("Store is currently in maintenance mode. New orders are temporarily paused.");
         }
+        if (!storeSettingService.isServiceOpenNow(settings)) {
+            throw new OrderException("Orders are accepted only between "
+                    + storeSettingService.formatServiceHoursLabel(settings)
+                    + ". Please place your order during service hours.");
+        }
         if (!settings.isEnableOnline()) {
             throw new OrderException("Online payments are currently disabled. Please choose Cash on Delivery.");
         }
@@ -425,6 +435,11 @@ public void verifyRazorpayPayment(
         StoreSettingResponse settings = storeSettingService.getAdminSettings();
         if (settings.isMaintenanceMode()) {
             throw new OrderException("Store is currently in maintenance mode. New orders are temporarily paused.");
+        }
+        if (!storeSettingService.isServiceOpenNow(settings)) {
+            throw new OrderException("Orders are accepted only between "
+                    + storeSettingService.formatServiceHoursLabel(settings)
+                    + ". Please place your order during service hours.");
         }
         if (!settings.isEnableOnline()) {
             throw new OrderException("Online payments are currently disabled.");

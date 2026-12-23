@@ -86,6 +86,11 @@ public class OrderServiceImpl implements OrderService {
 		if (settings.isMaintenanceMode()) {
 			throw new OrderException("Store is currently in maintenance mode. New orders are temporarily paused.");
 		}
+		if (!storeSettingService.isServiceOpenNow(settings)) {
+			throw new OrderException("Orders are accepted only between "
+					+ storeSettingService.formatServiceHoursLabel(settings)
+					+ ". Please place your order during service hours.");
+		}
 		
 		BigDecimal walletUsed = BigDecimal.ZERO;
 

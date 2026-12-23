@@ -24,7 +24,13 @@ import {
 } from "../api/user/cartApi";
 import { getMyAddresses } from "../api/user/addressApi";
 import { getAvailableCoupons } from "../api/user/couponApi";
+import axiosInstance from "../api/axiosInstance";
 import PageLoader from "../components/PageLoader";
+import { useLiveUpdates } from "../hooks/useLiveUpdates";
+import {
+  formatServiceHoursRange,
+  isServiceOpenClient,
+} from "../utils/serviceHours";
 import "../styles/UserPortal.css";
 
 export default function UserCart() {
@@ -35,6 +41,30 @@ export default function UserCart() {
   const [defaultAddress, setDefaultAddress] = useState(null);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState(null);
+  const [storeSettings, setStoreSettings] = useState(null);
+  const [, setClockTick] = useState(0);
+
+  useEffect(() => {
+    axiosInstance
+      .get("/api/settings/public")
+      .then((res) => {
+        if (res?.data) setStoreSettings(res.data);
+      })
+      .catch(() => {});
+    const t = setInterval(() => setClockTick((v) => v + 1), 30000);
+    return () => clearInterval(t);
+  }, []);
+
+  useLiveUpdates(["SETTINGS_UPDATED"], (payload) => {
+    if (payload) setStoreSettings((prev) => ({ ...(prev || {}), ...payload }));
+  });
+
+  const serviceClosed = Boolean(
+    storeSettings &&
+      (storeSettings.maintenanceMode ||
+        (storeSettings.enforceServiceHours !== false &&
+          !isServiceOpenClient(storeSettings))),
+  );
 
   const loadCart = async () => {
     try {
@@ -125,6 +155,14 @@ export default function UserCart() {
   };
 
   const proceedToCheckout = () => {
+    if (serviceClosed) {
+      toast.error(
+        storeSettings?.maintenanceMode
+          ? "Store is currently in maintenance mode."
+          : `Orders are accepted daily from ${formatServiceHoursRange(storeSettings)}.`,
+      );
+      return;
+    }
     if (!defaultAddress) {
       toast.error("Please add a delivery address before checkout");
       navigate("/user/settings");
@@ -461,14 +499,39 @@ export default function UserCart() {
               )}
             </div>
 
+            {serviceClosed && (
+              <div
+                style={{
+                  marginBottom: 12,
+                  padding: "10px 12px",
+                  borderRadius: 10,
+                  background: "rgba(185, 28, 28, 0.08)",
+                  border: "1px solid rgba(185, 28, 28, 0.22)",
+                  color: "#7f1d1d",
+                  fontSize: "0.8rem",
+                  fontWeight: 600,
+                }}
+              >
+                {storeSettings?.maintenanceMode
+                  ? "Store is currently in Maintenance Mode. New orders are paused."
+                  : `Orders are accepted only between ${formatServiceHoursRange(storeSettings)}.`}
+              </div>
+            )}
+
             <button
               type="button"
               className="rup-btn-primary"
               style={{ width: "100%", minHeight: 46 }}
-              disabled={!defaultAddress}
+              disabled={!defaultAddress || serviceClosed}
               onClick={proceedToCheckout}
             >
-              <span>Proceed to Checkout</span>
+              <span>
+                {serviceClosed
+                  ? storeSettings?.maintenanceMode
+                    ? "Store Under Maintenance"
+                    : `Orders Open ${formatServiceHoursRange(storeSettings)}`
+                  : "Proceed to Checkout"}
+              </span>
               <ArrowRight size={16} />
             </button>
           </div>

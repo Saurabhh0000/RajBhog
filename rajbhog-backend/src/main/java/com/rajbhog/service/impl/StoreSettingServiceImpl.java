@@ -1,5 +1,10 @@
 package com.rajbhog.service.impl;
 
+import java.time.LocalTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.Locale;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -44,6 +49,10 @@ public class StoreSettingServiceImpl implements StoreSettingService {
                 .enableCod(s.isEnableCod())
                 .enableOnline(s.isEnableOnline())
                 .maintenanceMode(s.isMaintenanceMode())
+                .enforceServiceHours(resolveEnforceHours(s))
+                .serviceStartTime(resolveStartTime(s))
+                .serviceEndTime(resolveEndTime(s))
+                .serviceOpenNow(computeServiceOpenNow(resolveEnforceHours(s), resolveStartTime(s), resolveEndTime(s)))
                 .updatedAt(s.getUpdatedAt())
                 .build();
     }
@@ -67,6 +76,9 @@ public class StoreSettingServiceImpl implements StoreSettingService {
         setting.setEnableCod(request.isEnableCod());
         setting.setEnableOnline(request.isEnableOnline());
         setting.setMaintenanceMode(request.isMaintenanceMode());
+        setting.setEnforceServiceHours(request.getEnforceServiceHours() != null ? request.getEnforceServiceHours() : true);
+        setting.setServiceStartTime(normalizeTime(request.getServiceStartTime(), "07:00"));
+        setting.setServiceEndTime(normalizeTime(request.getServiceEndTime(), "21:30"));
 
         setting.setNotifyOrders(request.isNotifyOrders());
         setting.setNotifyReturns(request.isNotifyReturns());
@@ -107,6 +119,9 @@ public class StoreSettingServiceImpl implements StoreSettingService {
                 .enableCod(true)
                 .enableOnline(true)
                 .maintenanceMode(false)
+                .enforceServiceHours(true)
+                .serviceStartTime("07:00")
+                .serviceEndTime("21:30")
                 .notifyOrders(true)
                 .notifyReturns(true)
                 .notifyContacts(true)
@@ -128,6 +143,10 @@ public class StoreSettingServiceImpl implements StoreSettingService {
                 .enableCod(s.isEnableCod())
                 .enableOnline(s.isEnableOnline())
                 .maintenanceMode(s.isMaintenanceMode())
+                .enforceServiceHours(resolveEnforceHours(s))
+                .serviceStartTime(resolveStartTime(s))
+                .serviceEndTime(resolveEndTime(s))
+                .serviceOpenNow(computeServiceOpenNow(resolveEnforceHours(s), resolveStartTime(s), resolveEndTime(s)))
                 .notifyOrders(s.isNotifyOrders())
                 .notifyReturns(s.isNotifyReturns())
                 .notifyContacts(s.isNotifyContacts())
@@ -135,6 +154,67 @@ public class StoreSettingServiceImpl implements StoreSettingService {
                 .updatedBy(s.getUpdatedBy())
                 .updatedAt(s.getUpdatedAt())
                 .build();
+    }
+
+    @Override
+    public boolean isServiceOpenNow(StoreSettingResponse settings) {
+        if (settings == null || !settings.isEnforceServiceHours()) {
+            return true;
+        }
+        return computeServiceOpenNow(true, settings.getServiceStartTime(), settings.getServiceEndTime());
+    }
+
+    @Override
+    public String formatServiceHoursLabel(StoreSettingResponse settings) {
+        String start = settings != null ? settings.getServiceStartTime() : "07:00";
+        String end = settings != null ? settings.getServiceEndTime() : "21:30";
+        return format12h(start, "7:00 AM") + " – " + format12h(end, "9:30 PM");
+    }
+
+    private boolean resolveEnforceHours(StoreSetting s) {
+        return s.getEnforceServiceHours() == null || Boolean.TRUE.equals(s.getEnforceServiceHours());
+    }
+
+    private String resolveStartTime(StoreSetting s) {
+        return normalizeTime(s.getServiceStartTime(), "07:00");
+    }
+
+    private String resolveEndTime(StoreSetting s) {
+        return normalizeTime(s.getServiceEndTime(), "21:30");
+    }
+
+    private String normalizeTime(String raw, String fallback) {
+        if (raw == null || raw.isBlank()) return fallback;
+        try {
+            LocalTime parsed = LocalTime.parse(raw.trim());
+            return parsed.format(DateTimeFormatter.ofPattern("HH:mm"));
+        } catch (Exception e) {
+            return fallback;
+        }
+    }
+
+    private boolean computeServiceOpenNow(boolean enforce, String startStr, String endStr) {
+        if (!enforce) return true;
+        try {
+            LocalTime now = LocalTime.now(ZoneId.of("Asia/Kolkata"));
+            LocalTime start = LocalTime.parse(normalizeTime(startStr, "07:00"));
+            LocalTime end = LocalTime.parse(normalizeTime(endStr, "21:30"));
+            if (!end.isBefore(start)) {
+                return !now.isBefore(start) && !now.isAfter(end);
+            }
+            return !now.isBefore(start) || !now.isAfter(end);
+        } catch (Exception e) {
+            return true;
+        }
+    }
+
+    private String format12h(String raw, String fallback) {
+        try {
+            LocalTime t = LocalTime.parse(normalizeTime(raw, "07:00"));
+            return t.format(DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH)).toUpperCase(Locale.ENGLISH);
+        } catch (Exception e) {
+            return fallback;
+        }
     }
 
     private String trimOrEmpty(String value) {

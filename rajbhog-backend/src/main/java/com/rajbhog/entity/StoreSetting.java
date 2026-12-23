@@ -64,6 +64,15 @@ public class StoreSetting {
     @Column(nullable = false)
     private boolean maintenanceMode;
 
+    @Column
+    private Boolean enforceServiceHours;
+
+    @Column(length = 10)
+    private String serviceStartTime;
+
+    @Column(length = 10)
+    private String serviceEndTime;
+
     @Column(nullable = false)
     private boolean notifyOrders;
 

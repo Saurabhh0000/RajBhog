@@ -23,7 +23,7 @@ function formatDiscount(c) {
   return `₹${Number(c.discountValue)} OFF`;
 }
 
-export default function PromoBannerBar({ className = "full" }) {
+export default function PromoBannerBar() {
   const role = localStorage.getItem("role");
   const isVisibleRole = !role || role === "CUSTOMER";
 
@@ -49,7 +49,11 @@ export default function PromoBannerBar({ className = "full" }) {
           : getPublicBannerCoupons().catch(() => ({ data: [] })),
       ]);
 
-      setMaintenanceMode(Boolean(settingsRes?.data?.maintenanceMode));
+      setMaintenanceMode(
+        Boolean(settingsRes?.data?.maintenanceMode) ||
+          (settingsRes?.data?.enforceServiceHours !== false &&
+            settingsRes?.data?.serviceOpenNow === false),
+      );
 
       if (role === "CUSTOMER") {
         const list = couponRes?.data?.bannerCoupons || [];
@@ -112,7 +116,7 @@ export default function PromoBannerBar({ className = "full" }) {
     <div
       role="region"
       aria-label="Storefront promotion"
-      className={`rb-promo-bar ${className}`}
+      className="rb-promo-bar"
     >
       <span className="rb-promo-bar-badge">
         <Sparkles size={12} />

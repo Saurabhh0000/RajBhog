@@ -75,12 +75,37 @@
   left: 0;
 }
 
-.rb-maintenance-banner {
+.rb-banner-stack {
   position: fixed;
   top: 74px;
   right: 0;
   left: 0;
   z-index: 990;
+  display: flex;
+  flex-direction: column;
+  transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.rb-banner-stack.with-sidebar {
+  left: 84px;
+}
+
+.rb-banner-stack.with-sidebar.is-expanded {
+  left: 260px;
+}
+
+.rb-banner-stack.full {
+  left: 0;
+}
+
+@media (max-width: 900px) {
+  .rb-banner-stack.with-sidebar,
+  .rb-banner-stack.with-sidebar.is-expanded {
+    left: 0;
+  }
+}
+
+.rb-maintenance-banner {
   background: linear-gradient(90deg, #4a0d20 0%, #6d1431 55%, #4a0d20 100%);
   color: #fcf8f2;
   border-bottom: 1.5px solid rgba(244, 196, 48, 0.45);
@@ -93,26 +118,59 @@
   font-family: "Manrope", system-ui, -apple-system, sans-serif;
   font-size: 0.82rem;
   font-weight: 600;
-  transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.rb-maintenance-banner.with-sidebar {
-  left: 84px;
+.rb-hours-banner {
+  padding: 7px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  font-family: "Manrope", system-ui, -apple-system, sans-serif;
+  font-size: 0.8rem;
+  font-weight: 600;
+  border-bottom: 1px solid rgba(139, 30, 63, 0.14);
 }
 
-.rb-maintenance-banner.with-sidebar.is-expanded {
-  left: 260px;
+.rb-hours-banner.is-open {
+  background: linear-gradient(90deg, #f3faf5 0%, #eaf6ee 50%, #f3faf5 100%);
+  color: #14532d;
+  border-bottom-color: rgba(21, 128, 61, 0.22);
 }
 
-.rb-maintenance-banner.full {
-  left: 0;
+.rb-hours-banner.is-closed {
+  background: linear-gradient(90deg, #5b1027 0%, #7a1836 55%, #5b1027 100%);
+  color: #fcf8f2;
+  border-bottom-color: rgba(244, 196, 48, 0.4);
 }
 
-@media (max-width: 900px) {
-  .rb-maintenance-banner.with-sidebar,
-  .rb-maintenance-banner.with-sidebar.is-expanded {
-    left: 0;
-  }
+.rb-hours-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.rb-hours-banner.is-open .rb-hours-icon {
+  background: rgba(21, 128, 61, 0.14);
+  color: #15803d;
+}
+
+.rb-hours-banner.is-closed .rb-hours-icon {
+  background: rgba(244, 196, 48, 0.2);
+  color: #f4c430;
+}
+
+.rb-hours-text {
+  text-align: center;
+  line-height: 1.35;
+}
+
+.rb-hours-banner.is-closed .rb-hours-text strong {
+  color: #f4c430;
 }
 
 .rb-maintenance-icon {
@@ -154,11 +212,6 @@
 
 /* ── STOREFRONT PROMO BANNER BAR ── */
 .rb-promo-bar {
-  position: fixed;
-  top: 74px;
-  right: 0;
-  left: 0;
-  z-index: 985;
   background: linear-gradient(90deg, #fff7e6 0%, #fef0cd 50%, #fff7e6 100%);
   color: #3d0919;
   border-bottom: 1px solid rgba(200, 143, 25, 0.35);
@@ -172,19 +225,6 @@
   font-family: "Manrope", system-ui, -apple-system, sans-serif;
   font-size: 0.81rem;
   font-weight: 600;
-  transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.rb-promo-bar.with-sidebar {
-  left: 84px;
-}
-
-.rb-promo-bar.with-sidebar.is-expanded {
-  left: 260px;
-}
-
-.rb-promo-bar.full {
-  left: 0;
 }
 
 .rb-promo-bar-badge {

@@ -36,6 +36,10 @@ import { fetchWallet } from "../api/user/walletApi";
 import axiosInstance from "../api/axiosInstance";
 import PageLoader from "../components/PageLoader";
 import { useLiveUpdates } from "../hooks/useLiveUpdates";
+import {
+  formatServiceHoursRange,
+  isServiceOpenClient,
+} from "../utils/serviceHours";
 import "../styles/UserPortal.css";
 
 const PAYMENT_OPTIONS = [
@@ -84,7 +88,21 @@ export default function Checkout() {
     enableCod: true,
     enableOnline: true,
     maintenanceMode: false,
+    enforceServiceHours: true,
+    serviceStartTime: "07:00",
+    serviceEndTime: "21:30",
   });
+  const [, setClockTick] = useState(0);
+
+  useEffect(() => {
+    const t = setInterval(() => setClockTick((v) => v + 1), 30000);
+    return () => clearInterval(t);
+  }, []);
+
+  const serviceClosed = Boolean(
+    storeSettings.enforceServiceHours !== false &&
+      !isServiceOpenClient(storeSettings),
+  );
 
   const loadData = useCallback(async () => {
     try {
@@ -249,6 +267,12 @@ export default function Checkout() {
     if (storeSettings.maintenanceMode) {
       toast.error(
         "Store is currently in maintenance mode. New orders are temporarily paused.",
+      );
+      return;
+    }
+    if (serviceClosed) {
+      toast.error(
+        `Orders are accepted only between ${formatServiceHoursRange(storeSettings)}. Please try again during service hours.`,
       );
       return;
     }
@@ -580,7 +604,7 @@ export default function Checkout() {
               </div>
             </div>
 
-            {storeSettings.maintenanceMode && (
+            {(storeSettings.maintenanceMode || serviceClosed) && (
               <div
                 style={{
                   display: "flex",
@@ -598,7 +622,16 @@ export default function Checkout() {
               >
                 <AlertTriangle size={18} style={{ flexShrink: 0, marginTop: 2 }} />
                 <span>
-                  Store is currently in <strong>Maintenance Mode</strong>. New orders are temporarily paused.
+                  {storeSettings.maintenanceMode ? (
+                    <>
+                      Store is currently in <strong>Maintenance Mode</strong>. New orders are temporarily paused.
+                    </>
+                  ) : (
+                    <>
+                      Store is currently <strong>Closed</strong>. Orders are accepted daily from{" "}
+                      <strong>{formatServiceHoursRange(storeSettings)}</strong>.
+                    </>
+                  )}
                 </span>
               </div>
             )}
@@ -849,6 +882,7 @@ export default function Checkout() {
                 disabled={
                   loading ||
                   storeSettings.maintenanceMode ||
+                  serviceClosed ||
                   (!isFullyPaid && availablePaymentOptions.length === 0)
                 }
                 onClick={handlePlaceOrder}
@@ -856,7 +890,9 @@ export default function Checkout() {
                 <CheckCircle size={17} />
                 {storeSettings.maintenanceMode
                   ? "Store Under Maintenance"
-                  : !isFullyPaid && availablePaymentOptions.length === 0
+                  : serviceClosed
+                    ? `Store Closed (${formatServiceHoursRange(storeSettings)})`
+                    : !isFullyPaid && availablePaymentOptions.length === 0
                     ? "Payments Temporarily Unavailable"
                     : loading
                       ? isFullyPaid || paymentMethod === "COD"

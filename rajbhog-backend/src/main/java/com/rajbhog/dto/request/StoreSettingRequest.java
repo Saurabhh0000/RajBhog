@@ -43,6 +43,9 @@ public class StoreSettingRequest {
     private boolean enableCod;
     private boolean enableOnline;
     private boolean maintenanceMode;
+    private Boolean enforceServiceHours;
+    private String serviceStartTime;
+    private String serviceEndTime;
 
     private boolean notifyOrders;
     private boolean notifyReturns;

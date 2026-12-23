@@ -27,6 +27,10 @@ public class StoreSettingResponse {
     private boolean enableCod;
     private boolean enableOnline;
     private boolean maintenanceMode;
+    private boolean enforceServiceHours;
+    private String serviceStartTime;
+    private String serviceEndTime;
+    private boolean serviceOpenNow;
 
     private boolean notifyOrders;
     private boolean notifyReturns;

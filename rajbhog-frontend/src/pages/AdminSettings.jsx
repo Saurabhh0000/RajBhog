@@ -26,6 +26,7 @@ import {
   validatePhone,
   validateText,
 } from "../utils/validators";
+import { isServiceOpenClient, formatServiceHoursRange } from "../utils/serviceHours";
 import "../styles/AdminConsole.css";
 
 const DEFAULT_SETTINGS = {
@@ -42,6 +43,9 @@ const DEFAULT_SETTINGS = {
   enableCod: true,
   enableOnline: true,
   maintenanceMode: false,
+  enforceServiceHours: true,
+  serviceStartTime: "07:00",
+  serviceEndTime: "21:30",
 
   notifyOrders: true,
   notifyReturns: true,
@@ -87,6 +91,12 @@ export default function AdminSettings() {
           enableCod: Boolean(d.enableCod),
           enableOnline: Boolean(d.enableOnline),
           maintenanceMode: Boolean(d.maintenanceMode),
+          enforceServiceHours:
+            d.enforceServiceHours === undefined
+              ? true
+              : Boolean(d.enforceServiceHours),
+          serviceStartTime: d.serviceStartTime || "07:00",
+          serviceEndTime: d.serviceEndTime || "21:30",
           notifyOrders: Boolean(d.notifyOrders),
           notifyReturns: Boolean(d.notifyReturns),
           notifyContacts: Boolean(d.notifyContacts),
@@ -436,6 +446,67 @@ export default function AdminSettings() {
                         update({ maintenanceMode: !settings.maintenanceMode })
                       }
                     />
+                    <ToggleRow
+                      title="Service Hours Banner & Order Cutoff"
+                      desc="Show daily service hours banner and pause new orders outside service hours"
+                      checked={settings.enforceServiceHours}
+                      onToggle={() =>
+                        update({
+                          enforceServiceHours: !settings.enforceServiceHours,
+                        })
+                      }
+                    />
+                    {settings.enforceServiceHours && (
+                      <div className="radx-form-grid" style={{ marginTop: 12 }}>
+                        <div className="radx-field">
+                          <label className="radx-label">
+                            Service Start Time (IST)
+                          </label>
+                          <input
+                            type="time"
+                            className="radx-input"
+                            value={settings.serviceStartTime || "07:00"}
+                            onChange={(e) =>
+                              update({ serviceStartTime: e.target.value })
+                            }
+                          />
+                        </div>
+                        <div className="radx-field">
+                          <label className="radx-label">
+                            Service End Time (IST)
+                          </label>
+                          <input
+                            type="time"
+                            className="radx-input"
+                            value={settings.serviceEndTime || "21:30"}
+                            onChange={(e) =>
+                              update({ serviceEndTime: e.target.value })
+                            }
+                          />
+                        </div>
+                        <div
+                          className="radx-field"
+                          style={{ gridColumn: "1 / -1", marginTop: -4 }}
+                        >
+                          <span
+                            style={{
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: 8,
+                              fontSize: "0.8rem",
+                              fontWeight: 700,
+                              color: isServiceOpenClient(settings)
+                                ? "#15803d"
+                                : "#b91c1c",
+                            }}
+                          >
+                            {isServiceOpenClient(settings)
+                              ? `Currently Open (${formatServiceHoursRange(settings)}) — Orders are being accepted.`
+                              : `Currently Closed (${formatServiceHoursRange(settings)}) — New orders are paused until opening time.`}
+                          </span>
+                        </div>
+                      </div>
+                    )}
                   </>
                 )}
 

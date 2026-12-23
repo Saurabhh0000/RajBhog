@@ -10,4 +10,8 @@ public interface StoreSettingService {
     StoreSettingResponse getPublicSettings();
 
     StoreSettingResponse updateSettings(StoreSettingRequest request, String updatedBy);
+
+    boolean isServiceOpenNow(StoreSettingResponse settings);
+
+    String formatServiceHoursLabel(StoreSettingResponse settings);
 }
