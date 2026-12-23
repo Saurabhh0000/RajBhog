@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
 import {
   Bike,
+  Eye,
   FileText,
   History,
   Pencil,
@@ -31,6 +32,7 @@ import {
 import PageLoader from "../components/PageLoader";
 import AdminSelect from "../components/AdminSelect";
 import Pagination from "../components/Pagination";
+import RiderDetailsModal from "../components/RiderDetailsModal";
 import RiderPayoutDestinationCard from "../components/RiderPayoutDestinationCard";
 import SalarySlipModal from "../components/SalarySlipModal";
 import { usePagination } from "../hooks/usePagination";
@@ -144,6 +146,7 @@ export default function AdminDeliveryBoys() {
   const [hikeNotes, setHikeNotes] = useState("");
   const [savingHike, setSavingHike] = useState(false);
   const [slipPayout, setSlipPayout] = useState(null);
+  const [viewRider, setViewRider] = useState(null);
 
   const loadRiders = useCallback((isRefresh = false) => {
     if (isRefresh) setRefreshing(true);
@@ -721,6 +724,16 @@ export default function AdminDeliveryBoys() {
                             </td>
                             <td>
                               <div className="radb-row-actions">
+                                <button
+                                  type="button"
+                                  className="radb-mini-btn"
+                                  onClick={() => setViewRider(rider)}
+                                  title="View full rider details"
+                                  aria-label={`View details for ${rider.fullName}`}
+                                  style={{ color: "#6d1431", borderColor: "#eadfce" }}
+                                >
+                                  <Eye size={13} />
+                                </button>
                                 <button
                                   type="button"
                                   className="radb-mini-btn is-gold"
@@ -1376,6 +1389,12 @@ export default function AdminDeliveryBoys() {
             </div>
           </div>
         </div>
+      )}
+      {viewRider && (
+        <RiderDetailsModal
+          rider={viewRider}
+          onClose={() => setViewRider(null)}
+        />
       )}
       {slipPayout && (
         <SalarySlipModal

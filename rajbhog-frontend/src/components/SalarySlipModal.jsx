@@ -4,7 +4,6 @@ import toast from "react-hot-toast";
 import { Download, ExternalLink, FileText, X } from "lucide-react";
 import PageLoader from "./PageLoader";
 import { getErrorMessage } from "../utils/getErrorMessage";
-import "../styles/AdminDeliveryBoys.css";
 
 export default function SalarySlipModal({ payout, fetchBlob, onClose }) {
   const [blobUrl, setBlobUrl] = useState("");
@@ -81,38 +80,95 @@ export default function SalarySlipModal({ payout, fetchBlob, onClose }) {
 
   return createPortal(
     <div
-      className="radb-backdrop"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-label={`Salary slip ${slipNo}`}
-      style={{ zIndex: 1500 }}
+      style={{
+        position: "fixed",
+        inset: 0,
+        zIndex: 1500,
+        background: "rgba(18, 4, 10, 0.72)",
+        backdropFilter: "blur(6px)",
+        WebkitBackdropFilter: "blur(6px)",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        padding: 16,
+      }}
     >
       <div
-        className="radb-modal"
         onClick={(e) => e.stopPropagation()}
         style={{
-          maxWidth: 860,
-          width: "96vw",
-          height: "88vh",
+          width: "100%",
+          maxWidth: 920,
+          height: "90vh",
+          borderRadius: 20,
+          overflow: "hidden",
           display: "flex",
           flexDirection: "column",
+          background: "#ffffff",
+          border: "1px solid rgba(212, 150, 26, 0.35)",
+          boxShadow: "0 32px 72px -18px rgba(10, 2, 6, 0.65)",
+          fontFamily: "'Manrope', system-ui, -apple-system, sans-serif",
         }}
       >
+        {/* Solid Royal Maroon Branded Header */}
         <div
-          className="radb-modal-head"
-          style={{ flexShrink: 0, flexWrap: "wrap", gap: 10 }}
+          style={{
+            flexShrink: 0,
+            padding: "14px 20px",
+            background: "linear-gradient(135deg, #4c0d21 0%, #6d1431 100%)",
+            borderBottom: "3px solid #d4961a",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            flexWrap: "wrap",
+            gap: 12,
+          }}
         >
-          <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
-            <FileText size={18} color="#6d1431" style={{ flexShrink: 0 }} />
+          <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
+            <span
+              style={{
+                width: 40,
+                height: 40,
+                borderRadius: 12,
+                background: "rgba(253, 230, 138, 0.16)",
+                border: "1px solid rgba(253, 230, 138, 0.38)",
+                color: "#fde68a",
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                flexShrink: 0,
+              }}
+            >
+              <FileText size={19} />
+            </span>
             <div style={{ minWidth: 0 }}>
-              <h3 style={{ margin: 0, fontSize: "1.15rem" }}>
-                Salary Slip · {slipNo}
+              <h3
+                style={{
+                  margin: 0,
+                  fontFamily: "'Cormorant Garamond', Georgia, serif",
+                  fontSize: "1.45rem",
+                  fontWeight: 700,
+                  lineHeight: 1.15,
+                  color: "#ffffff",
+                  letterSpacing: "0.01em",
+                }}
+              >
+                Salary Slip · <span style={{ color: "#fde68a" }}>{slipNo}</span>
               </h3>
-              <span style={{ fontSize: "0.75rem", color: "#766267", fontWeight: 600 }}>
-                {payout?.periodLabel} · {payout?.payoutType} ·{" "}
+              <p
+                style={{
+                  margin: "2px 0 0",
+                  fontSize: "0.76rem",
+                  fontWeight: 600,
+                  color: "rgba(255, 255, 255, 0.82)",
+                }}
+              >
+                {payout?.periodLabel || "Current Period"} · {payout?.payoutType || "SALARY"} ·{" "}
                 {String(payout?.paymentMethod || "").replace(/_/g, " ")}
-              </span>
+              </p>
             </div>
           </div>
 
@@ -123,39 +179,76 @@ export default function SalarySlipModal({ payout, fetchBlob, onClose }) {
                   href={blobUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="radb-btn-outline"
-                  style={{ height: 34, padding: "0 12px", textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 5, fontSize: "0.76rem" }}
+                  style={{
+                    height: 36,
+                    padding: "0 14px",
+                    borderRadius: 999,
+                    border: "1px solid rgba(255, 255, 255, 0.36)",
+                    background: "rgba(255, 255, 255, 0.14)",
+                    color: "#ffffff",
+                    textDecoration: "none",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 6,
+                    fontSize: "0.78rem",
+                    fontWeight: 700,
+                  }}
                 >
-                  <ExternalLink size={13} />
+                  <ExternalLink size={14} />
                   <span>Open</span>
                 </a>
                 <button
                   type="button"
-                  className="radb-btn-primary"
                   onClick={handleDownload}
-                  style={{ height: 34, padding: "0 13px", fontSize: "0.76rem" }}
+                  style={{
+                    height: 36,
+                    padding: "0 16px",
+                    borderRadius: 999,
+                    border: "1px solid #f4c430",
+                    background: "linear-gradient(135deg, #f4c430 0%, #d4961a 100%)",
+                    color: "#1e0d12",
+                    cursor: "pointer",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 6,
+                    fontSize: "0.78rem",
+                    fontWeight: 800,
+                    boxShadow: "0 6px 16px -6px rgba(212, 150, 26, 0.6)",
+                  }}
                 >
-                  <Download size={13} />
+                  <Download size={14} />
                   <span>Download PDF</span>
                 </button>
               </>
             )}
             <button
               type="button"
-              className="radb-icon-close"
               onClick={onClose}
               aria-label="Close salary slip"
+              style={{
+                width: 36,
+                height: 36,
+                borderRadius: 10,
+                border: "1px solid rgba(255, 255, 255, 0.28)",
+                background: "rgba(255, 255, 255, 0.12)",
+                color: "#ffffff",
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                cursor: "pointer",
+              }}
             >
-              <X size={16} />
+              <X size={17} />
             </button>
           </div>
         </div>
 
+        {/* Crisp PDF Preview Body */}
         <div
           style={{
             flex: 1,
             minHeight: 0,
-            background: "#f5efe6",
+            background: "#fcf8f2",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
@@ -165,18 +258,29 @@ export default function SalarySlipModal({ payout, fetchBlob, onClose }) {
           {loading ? (
             <PageLoader message="Generating salary slip PDF…" />
           ) : error ? (
-            <div style={{ padding: 24, textAlign: "center", color: "#9f1239", fontWeight: 600 }}>
+            <div
+              style={{
+                margin: 24,
+                padding: "16px 20px",
+                borderRadius: 14,
+                background: "#fff1f2",
+                border: "1px solid #fecdd3",
+                color: "#9f1239",
+                fontWeight: 600,
+                textAlign: "center",
+              }}
+            >
               {error}
             </div>
           ) : (
             <iframe
-              src={blobUrl}
+              src={`${blobUrl}#toolbar=1&navpanes=0&view=FitH`}
               title={`Salary Slip ${slipNo}`}
               style={{
                 width: "100%",
                 height: "100%",
                 border: "none",
-                background: "#ffffff",
+                background: "#323639",
               }}
             />
           )}

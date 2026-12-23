@@ -502,16 +502,17 @@
   width: 100%;
   max-width: 480px;
   border-radius: 22px;
-  background: var(--db-white);
-  border: 1px solid var(--db-border);
+  background: var(--db-white, #ffffff);
+  border: 1px solid var(--db-border, #eadfce);
   box-shadow: 0 28px 60px -18px rgba(27, 4, 12, 0.45);
   overflow: visible;
+  color: var(--db-ink, #1e0d12);
 }
 
 .radb-modal-head {
   padding: 18px 20px;
-  background: var(--db-cream);
-  border-bottom: 1px solid var(--db-border);
+  background: var(--db-cream, #fcf8f2);
+  border-bottom: 1px solid var(--db-border, #eadfce);
   border-radius: 22px 22px 0 0;
   display: flex;
   align-items: center;
@@ -523,16 +524,16 @@
   font-family: "Cormorant Garamond", Georgia, serif;
   font-size: 1.5rem;
   font-weight: 700;
-  color: var(--db-ink);
+  color: var(--db-ink, #1e0d12);
 }
 
 .radb-icon-close {
   width: 34px;
   height: 34px;
   border-radius: 10px;
-  border: 1px solid var(--db-border);
-  background: var(--db-white);
-  color: var(--db-body);
+  border: 1px solid var(--db-border, #eadfce);
+  background: var(--db-white, #ffffff);
+  color: var(--db-body, #4a3a3f);
   display: inline-flex;
   align-items: center;
   justify-content: center;

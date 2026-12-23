@@ -677,6 +677,8 @@ public class AdminDeliveryBoyServiceImpl implements AdminDeliveryBoyService {
                 .vehicleType(rider.getVehicleType())
                 .vehicleNumber(rider.getVehicleNumber())
                 .drivingLicenseNumber(rider.getDrivingLicenseNumber())
+                .emergencyContactName(rider.getEmergencyContactName())
+                .emergencyContactPhone(rider.getEmergencyContactPhone())
                 .monthlySalary(baseSalary)
                 .perDeliveryIncentive(perDel)
                 .totalPaidAllTime(totalPaidAllTime)

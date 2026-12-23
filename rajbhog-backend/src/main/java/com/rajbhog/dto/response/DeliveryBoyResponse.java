@@ -22,6 +22,9 @@ public class DeliveryBoyResponse {
     private String vehicleNumber;
     private String drivingLicenseNumber;
 
+    private String emergencyContactName;
+    private String emergencyContactPhone;
+
     private BigDecimal monthlySalary;
     private BigDecimal perDeliveryIncentive;
     private BigDecimal totalPaidAllTime;

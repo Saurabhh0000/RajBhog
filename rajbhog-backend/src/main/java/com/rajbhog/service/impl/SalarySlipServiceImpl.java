@@ -62,7 +62,7 @@ public class SalarySlipServiceImpl implements SalarySlipService {
             PdfWriter writer = new PdfWriter(baos);
             PdfDocument pdf = new PdfDocument(writer);
             Document doc = new Document(pdf, PageSize.A4);
-            doc.setMargins(32, 34, 30, 34);
+            doc.setMargins(22, 28, 20, 28);
 
             PdfFont regular = PdfFontFactory.createFont(StandardFonts.HELVETICA);
             PdfFont bold = PdfFontFactory.createFont(StandardFonts.HELVETICA_BOLD);
@@ -90,15 +90,15 @@ public class SalarySlipServiceImpl implements SalarySlipService {
                     .add(p("DELIVERY PARTNER PAYOUT & SALARY SLIP", bold, 8f, WHITE).setCharacterSpacing(1.4f).setMarginTop(3f))
                     .add(p("Nokha, Sasaram, Rohtas, Bihar — 802215  |  rajbhogstore@gmail.com", regular, 7.6f, new DeviceRgb(245, 229, 234)).setMarginTop(4f))
                     .setBorder(Border.NO_BORDER)
-                    .setPadding(20f));
+                    .setPadding(15f));
 
             banner.addCell(new Cell()
                     .add(p("PAY SLIP NO.", bold, 7f, GOLD_LIGHT).setCharacterSpacing(1f).setTextAlignment(TextAlignment.RIGHT))
                     .add(p(slipNo, bold, 14f, WHITE).setTextAlignment(TextAlignment.RIGHT).setMarginTop(2f))
-                    .add(p("Period: " + periodLabel, bold, 8.6f, GOLD_LIGHT).setTextAlignment(TextAlignment.RIGHT).setMarginTop(6f))
-                    .add(p("Paid: " + paidDateStr, regular, 7.4f, WHITE).setTextAlignment(TextAlignment.RIGHT).setMarginTop(2f))
+                    .add(p("Period: " + periodLabel, bold, 8.6f, GOLD_LIGHT).setTextAlignment(TextAlignment.RIGHT).setMarginTop(4f))
+                    .add(p("Paid: " + paidDateStr, regular, 7.4f, WHITE).setTextAlignment(TextAlignment.RIGHT).setMarginTop(1.5f))
                     .setBorder(Border.NO_BORDER)
-                    .setPadding(20f)
+                    .setPadding(15f)
                     .setVerticalAlignment(VerticalAlignment.MIDDLE));
 
             doc.add(banner);
@@ -113,20 +113,20 @@ public class SalarySlipServiceImpl implements SalarySlipService {
                     .useAllAvailableWidth()
                     .setBackgroundColor(GREEN_BG)
                     .setBorder(new SolidBorder(new DeviceRgb(187, 247, 208), 1f))
-                    .setMarginTop(16f);
+                    .setMarginTop(11f);
 
             netStrip.addCell(new Cell()
                     .add(p("NET PAYOUT DISBURSED (" + payType + ")", bold, 8.5f, GREEN).setCharacterSpacing(0.8f))
-                    .add(p("Credited via " + payMethod + (ref.equals("—") ? "" : "  ·  Ref: " + ref), regular, 8.4f, INK).setMarginTop(3f))
+                    .add(p("Credited via " + payMethod + (ref.equals("—") ? "" : "  ·  Ref: " + ref), regular, 8.2f, INK).setMarginTop(2f))
                     .setBorder(Border.NO_BORDER)
-                    .setPadding(14f)
+                    .setPadding(11f)
                     .setVerticalAlignment(VerticalAlignment.MIDDLE));
 
             netStrip.addCell(new Cell()
-                    .add(p("Rs. " + fmtMoney(amount), bold, 21f, GREEN).setTextAlignment(TextAlignment.RIGHT))
-                    .add(p("STATUS: PAID", bold, 7.5f, GREEN).setTextAlignment(TextAlignment.RIGHT).setCharacterSpacing(1f).setMarginTop(2f))
+                    .add(p("Rs. " + fmtMoney(amount), bold, 19f, GREEN).setTextAlignment(TextAlignment.RIGHT))
+                    .add(p("STATUS: PAID", bold, 7.2f, GREEN).setTextAlignment(TextAlignment.RIGHT).setCharacterSpacing(1f).setMarginTop(1.5f))
                     .setBorder(Border.NO_BORDER)
-                    .setPadding(14f)
+                    .setPadding(11f)
                     .setVerticalAlignment(VerticalAlignment.MIDDLE));
 
             doc.add(netStrip);
@@ -134,12 +134,12 @@ public class SalarySlipServiceImpl implements SalarySlipService {
             /* ── RIDER DETAILS & PAYMENT DESTINATION ── */
             Table infoGrid = new Table(UnitValue.createPercentArray(new float[]{50, 50}))
                     .useAllAvailableWidth()
-                    .setMarginTop(16f);
+                    .setMarginTop(11f);
 
             Cell riderCell = new Cell()
                     .setBackgroundColor(CREAM)
                     .setBorder(new SolidBorder(BORDER, 0.9f))
-                    .setPadding(13f);
+                    .setPadding(10f);
             riderCell.add(p("DELIVERY PARTNER DETAILS", bold, 7.5f, MAROON_SOFT).setCharacterSpacing(0.9f).setMarginBottom(6f));
             riderCell.add(kv("Partner Name", nvl(rider.getFullName(), "—"), regular, bold));
             riderCell.add(kv("Partner ID", "RB-RIDER-" + String.format("%03d", rider.getId() != null ? rider.getId() : 0), regular, bold));
@@ -155,7 +155,7 @@ public class SalarySlipServiceImpl implements SalarySlipService {
             Cell payCell = new Cell()
                     .setBackgroundColor(CREAM)
                     .setBorder(new SolidBorder(BORDER, 0.9f))
-                    .setPadding(13f);
+                    .setPadding(10f);
             payCell.add(p("PAYMENT & ACCOUNT DETAILS", bold, 7.5f, MAROON_SOFT).setCharacterSpacing(0.9f).setMarginBottom(6f));
             payCell.add(kv("Payment Mode", payMethod, regular, bold));
             payCell.add(kv("Transaction Ref", ref, regular, bold));
@@ -175,10 +175,10 @@ public class SalarySlipServiceImpl implements SalarySlipService {
             doc.add(infoGrid);
 
             /* ── EARNINGS & PAYOUT BREAKDOWN TABLE ── */
-            doc.add(p("PAYOUT SUMMARY & REFERENCE EARNINGS", bold, 8.2f, MAROON)
+            doc.add(p("PAYOUT SUMMARY & REFERENCE EARNINGS", bold, 8f, MAROON)
                     .setCharacterSpacing(0.9f)
-                    .setMarginTop(18f)
-                    .setMarginBottom(6f));
+                    .setMarginTop(13f)
+                    .setMarginBottom(5f));
 
             Table earnings = new Table(UnitValue.createPercentArray(new float[]{52, 24, 24}))
                     .useAllAvailableWidth()
@@ -210,10 +210,10 @@ public class SalarySlipServiceImpl implements SalarySlipService {
             doc.add(earnings);
 
             /* ── ATTENDANCE & PERFORMANCE SNAPSHOT ── */
-            doc.add(p("ATTENDANCE & PERFORMANCE SNAPSHOT (8-HOUR SHIFT)", bold, 8.2f, MAROON)
+            doc.add(p("ATTENDANCE & PERFORMANCE SNAPSHOT (8-HOUR SHIFT)", bold, 8f, MAROON)
                     .setCharacterSpacing(0.9f)
-                    .setMarginTop(18f)
-                    .setMarginBottom(6f));
+                    .setMarginTop(13f)
+                    .setMarginBottom(5f));
 
             Table perf = new Table(UnitValue.createPercentArray(new float[]{25, 25, 25, 25}))
                     .useAllAvailableWidth();
@@ -245,26 +245,26 @@ public class SalarySlipServiceImpl implements SalarySlipService {
             /* ── SIGNATURE & FOOTER ── */
             Table sig = new Table(UnitValue.createPercentArray(new float[]{50, 50}))
                     .useAllAvailableWidth()
-                    .setMarginTop(28f);
+                    .setMarginTop(16f);
             sig.addCell(new Cell()
-                    .add(p("This is a computer-generated salary slip issued by RAJBHOG Store.", regular, 7.4f, MUTED))
-                    .add(p("No physical signature is required.", regular, 7.4f, MUTED).setMarginTop(2f))
+                    .add(p("This is a computer-generated salary slip issued by RAJBHOG Store.", regular, 7.2f, MUTED))
+                    .add(p("No physical signature is required.", regular, 7.2f, MUTED).setMarginTop(1.5f))
                     .setBorder(Border.NO_BORDER)
                     .setVerticalAlignment(VerticalAlignment.BOTTOM));
             sig.addCell(new Cell()
-                    .add(p("For RAJBHOG Store", bold, 8.6f, MAROON).setTextAlignment(TextAlignment.RIGHT))
-                    .add(p("Authorized Signatory · Payroll", regular, 7.4f, MUTED).setTextAlignment(TextAlignment.RIGHT).setMarginTop(16f))
+                    .add(p("For RAJBHOG Store", bold, 8.4f, MAROON).setTextAlignment(TextAlignment.RIGHT))
+                    .add(p("Authorized Signatory · Payroll", regular, 7.2f, MUTED).setTextAlignment(TextAlignment.RIGHT).setMarginTop(12f))
                     .setBorder(Border.NO_BORDER));
             doc.add(sig);
 
             Table foot = new Table(1).useAllAvailableWidth()
-                    .setMarginTop(14f)
+                    .setMarginTop(10f)
                     .setBorderTop(new SolidBorder(BORDER, 0.9f));
             foot.addCell(new Cell()
                     .add(p("Thank you for your dedication and timely doorstep deliveries for RAJBHOG families!  |  Support: rajbhogstore@gmail.com  |  +91 98765 43210",
-                            regular, 7.2f, MUTED).setTextAlignment(TextAlignment.CENTER))
+                            regular, 7f, MUTED).setTextAlignment(TextAlignment.CENTER))
                     .setBorder(Border.NO_BORDER)
-                    .setPaddingTop(8f));
+                    .setPaddingTop(6f));
             doc.add(foot);
 
             doc.close();
