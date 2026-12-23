@@ -91,7 +91,8 @@ export default function AppRoutes() {
           <Route path="orders" element={<AdminOrders />} />
           <Route path="payments" element={<AdminPayments />} />
           <Route path="coupons" element={<AdminCoupons />} />
-          <Route path="reviews" element={<AdminReviews />} />
+          <Route path="reviews" element={<AdminReviews key="product" scope="PRODUCT" />} />
+          <Route path="reviews/brand" element={<AdminReviews key="brand" scope="BRAND" />} />
           <Route path="contacts" element={<AdminContacts />} />
           <Route path="delivery-boys" element={<AdminDeliveryBoys />} />
           <Route path="delivery-boys/attendance" element={<AdminRiderAttendance />} />

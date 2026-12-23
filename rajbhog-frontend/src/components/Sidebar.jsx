@@ -65,9 +65,13 @@ const ADMIN_ITEMS = [
   },
   {
     icon: faStar,
-    label: "Reviews",
+    label: "Review & Rating",
     shortLabel: "Reviews",
     path: "/admin/reviews",
+    children: [
+      { label: "Product Reviews", path: "/admin/reviews", exact: true },
+      { label: "RAJBHOG Brand Reviews", path: "/admin/reviews/brand" },
+    ],
   },
   {
     icon: faEnvelope,

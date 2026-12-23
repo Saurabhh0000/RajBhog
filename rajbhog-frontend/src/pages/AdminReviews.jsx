@@ -36,11 +36,6 @@ import { useLiveUpdates } from "../hooks/useLiveUpdates";
 import { getErrorMessage } from "../utils/getErrorMessage";
 import "../styles/AdminConsole.css";
 
-const REVIEW_SCOPE_OPTIONS = [
-  { value: "PRODUCT", label: "Product Reviews", dot: "amber" },
-  { value: "BRAND", label: "RAJBHOG Brand Reviews", dot: "green" },
-];
-
 const RATING_OPTIONS = [
   { value: "ALL", label: "All Ratings" },
   { value: "5", label: "5 Stars" },
@@ -65,8 +60,8 @@ function Stars({ rating, size = 14 }) {
   );
 }
 
-export default function AdminReviews() {
-  const [reviewScope, setReviewScope] = useState("PRODUCT");
+export default function AdminReviews({ scope = "PRODUCT" }) {
+  const reviewScope = scope;
   const [reviews, setReviews] = useState([]);
   const [brandReviews, setBrandReviews] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -210,29 +205,23 @@ export default function AdminReviews() {
               <Sparkles size={11} /> Customer Feedback
             </span>
             <h1 className="radx-title">
-              Review <em>Management</em>
+              {reviewScope === "BRAND" ? (
+                <>
+                  RAJBHOG <em>Review &amp; Rating</em>
+                </>
+              ) : (
+                <>
+                  Product <em>Review &amp; Rating</em>
+                </>
+              )}
             </h1>
             <p className="radx-sub">
-              Moderate customer ratings and reviews before they appear on
-              RAJBHOG product pages.
+              {reviewScope === "BRAND"
+                ? "Moderate customer brand ratings and reviews before they appear on the RAJBHOG home page."
+                : "Moderate customer ratings and reviews before they appear on RAJBHOG product pages."}
             </p>
           </div>
           <div className="radx-hero-actions">
-            <AdminSelect
-              icon={Store}
-              value={reviewScope}
-              options={REVIEW_SCOPE_OPTIONS}
-              minWidth={210}
-              align="right"
-              ariaLabel="Select review section"
-              onChange={(val) => {
-                setReviewScope(val);
-                setStatusFilter("ALL");
-                setRatingFilter("ALL");
-                setSearch("");
-                pagination.setPage(1);
-              }}
-            />
             <button
               type="button"
               className="radx-btn-ghost"
