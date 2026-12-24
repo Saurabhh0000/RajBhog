@@ -2,10 +2,11 @@ import { useState } from "react";
 import Sidebar from "../components/Sidebar";
 import Navbar from "../components/Navbar";
 import AdminFooter from "../components/AdminFooter";
+import PayrollApprovalModal from "../components/PayrollApprovalModal";
 import "../styles/AdminLayout.css";
 import { Outlet } from "react-router-dom";
 
-export default function AdminLayout({ children }) {
+export default function AdminLayout() {
   const [expanded, setExpanded] = useState(false);
 
   return (
@@ -21,6 +22,7 @@ export default function AdminLayout({ children }) {
         </main>
 
         <AdminFooter />
+        <PayrollApprovalModal />
       </div>
     </div>
   );

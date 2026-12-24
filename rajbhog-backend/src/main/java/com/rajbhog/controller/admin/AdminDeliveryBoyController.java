@@ -25,7 +25,10 @@ import com.rajbhog.dto.request.UpdateDeliveryBoyRequest;
 import com.rajbhog.dto.response.DeliveryAttendanceResponse;
 import com.rajbhog.dto.response.DeliveryBoyResponse;
 import com.rajbhog.dto.response.DeliveryPayoutResponse;
+import com.rajbhog.dto.response.MonthEndPayrollStatusResponse;
 import com.rajbhog.service.AdminDeliveryBoyService;
+import com.rajbhog.service.MonthEndPayrollService;
+import org.springframework.security.core.Authentication;
 
 import lombok.RequiredArgsConstructor;
 
@@ -35,6 +38,7 @@ import lombok.RequiredArgsConstructor;
 public class AdminDeliveryBoyController {
 
     private final AdminDeliveryBoyService adminDeliveryBoyService;
+    private final MonthEndPayrollService monthEndPayrollService;
 
     @GetMapping
     public ResponseEntity<List<DeliveryBoyResponse>> getAll() {
@@ -79,6 +83,17 @@ public class AdminDeliveryBoyController {
     @GetMapping("/payouts")
     public ResponseEntity<List<DeliveryPayoutResponse>> getAllPayouts() {
         return ResponseEntity.ok(adminDeliveryBoyService.getAllPayouts());
+    }
+
+    @GetMapping("/payroll/month-end")
+    public ResponseEntity<MonthEndPayrollStatusResponse> getMonthEndPayrollStatus() {
+        return ResponseEntity.ok(monthEndPayrollService.getCurrentMonthPayrollStatus());
+    }
+
+    @PostMapping("/payroll/month-end/approve")
+    public ResponseEntity<MonthEndPayrollStatusResponse> approveMonthEndPayroll(Authentication auth) {
+        String adminEmail = auth != null ? auth.getName() : "Store Admin";
+        return ResponseEntity.ok(monthEndPayrollService.approveCurrentMonthPayroll(adminEmail));
     }
 
     @GetMapping("/{id}/payouts")

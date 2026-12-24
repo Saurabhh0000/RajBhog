@@ -12,4 +12,6 @@ public interface DeliveryPayoutRepository extends JpaRepository<DeliveryPayout, 
     List<DeliveryPayout> findByDeliveryBoyOrderByPaidAtDesc(User deliveryBoy);
 
     List<DeliveryPayout> findAllByOrderByPaidAtDesc();
+
+    boolean existsByDeliveryBoyAndPeriodLabelAndPayoutType(User deliveryBoy, String periodLabel, String payoutType);
 }

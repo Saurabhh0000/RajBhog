@@ -13,9 +13,11 @@ import {
   X,
 } from "lucide-react";
 import {
+  approveMonthEndPayroll,
   fetchAdminSalarySlipBlob,
   fetchAllDeliveryPayouts,
   fetchDeliveryBoys,
+  fetchMonthEndPayrollStatus,
   recordRiderPayout,
 } from "../api/admin/adminDeliveryApi";
 import AdminSelect from "../components/AdminSelect";
@@ -70,6 +72,8 @@ function fmtDate(val) {
 export default function AdminRiderPayouts() {
   const [payouts, setPayouts] = useState([]);
   const [riders, setRiders] = useState([]);
+  const [monthEndStatus, setMonthEndStatus] = useState(null);
+  const [approvingMonthEnd, setApprovingMonthEnd] = useState(false);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [search, setSearch] = useState("");
@@ -91,10 +95,15 @@ export default function AdminRiderPayouts() {
   const loadData = useCallback((isRefresh = false) => {
     if (isRefresh) setRefreshing(true);
     else setLoading(true);
-    Promise.all([fetchAllDeliveryPayouts(), fetchDeliveryBoys()])
-      .then(([pRes, rRes]) => {
+    Promise.all([
+      fetchAllDeliveryPayouts(),
+      fetchDeliveryBoys(),
+      fetchMonthEndPayrollStatus().catch(() => ({ data: null })),
+    ])
+      .then(([pRes, rRes, mRes]) => {
         setPayouts(Array.isArray(pRes.data) ? pRes.data : []);
         setRiders(Array.isArray(rRes.data) ? rRes.data : []);
+        setMonthEndStatus(mRes?.data || null);
       })
       .catch((err) =>
         toast.error(getErrorMessage(err, "Failed to load payouts")),
@@ -109,14 +118,37 @@ export default function AdminRiderPayouts() {
     loadData(false);
   }, [loadData]);
 
-  useLiveUpdates(["PAYOUT_CREDITED", "RIDER_UPDATED"], () => {
-    Promise.all([fetchAllDeliveryPayouts(), fetchDeliveryBoys()])
-      .then(([pRes, rRes]) => {
+  useLiveUpdates(["PAYOUT_CREDITED", "RIDER_UPDATED", "PAYROLL_STATUS_UPDATED"], () => {
+    Promise.all([
+      fetchAllDeliveryPayouts(),
+      fetchDeliveryBoys(),
+      fetchMonthEndPayrollStatus().catch(() => ({ data: null })),
+    ])
+      .then(([pRes, rRes, mRes]) => {
         setPayouts(Array.isArray(pRes.data) ? pRes.data : []);
         setRiders(Array.isArray(rRes.data) ? rRes.data : []);
+        setMonthEndStatus(mRes?.data || null);
       })
       .catch(() => {});
   });
+
+  const handleApproveMonthEnd = async () => {
+    try {
+      setApprovingMonthEnd(true);
+      const res = await approveMonthEndPayroll();
+      setMonthEndStatus(res?.data || null);
+      toast.success(
+        res?.data?.status === "DISBURSED"
+          ? "Month-end salaries disbursed via Bank Transfer with Salary Slips!"
+          : `Approved! Salaries scheduled for automatic bank transfer on ${res?.data?.monthEndDate}.`,
+      );
+      loadData(true);
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Failed to approve month-end payroll"));
+    } finally {
+      setApprovingMonthEnd(false);
+    }
+  };
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -241,6 +273,81 @@ export default function AdminRiderPayouts() {
           <PageLoader message="Loading payroll ledger…" />
         ) : (
           <>
+            {monthEndStatus && (
+              <section
+                style={{
+                  marginBottom: 18,
+                  padding: "14px 18px",
+                  borderRadius: 16,
+                  background:
+                    monthEndStatus.status === "DISBURSED"
+                      ? "rgba(21, 128, 61, 0.08)"
+                      : monthEndStatus.status === "APPROVED_WAITING_MONTH_END"
+                        ? "rgba(200, 143, 25, 0.1)"
+                        : "rgba(139, 30, 63, 0.06)",
+                  border:
+                    monthEndStatus.status === "DISBURSED"
+                      ? "1px solid rgba(21, 128, 61, 0.24)"
+                      : monthEndStatus.status === "APPROVED_WAITING_MONTH_END"
+                        ? "1px solid rgba(200, 143, 25, 0.35)"
+                        : "1px solid rgba(139, 30, 63, 0.2)",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 14,
+                  flexWrap: "wrap",
+                }}
+              >
+                <div>
+                  <div
+                    style={{
+                      fontSize: "0.86rem",
+                      fontWeight: 800,
+                      color: "#3d0919",
+                    }}
+                  >
+                    Month-End Auto Bank Transfer ({monthEndStatus.periodLabel}) ·{" "}
+                    {monthEndStatus.status === "DISBURSED"
+                      ? "Disbursed"
+                      : monthEndStatus.status === "APPROVED_WAITING_MONTH_END"
+                        ? `Approved (Scheduled ${monthEndStatus.monthEndDate})`
+                        : "On Hold (Awaiting Admin Approval)"}
+                  </div>
+                  <div
+                    style={{
+                      fontSize: "0.78rem",
+                      color: "#6c575e",
+                      marginTop: 3,
+                    }}
+                  >
+                    {monthEndStatus.riderCount} active riders · Total{" "}
+                    <strong>{fmtINR(monthEndStatus.totalAmount)}</strong> ·{" "}
+                    {monthEndStatus.daysUntilMonthEnd <= 0
+                      ? "Month-end day today"
+                      : `${monthEndStatus.daysUntilMonthEnd} day(s) until month-end (${monthEndStatus.monthEndDate})`}
+                  </div>
+                </div>
+                {monthEndStatus.status === "PENDING_APPROVAL" &&
+                  monthEndStatus.riderCount > 0 && (
+                    <button
+                      type="button"
+                      className="radb-btn-gold"
+                      disabled={approvingMonthEnd}
+                      onClick={handleApproveMonthEnd}
+                    >
+                      <CheckCircle2 size={15} />
+                      <span>
+                        {approvingMonthEnd
+                          ? "Approving…"
+                          : monthEndStatus.daysUntilMonthEnd <= 0
+                            ? "Approve & Disburse Now"
+                            : "Approve Month-End Auto-Transfer"}
+                      </span>
+                    </button>
+                  )}
+              </section>
+            )}
+
             <section className="radb-kpi-grid">
               <div className="radb-kpi">
                 <span className="radb-kpi-ico tone-maroon">

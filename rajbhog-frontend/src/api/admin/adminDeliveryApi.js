@@ -44,3 +44,9 @@ export const fetchAdminSalarySlipBlob = (payoutId) =>
   adminAxios.get(`/api/admin/delivery-boys/payouts/${payoutId}/slip`, {
     responseType: "blob",
   });
+
+export const fetchMonthEndPayrollStatus = () =>
+  adminAxios.get("/api/admin/delivery-boys/payroll/month-end");
+
+export const approveMonthEndPayroll = () =>
+  adminAxios.post("/api/admin/delivery-boys/payroll/month-end/approve");
