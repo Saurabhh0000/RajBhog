@@ -899,6 +899,13 @@
   font-size: 0.78rem;
   color: var(--up-muted);
   margin-top: 2px;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.rup-tx-right {
+  text-align: right;
+  flex-shrink: 0;
 }
 
 .rup-row-amt {
@@ -1389,6 +1396,21 @@
   .rup-row {
     flex-wrap: wrap;
     gap: 10px;
+  }
+
+  .rup-row-title {
+    white-space: normal;
+  }
+
+  .rup-tx-right {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 8px;
+    border-top: 1px dashed #efe5d8;
+    text-align: left;
   }
 
   .rup-row-2 {

@@ -70,6 +70,9 @@ public class Order {
     
     @Column(nullable = false)
     private BigDecimal discount = BigDecimal.ZERO;
+
+    @Column(precision = 10, scale = 2)
+    private BigDecimal walletUsed = BigDecimal.ZERO;
     
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL)
     private List<OrderItem> items;

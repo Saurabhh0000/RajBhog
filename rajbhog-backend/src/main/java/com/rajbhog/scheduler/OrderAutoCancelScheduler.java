@@ -64,21 +64,19 @@ public class OrderAutoCancelScheduler {
 
         for (Order order : staleOrders) {
             try {
-                BigDecimal refundAmount = BigDecimal.ZERO;
+                BigDecimal walletUsed = resolveWalletUsed(order);
+                BigDecimal paidGatewayAmount = (order.getPaymentStatus() == PaymentStatus.PAID && order.getFinalAmount() != null)
+                        ? order.getFinalAmount()
+                        : BigDecimal.ZERO;
+                BigDecimal refundAmount = walletUsed.add(paidGatewayAmount).setScale(2, RoundingMode.HALF_UP);
                 boolean refunded = false;
 
-                if (order.getPaymentStatus() == PaymentStatus.PAID) {
-                    refundAmount = order.getFinalAmount() != null
-                            ? order.getFinalAmount().setScale(2, RoundingMode.HALF_UP)
-                            : BigDecimal.ZERO;
-
-                    if (refundAmount.compareTo(BigDecimal.ZERO) > 0) {
-                        walletService.creditWallet(
-                                order.getUser(),
-                                refundAmount,
-                                "AUTO_CANCEL_REFUND_" + order.getOrderNumber()
-                        );
-                    }
+                if (refundAmount.compareTo(BigDecimal.ZERO) > 0) {
+                    walletService.creditWallet(
+                            order.getUser(),
+                            refundAmount,
+                            "AUTO_CANCEL_REFUND_" + order.getOrderNumber()
+                    );
 
                     order.setPaymentStatus(PaymentStatus.REFUNDED);
                     paymentRepository.findByOrder(order).ifPresent(payment -> {
@@ -125,5 +123,16 @@ public class OrderAutoCancelScheduler {
                 log.error("Failed to auto-cancel order {}: {}", order.getOrderNumber(), ex.getMessage());
             }
         }
+    }
+
+    private BigDecimal resolveWalletUsed(Order order) {
+        if (order.getWalletUsed() != null && order.getWalletUsed().compareTo(BigDecimal.ZERO) > 0) {
+            return order.getWalletUsed();
+        }
+        BigDecimal total = order.getTotalAmount() != null ? order.getTotalAmount() : BigDecimal.ZERO;
+        BigDecimal delivery = order.getDeliveryCharge() != null ? order.getDeliveryCharge() : BigDecimal.ZERO;
+        BigDecimal discount = order.getDiscount() != null ? order.getDiscount() : BigDecimal.ZERO;
+        BigDecimal finalAmt = order.getFinalAmount() != null ? order.getFinalAmount() : BigDecimal.ZERO;
+        return total.add(delivery).subtract(discount).subtract(finalAmt).max(BigDecimal.ZERO);
     }
 }

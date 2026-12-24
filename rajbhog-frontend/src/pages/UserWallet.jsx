@@ -252,7 +252,7 @@ export default function UserWallet() {
                       {tx.reference ? ` · #${tx.reference.replace("ORDER_", "")}` : ""}
                     </div>
                   </div>
-                  <div style={{ textAlign: "right" }}>
+                  <div className="rup-tx-right">
                     <div
                       className={`rup-row-amt ${
                         credit ? "is-credit" : "is-debit"

@@ -207,6 +207,7 @@ public class OrderServiceImpl implements OrderService {
 	                    .finalAmount(finalAmount)
 	                    .cancellationCharge(BigDecimal.ZERO) // ✅ FIX
 	                    .refundAmount(BigDecimal.ZERO)       // ✅ FIX
+	                    .walletUsed(walletUsed)
 	                    .paymentMethod(
 	                    	    finalAmount.compareTo(BigDecimal.ZERO) == 0
 	                    	        ? PaymentMethod.WALLET
@@ -341,28 +342,31 @@ public class OrderServiceImpl implements OrderService {
 			throw new OrderException("Order cannot be cancelled now");
 		}
 
+		BigDecimal walletUsed = resolveWalletUsed(order);
 		BigDecimal cancellationCharge = BigDecimal.ZERO;
 
 		if (order.getOrderStatus() == OrderStatus.CONFIRMED) {
-			cancellationCharge = order.getFinalAmount().multiply(CANCEL_PERCENT_CONFIRMED);
+			BigDecimal chargeableBase = order.getFinalAmount().add(walletUsed);
+			cancellationCharge = chargeableBase.multiply(CANCEL_PERCENT_CONFIRMED);
 		}
 
-		BigDecimal refundAmount = order.getFinalAmount().subtract(cancellationCharge);
+		BigDecimal paidGatewayAmount = order.getPaymentStatus() == PaymentStatus.PAID && order.getFinalAmount() != null
+				? order.getFinalAmount()
+				: BigDecimal.ZERO;
+		BigDecimal refundAmount = paidGatewayAmount.add(walletUsed).subtract(cancellationCharge).max(BigDecimal.ZERO);
 
 		order.setOrderStatus(OrderStatus.CANCELLED);
 		order.setCancellationCharge(cancellationCharge);
 		order.setRefundAmount(refundAmount);
 
-		if (order.getPaymentStatus() == PaymentStatus.PAID) {
+		if (refundAmount.compareTo(BigDecimal.ZERO) > 0 && (order.getPaymentStatus() == PaymentStatus.PAID || walletUsed.compareTo(BigDecimal.ZERO) > 0)) {
 
 		    BigDecimal cleanRefund = refundAmount.setScale(2, RoundingMode.HALF_UP);
-		    if (cleanRefund.compareTo(BigDecimal.ZERO) > 0) {
-		        walletService.creditWallet(
-		            order.getUser(),
-		            cleanRefund,
-		            "CANCEL_REFUND_" + order.getOrderNumber()
-		        );
-		    }
+		    walletService.creditWallet(
+		        order.getUser(),
+		        cleanRefund,
+		        "CANCEL_REFUND_" + order.getOrderNumber()
+		    );
 
 		    order.setRefundAmount(cleanRefund);
 		    order.setPaymentStatus(PaymentStatus.REFUNDED);
@@ -712,5 +716,16 @@ public class OrderServiceImpl implements OrderService {
 						})
 						.toList())
 				.build();
+	}
+
+	private BigDecimal resolveWalletUsed(Order order) {
+		if (order.getWalletUsed() != null && order.getWalletUsed().compareTo(BigDecimal.ZERO) > 0) {
+			return order.getWalletUsed();
+		}
+		BigDecimal total = order.getTotalAmount() != null ? order.getTotalAmount() : BigDecimal.ZERO;
+		BigDecimal delivery = order.getDeliveryCharge() != null ? order.getDeliveryCharge() : BigDecimal.ZERO;
+		BigDecimal discount = order.getDiscount() != null ? order.getDiscount() : BigDecimal.ZERO;
+		BigDecimal finalAmt = order.getFinalAmount() != null ? order.getFinalAmount() : BigDecimal.ZERO;
+		return total.add(delivery).subtract(discount).subtract(finalAmt).max(BigDecimal.ZERO);
 	}
 }
