@@ -92,6 +92,8 @@ public class User {
     @Column(precision = 10, scale = 2)
     private BigDecimal perDeliveryIncentive;
 
+    private LocalDateTime lastSalaryHikeAt;
+
     // Live GPS coordinates
     private Double currentLatitude;
     private Double currentLongitude;

@@ -1,6 +1,7 @@
 package com.rajbhog.service.impl;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
@@ -17,12 +18,14 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.rajbhog.dto.response.MonthEndPayrollStatusResponse;
 import com.rajbhog.dto.response.MonthEndPayrollStatusResponse.RiderPayrollPreview;
+import com.rajbhog.entity.DeliveryAttendance;
 import com.rajbhog.entity.DeliveryPayout;
 import com.rajbhog.entity.MonthlyPayrollBatch;
 import com.rajbhog.entity.Order;
 import com.rajbhog.entity.User;
 import com.rajbhog.enums.OrderStatus;
 import com.rajbhog.enums.Role;
+import com.rajbhog.repository.DeliveryAttendanceRepository;
 import com.rajbhog.repository.DeliveryPayoutRepository;
 import com.rajbhog.repository.MonthlyPayrollBatchRepository;
 import com.rajbhog.repository.OrderRepository;
@@ -31,6 +34,7 @@ import com.rajbhog.service.AdminDeliveryBoyService;
 import com.rajbhog.service.EmailService;
 import com.rajbhog.service.MonthEndPayrollService;
 import com.rajbhog.service.NotificationService;
+import com.rajbhog.util.RiderPerformanceHelper;
 
 import lombok.RequiredArgsConstructor;
 
@@ -47,6 +51,7 @@ public class MonthEndPayrollServiceImpl implements MonthEndPayrollService {
     private final MonthlyPayrollBatchRepository batchRepository;
     private final UserRepository userRepository;
     private final OrderRepository orderRepository;
+    private final DeliveryAttendanceRepository deliveryAttendanceRepository;
     private final DeliveryPayoutRepository deliveryPayoutRepository;
     private final AdminDeliveryBoyService adminDeliveryBoyService;
     private final EmailService emailService;
@@ -222,12 +227,33 @@ public class MonthEndPayrollServiceImpl implements MonthEndPayrollService {
                 continue;
             }
 
-            BigDecimal netPayout = computeRiderMonthlyTotal(rider, ym);
+            RiderPayrollPreview calc = calculateRiderPreview(rider, ym, periodLabel);
+            BigDecimal netPayout = calc.getNetPayout();
             if (netPayout.compareTo(BigDecimal.ZERO) <= 0) {
                 continue;
             }
 
+            if (calc.isAnnualHikeEligible() && calc.getAnnualHikePercent() > 0) {
+                rider.setMonthlySalary(calc.getEffectiveBaseSalary());
+                rider.setLastSalaryHikeAt(LocalDateTime.now(IST));
+                userRepository.save(rider);
+            }
+
             String txRef = "AUTO-BANK-" + ym.toString().replace("-", "") + "-" + rider.getId();
+            String notes = String.format(
+                    "Auto Bank Transfer (%s) · Present: %d, Half: %d, Absent: %d (Deduction -₹%s) · Rating Bonus +₹%s · Deliveries %d (+₹%s)%s",
+                    approvedBy != null ? approvedBy : "Admin",
+                    calc.getFullDays(),
+                    calc.getHalfDays(),
+                    calc.getAbsentDays(),
+                    calc.getAttendanceDeduction().toPlainString(),
+                    calc.getRatingBonus().toPlainString(),
+                    calc.getDeliveriesThisMonth(),
+                    calc.getIncentiveTotal().toPlainString(),
+                    calc.isAnnualHikeEligible() && calc.getAnnualHikePercent() > 0
+                            ? " · 1-Yr Hike +" + calc.getAnnualHikePercent() + "%"
+                            : ""
+            );
             DeliveryPayout payout = deliveryPayoutRepository.save(
                     DeliveryPayout.builder()
                             .deliveryBoy(rider)
@@ -236,7 +262,7 @@ public class MonthEndPayrollServiceImpl implements MonthEndPayrollService {
                             .paymentMethod("BANK_TRANSFER")
                             .periodLabel(periodLabel)
                             .transactionRef(txRef)
-                            .notes("Month-end automatic bank transfer (Approved by " + approvedBy + ")")
+                            .notes(notes.length() > 295 ? notes.substring(0, 295) : notes)
                             .paidBy(approvedBy != null ? approvedBy : "Auto Payroll")
                             .build()
             );
@@ -307,51 +333,114 @@ public class MonthEndPayrollServiceImpl implements MonthEndPayrollService {
                 .toList();
         List<RiderPayrollPreview> list = new ArrayList<>();
         for (User rider : riders) {
-            long deliveries = countDeliveredInMonth(rider, ym);
-            BigDecimal base = rider.getMonthlySalary() != null ? rider.getMonthlySalary() : BigDecimal.ZERO;
-            BigDecimal perDel = rider.getPerDeliveryIncentive() != null ? rider.getPerDeliveryIncentive() : BigDecimal.ZERO;
-            BigDecimal incentive = perDel.multiply(BigDecimal.valueOf(deliveries));
-            BigDecimal net = base.add(incentive);
-            boolean alreadyPaid = deliveryPayoutRepository.existsByDeliveryBoyAndPeriodLabelAndPayoutType(
-                    rider, periodLabel, "SALARY");
-            boolean hasBank = rider.getBankAccountNumber() != null && !rider.getBankAccountNumber().isBlank()
-                    && rider.getBankIfsc() != null && !rider.getBankIfsc().isBlank();
-
-            list.add(RiderPayrollPreview.builder()
-                    .riderId(rider.getId())
-                    .riderCode("RB-RIDER-" + String.format("%03d", rider.getId()))
-                    .fullName(rider.getFullName())
-                    .email(rider.getEmail())
-                    .bankName(rider.getBankName())
-                    .bankAccountNumber(rider.getBankAccountNumber())
-                    .bankIfsc(rider.getBankIfsc())
-                    .hasBankDetails(hasBank)
-                    .baseSalary(base)
-                    .deliveriesThisMonth(deliveries)
-                    .perDeliveryIncentive(perDel)
-                    .incentiveTotal(incentive)
-                    .netPayout(net)
-                    .alreadyPaidThisMonth(alreadyPaid)
-                    .build());
+            list.add(calculateRiderPreview(rider, ym, periodLabel));
         }
         return list;
     }
 
-    private BigDecimal computeRiderMonthlyTotal(User rider, YearMonth ym) {
-        BigDecimal base = rider.getMonthlySalary() != null ? rider.getMonthlySalary() : BigDecimal.ZERO;
-        BigDecimal perDel = rider.getPerDeliveryIncentive() != null ? rider.getPerDeliveryIncentive() : BigDecimal.ZERO;
-        long deliveries = countDeliveredInMonth(rider, ym);
-        return base.add(perDel.multiply(BigDecimal.valueOf(deliveries)));
-    }
+    private RiderPayrollPreview calculateRiderPreview(User rider, YearMonth ym, String periodLabel) {
+        LocalDate today = LocalDate.now(IST);
+        LocalDate monthStart = ym.atDay(1);
+        LocalDate monthEnd = ym.atEndOfMonth();
 
-    private long countDeliveredInMonth(User rider, YearMonth ym) {
         List<Order> allOrders = orderRepository.findByDeliveryBoyOrderByCreatedAtDesc(rider);
-        return allOrders.stream()
+        long deliveries = allOrders.stream()
                 .filter(o -> o.getOrderStatus() == OrderStatus.DELIVERED
                         && o.getDeliveredAt() != null
                         && o.getDeliveredAt().getYear() == ym.getYear()
                         && o.getDeliveredAt().getMonthValue() == ym.getMonthValue())
                 .count();
+
+        List<DeliveryAttendance> monthAttendance = deliveryAttendanceRepository
+                .findByDeliveryBoyAndAttendanceDateBetweenOrderByAttendanceDateDesc(rider, monthStart, monthEnd);
+
+        BigDecimal base = rider.getMonthlySalary() != null ? rider.getMonthlySalary() : BigDecimal.ZERO;
+        RiderPerformanceHelper.PerformanceMetrics perf =
+                RiderPerformanceHelper.calculate(allOrders, monthAttendance, base);
+
+        // 1-Year Annual Hike eligibility
+        boolean oneYearSinceJoined = rider.getCreatedAt() != null
+                && ChronoUnit.DAYS.between(rider.getCreatedAt().toLocalDate(), today) >= 365;
+        boolean oneYearSinceLastHike = rider.getLastSalaryHikeAt() == null
+                || ChronoUnit.DAYS.between(rider.getLastSalaryHikeAt().toLocalDate(), today) >= 365;
+        boolean annualHikeEligible = oneYearSinceJoined && oneYearSinceLastHike && perf.recommendedHikePercent() > 0;
+        int annualHikePercent = annualHikeEligible ? perf.recommendedHikePercent() : 0;
+        BigDecimal annualHikeAmount = annualHikeEligible
+                ? base.multiply(BigDecimal.valueOf(annualHikePercent))
+                        .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP)
+                : BigDecimal.ZERO;
+        BigDecimal effectiveBase = base.add(annualHikeAmount);
+
+        // Attendance deduction (absent = 1 day cut, half day = 0.5 day cut)
+        BigDecimal perDayRate = ym.lengthOfMonth() > 0
+                ? effectiveBase.divide(BigDecimal.valueOf(ym.lengthOfMonth()), 4, RoundingMode.HALF_UP)
+                : BigDecimal.ZERO;
+        BigDecimal deductionDays = BigDecimal.valueOf(perf.absentDaysThisMonth())
+                .add(BigDecimal.valueOf(perf.halfDaysThisMonth()).multiply(BigDecimal.valueOf(0.5)));
+        BigDecimal attendanceDeduction = perDayRate.multiply(deductionDays)
+                .setScale(2, RoundingMode.HALF_UP)
+                .min(effectiveBase);
+
+        // Rating-based incentive bonus
+        BigDecimal ratingBonus = BigDecimal.ZERO;
+        String ratingBonusLabel = "No rating bonus";
+        if (perf.ratingCount() >= 1) {
+            if (perf.averageRating() >= 4.5) {
+                ratingBonus = BigDecimal.valueOf(500);
+                ratingBonusLabel = "4.5★+ Excellence Bonus";
+            } else if (perf.averageRating() >= 4.0) {
+                ratingBonus = BigDecimal.valueOf(300);
+                ratingBonusLabel = "4.0★+ Great Service Bonus";
+            } else if (perf.averageRating() >= 3.5) {
+                ratingBonus = BigDecimal.valueOf(150);
+                ratingBonusLabel = "3.5★+ Good Service Bonus";
+            }
+        }
+
+        BigDecimal perDel = rider.getPerDeliveryIncentive() != null ? rider.getPerDeliveryIncentive() : BigDecimal.ZERO;
+        BigDecimal incentive = perDel.multiply(BigDecimal.valueOf(deliveries)).setScale(2, RoundingMode.HALF_UP);
+
+        BigDecimal net = effectiveBase
+                .subtract(attendanceDeduction)
+                .add(incentive)
+                .add(ratingBonus)
+                .max(BigDecimal.ZERO)
+                .setScale(2, RoundingMode.HALF_UP);
+
+        boolean alreadyPaid = deliveryPayoutRepository.existsByDeliveryBoyAndPeriodLabelAndPayoutType(
+                rider, periodLabel, "SALARY");
+        boolean hasBank = rider.getBankAccountNumber() != null && !rider.getBankAccountNumber().isBlank()
+                && rider.getBankIfsc() != null && !rider.getBankIfsc().isBlank();
+
+        return RiderPayrollPreview.builder()
+                .riderId(rider.getId())
+                .riderCode("RB-RIDER-" + String.format("%03d", rider.getId()))
+                .fullName(rider.getFullName())
+                .email(rider.getEmail())
+                .bankName(rider.getBankName())
+                .bankAccountNumber(rider.getBankAccountNumber())
+                .bankIfsc(rider.getBankIfsc())
+                .hasBankDetails(hasBank)
+                .baseSalary(base)
+                .fullDays(perf.fullDaysThisMonth())
+                .halfDays(perf.halfDaysThisMonth())
+                .absentDays(perf.absentDaysThisMonth())
+                .attendancePercent(perf.attendancePercent())
+                .attendanceDeduction(attendanceDeduction)
+                .averageRating(perf.averageRating())
+                .ratingCount(perf.ratingCount())
+                .ratingBonus(ratingBonus)
+                .ratingBonusLabel(ratingBonusLabel)
+                .annualHikeEligible(annualHikeEligible)
+                .annualHikePercent(annualHikePercent)
+                .annualHikeAmount(annualHikeAmount)
+                .effectiveBaseSalary(effectiveBase)
+                .deliveriesThisMonth(deliveries)
+                .perDeliveryIncentive(perDel)
+                .incentiveTotal(incentive)
+                .netPayout(net)
+                .alreadyPaidThisMonth(alreadyPaid)
+                .build();
     }
 
     private String formatPeriodLabel(YearMonth ym) {

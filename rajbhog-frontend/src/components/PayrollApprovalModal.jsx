@@ -353,8 +353,43 @@ export default function PayrollApprovalModal() {
                       </>
                     )}
                   </div>
-                  <div style={{ fontSize: "0.72rem", color: "#6c575e", marginTop: 2 }}>
-                    Base {fmtINR(r.baseSalary)} + {r.deliveriesThisMonth} deliveries ({fmtINR(r.incentiveTotal)})
+                  <div style={{ fontSize: "0.73rem", color: "#544247", marginTop: 4, lineHeight: 1.45 }}>
+                    <div>
+                      Base: <strong>{fmtINR(r.baseSalary)}</strong>
+                      {r.annualHikeEligible && r.annualHikePercent > 0 && (
+                        <span style={{ color: "#15803d", fontWeight: 700 }}>
+                          {" "}
+                          + 1-Yr Hike +{r.annualHikePercent}% (+{fmtINR(r.annualHikeAmount)})
+                        </span>
+                      )}
+                      {" "}· Deliveries: {r.deliveriesThisMonth} (+{fmtINR(r.incentiveTotal)})
+                    </div>
+                    <div>
+                      Attendance: <strong>{r.fullDays} Full</strong> ·{" "}
+                      <strong>{r.halfDays} Half</strong> ·{" "}
+                      <strong style={{ color: r.absentDays > 0 ? "#b91c1c" : "inherit" }}>
+                        {r.absentDays} Absent
+                      </strong>
+                      {Number(r.attendanceDeduction) > 0 && (
+                        <span style={{ color: "#b91c1c", fontWeight: 700 }}>
+                          {" "}
+                          (Cut -{fmtINR(r.attendanceDeduction)})
+                        </span>
+                      )}
+                    </div>
+                    <div>
+                      Rating:{" "}
+                      <strong>
+                        ★ {Number(r.averageRating || 0).toFixed(1)}
+                      </strong>{" "}
+                      ({r.ratingCount || 0} reviews)
+                      {Number(r.ratingBonus) > 0 && (
+                        <span style={{ color: "#15803d", fontWeight: 700 }}>
+                          {" "}
+                          · +{fmtINR(r.ratingBonus)} ({r.ratingBonusLabel})
+                        </span>
+                      )}
+                    </div>
                   </div>
                 </div>
                 <strong style={{ fontSize: "0.95rem", color: "#4a0d20", flexShrink: 0 }}>
