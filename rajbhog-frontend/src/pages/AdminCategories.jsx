@@ -28,6 +28,7 @@ import {
   Search,
   Sparkles,
   Tag,
+  Upload,
   X,
 } from "lucide-react";
 import {
@@ -36,6 +37,7 @@ import {
   updateCategory,
   toggleCategoryStatus,
 } from "../api/admin/adminCategoryApi";
+import { uploadAdminImage } from "../api/admin/adminUploadApi";
 import "../styles/AdminCategories.css";
 
 const EMPTY_FORM = {
@@ -69,8 +71,36 @@ export default function AdminCategories() {
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
   const [errors, setErrors] = useState({});
+
+  const handleImageUpload = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      toast.error("Please select a valid image file (PNG, JPG, WEBP)");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("Image size must be 5 MB or less");
+      return;
+    }
+    try {
+      setUploadingImage(true);
+      const res = await uploadAdminImage(file);
+      const uploadedUrl = res?.data?.url;
+      if (!uploadedUrl) throw new Error("Upload failed");
+      setForm((prev) => ({ ...prev, imageUrl: uploadedUrl }));
+      setErrors((prev) => ({ ...prev, imageUrl: undefined }));
+      toast.success("Category image uploaded");
+    } catch (err) {
+      toast.error(err?.userMessage || "Failed to upload category image");
+    } finally {
+      setUploadingImage(false);
+    }
+  };
 
   /* Initial fetch (React 19 ESLint-clean) */
   useEffect(() => {
@@ -714,35 +744,93 @@ export default function AdminCategories() {
                     )}
                   </div>
 
-                  {/* Image URL */}
+                  {/* Category Image Upload */}
                   <div className="rac-field">
-                    <label className="rac-label" htmlFor="rac-image">
-                      Artwork / Image URL
+                    <label className="rac-label" htmlFor="rac-image-file">
+                      Category Image
                     </label>
-                    <div className="rac-input-wrap">
-                      <ImageIcon size={15} className="rac-input-icon" />
-                      <input
-                        id="rac-image"
-                        type="url"
-                        className={`rac-input ${
-                          errors.imageUrl ? "has-error" : ""
-                        }`}
-                        value={form.imageUrl}
-                        onChange={(e) => {
-                          setForm((prev) => ({
-                            ...prev,
-                            imageUrl: e.target.value,
-                          }));
-                          if (errors.imageUrl) {
-                            setErrors((prev) => ({
-                              ...prev,
-                              imageUrl: undefined,
-                            }));
-                          }
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 12,
+                        flexWrap: "wrap",
+                      }}
+                    >
+                      <label
+                        htmlFor="rac-image-file"
+                        className="rac-btn-ghost"
+                        style={{
+                          cursor: uploadingImage ? "wait" : "pointer",
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: 8,
+                          padding: "10px 16px",
+                          borderRadius: 12,
+                          border: "1.5px dashed rgba(139, 30, 63, 0.35)",
+                          background: "#fffaf2",
+                          color: "#6d1431",
+                          fontWeight: 700,
+                          fontSize: "0.84rem",
                         }}
-                        placeholder="https://example.com/category.jpg"
-                      />
+                      >
+                        {uploadingImage ? (
+                          <Loader2 size={15} className="rac-spin" />
+                        ) : (
+                          <Upload size={15} />
+                        )}
+                        <span>
+                          {uploadingImage
+                            ? "Uploading…"
+                            : form.imageUrl
+                              ? "Change Image"
+                              : "Upload Category Image"}
+                        </span>
+                        <input
+                          id="rac-image-file"
+                          type="file"
+                          accept="image/*"
+                          style={{ display: "none" }}
+                          disabled={uploadingImage}
+                          onChange={handleImageUpload}
+                        />
+                      </label>
+
+                      {form.imageUrl && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setForm((prev) => ({ ...prev, imageUrl: "" }))
+                          }
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 5,
+                            padding: "8px 12px",
+                            borderRadius: 10,
+                            border: "1px solid rgba(185, 28, 28, 0.22)",
+                            background: "rgba(185, 28, 28, 0.06)",
+                            color: "#b91c1c",
+                            fontSize: "0.78rem",
+                            fontWeight: 700,
+                            cursor: "pointer",
+                          }}
+                        >
+                          <X size={13} />
+                          <span>Remove</span>
+                        </button>
+                      )}
                     </div>
+                    <span
+                      style={{
+                        fontSize: "0.73rem",
+                        color: "#766267",
+                        marginTop: 4,
+                        display: "block",
+                      }}
+                    >
+                      Supports PNG, JPG, or WEBP up to 5 MB.
+                    </span>
                     {errors.imageUrl && (
                       <span className="rac-error">
                         <AlertCircle size={13} /> {errors.imageUrl}

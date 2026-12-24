@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import {
@@ -41,6 +41,25 @@ export default function Navbar({
   const [scrolled, setScrolled] = useState(false);
   const [menuOpenPath, setMenuOpenPath] = useState(null);
   const mobileMenuOpen = menuOpenPath === location.pathname;
+  const bannerStackRef = useRef(null);
+
+  useEffect(() => {
+    const el = bannerStackRef.current;
+    if (!el) return undefined;
+    const syncHeight = () => {
+      document.documentElement.style.setProperty(
+        "--rb-banner-h",
+        `${el.offsetHeight}px`,
+      );
+    };
+    syncHeight();
+    const ro = new ResizeObserver(syncHeight);
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      document.documentElement.style.setProperty("--rb-banner-h", "0px");
+    };
+  }, []);
 
   const setMobileMenuOpen = (open) => {
     setMenuOpenPath(open ? location.pathname : null);
@@ -263,6 +282,7 @@ export default function Navbar({
       </header>
 
       <div
+        ref={bannerStackRef}
         className={`rb-banner-stack ${role ? "with-sidebar" : "full"} ${
           role && expanded ? "is-expanded" : ""
         }`}

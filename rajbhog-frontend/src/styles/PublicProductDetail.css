@@ -46,7 +46,7 @@
 }
 
 .pdp-page {
-  padding-top: 74px; /* fixed desktop navbar */
+  padding-top: calc(74px + var(--rb-banner-h, 0px)); /* fixed desktop navbar + banner */
 }
 
 .pdp-container {

@@ -74,7 +74,7 @@
 }
 
 .hm-main {
-  padding-top: 74px; /* matches fixed desktop navbar */
+  padding-top: calc(74px + var(--rb-banner-h, 0px)); /* matches fixed desktop navbar + banner */
 }
 
 .hm-container {
