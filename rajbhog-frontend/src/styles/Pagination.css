@@ -43,19 +43,26 @@
   gap: 10px;
 }
 
-.rpg-size .radx-sel {
-  min-width: 56px;
+.rpg-size .radx-dd {
+  min-width: 60px;
 }
 
-.rpg-size .radx-sel-btn {
+.rpg-size .radx-dd-trigger {
   padding: 5px 9px;
   gap: 5px;
   min-height: 32px;
   border-radius: 10px;
 }
 
-.rpg-size .radx-sel-menu {
-  min-width: 68px;
+.rpg-size .radx-dd-menu {
+  min-width: 64px;
+  width: 68px;
+  padding: 4px;
+}
+
+.rpg-size .radx-dd-option {
+  padding: 6px 8px;
+  font-size: 0.8rem;
 }
 
 .rpg-size-label {
