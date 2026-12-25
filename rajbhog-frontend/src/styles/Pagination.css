@@ -43,6 +43,21 @@
   gap: 10px;
 }
 
+.rpg-size .radx-sel {
+  min-width: 56px;
+}
+
+.rpg-size .radx-sel-btn {
+  padding: 5px 9px;
+  gap: 5px;
+  min-height: 32px;
+  border-radius: 10px;
+}
+
+.rpg-size .radx-sel-menu {
+  min-width: 68px;
+}
+
 .rpg-size-label {
   font-size: 0.84rem;
   font-weight: 600;

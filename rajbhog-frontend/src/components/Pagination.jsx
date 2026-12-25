@@ -56,8 +56,7 @@ export default function Pagination({
               value={pageSize}
               options={sizeOptions}
               compact
-              dropUp
-              minWidth={74}
+              minWidth={56}
               ariaLabel="Rows per page"
               onChange={(val) => onPageSizeChange(Number(val))}
             />
