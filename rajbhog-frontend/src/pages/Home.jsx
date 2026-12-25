@@ -1,6 +1,7 @@
 // src/pages/Home.jsx
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import toast from "react-hot-toast";
 import {
   ArrowRight,
   ArrowUp,
@@ -8,7 +9,6 @@ import {
   BadgeCheck,
   Clock,
   CreditCard,
-  FileText,
   Flame,
   Heart,
   HelpCircle,
@@ -16,14 +16,11 @@ import {
   Instagram,
   Facebook,
   Twitter,
-  KeyRound,
-  Leaf,
   Mail,
   MapPin,
   MessageCircle,
   Minus,
   Package,
-  PackageCheck,
   Phone,
   Plus,
   ShieldCheck,
@@ -32,11 +29,12 @@ import {
   Star,
   Store,
   Truck,
-  Wallet,
   Zap,
 } from "lucide-react";
 import { getCategories } from "../api/public/categoryApi";
 import { getProductsByCategorySlug } from "../api/public/productApi";
+import { getVariantsByProduct } from "../api/public/variantApi";
+import { addToCart } from "../api/user/cartApi";
 import { fetchPublicStoreReviews } from "../api/storeReviewApi";
 import Navbar from "../components/Navbar";
 import PromoDiscountPopup from "../components/PromoDiscountPopup";
@@ -48,7 +46,6 @@ import kitchenOilsImg from "../assets/home/kitchen-oils.jpg";
 import kitchenGrainsImg from "../assets/home/kitchen-grains.jpg";
 import kitchenSpicesImg from "../assets/home/kitchen-spices.jpg";
 import kitchenPantryImg from "../assets/home/kitchen-pantry.jpg";
-import ctaKitchenBannerImg from "../assets/home/cta-kitchen-banner.jpg";
 
 /* ── Optimized category thumbnails ── */
 import spicesThumb from "../assets/home/categories/spices.jpg";
@@ -227,48 +224,6 @@ const PROMO_HIGHLIGHTS = [
   },
 ];
 
-/* ── Editorial kitchen bento showcase ── */
-const KITCHEN_STORIES = [
-  {
-    tag: "Cold-Pressed & Pure",
-    title: "Cooking Oils & Desi Ghee",
-    desc: "Unadulterated mustard oil, refined oils and granular ghee trusted by local kitchens.",
-    image: kitchenOilsImg,
-    slug: "edible-oils-ghee",
-    large: true,
-  },
-  {
-    tag: "Daily Harvest",
-    title: "Rice, Atta & Whole Grains",
-    desc: "Clean, long-grain basmati, chakki atta and everyday staples for every meal.",
-    image: kitchenGrainsImg,
-    slug: "staples-grains",
-  },
-  {
-    tag: "Bold Aroma",
-    title: "Whole Spices & Masalas",
-    desc: "Turmeric, Kashmiri chili, cardamom and cumin packed to lock in aroma.",
-    image: kitchenSpicesImg,
-    slug: "spices-masalas",
-  },
-  {
-    tag: "Family Pantry",
-    title: "Dry Fruits, Honey & Tea",
-    desc: "Crunchy almonds, cashews, jaggery and Assam tea for wholesome mornings.",
-    image: kitchenPantryImg,
-    slug: "dry-fruits-nuts",
-  },
-];
-
-/* ── Value marquee strip ── */
-const SERVICE_HIGHLIGHTS = [
-  { Icon: Leaf, label: "100% Pure & Authentic" },
-  { Icon: IndianRupee, label: "Honest Kirana Pricing" },
-  { Icon: Truck, label: "Same-Day Local Delivery" },
-  { Icon: CreditCard, label: "UPI, Cards & COD" },
-  { Icon: PackageCheck, label: "Live Order Tracking" },
-];
-
 /* ── Why Rajbhog pillars ── */
 const WHY_PILLARS = [
   {
@@ -316,30 +271,6 @@ const ORDER_STEPS = [
     Icon: Truck,
     title: "Doorstep Delivery",
     desc: "Track your order live from packing straight to your kitchen door.",
-  },
-];
-
-/* ── Genuine payment & order assurance features ── */
-const ORDER_ASSURANCES = [
-  {
-    Icon: CreditCard,
-    title: "Razorpay Secure Pay",
-    desc: "UPI, Google Pay, PhonePe, Cards & Net Banking.",
-  },
-  {
-    Icon: Wallet,
-    title: "Cash on Delivery",
-    desc: "Pay comfortably at your doorstep when it arrives.",
-  },
-  {
-    Icon: FileText,
-    title: "Instant PDF Invoice",
-    desc: "Detailed GST-ready invoice emailed on every order.",
-  },
-  {
-    Icon: KeyRound,
-    title: "Passwordless OTP",
-    desc: "Quick, safe sign-in with your email — no passwords.",
   },
 ];
 
@@ -393,6 +324,8 @@ export default function Home() {
     reviews: [],
   });
   const [activeGroup, setActiveGroup] = useState("all");
+  const [showAllCats, setShowAllCats] = useState(false);
+  const [addingProductId, setAddingProductId] = useState(null);
   const [openFaq, setOpenFaq] = useState(0);
   const [showTopBtn, setShowTopBtn] = useState(false);
   const navigate = useNavigate();
@@ -432,7 +365,25 @@ export default function Home() {
           unique.push(p);
         }
       }
-      setFeaturedProducts(unique.slice(0, 4));
+      const picked = unique.slice(0, 4);
+      Promise.allSettled(picked.map((p) => getVariantsByProduct(p.id))).then(
+        (varResults) => {
+          if (!mounted) return;
+          const enriched = picked.map((p, idx) => {
+            const vr = varResults[idx];
+            const variants =
+              vr?.status === "fulfilled" && Array.isArray(vr.value?.data)
+                ? vr.value.data.filter((v) => v.isActive !== false)
+                : [];
+            const defaultVariant =
+              variants.find((v) => Number(v.stock || 0) > 0) ||
+              variants[0] ||
+              null;
+            return { ...p, defaultVariant };
+          });
+          setFeaturedProducts(enriched);
+        },
+      );
     });
 
     const loadBrandReviews = () => {
@@ -499,6 +450,44 @@ export default function Home() {
     return mergedCategories.filter((cat) => cat.group === activeGroup);
   }, [mergedCategories, activeGroup]);
 
+  const visibleCategories = useMemo(
+    () => (showAllCats ? filteredCategories : filteredCategories.slice(0, 8)),
+    [filteredCategories, showAllCats],
+  );
+
+  const handleAddFeaturedToCart = async (e, product) => {
+    e.stopPropagation();
+    const variant = product.defaultVariant;
+    if (!variant || Number(variant.stock || 0) <= 0) return;
+
+    const token = localStorage.getItem("token");
+    const isLoggedIn = token && token !== "undefined" && token !== "null";
+
+    if (!isLoggedIn) {
+      localStorage.setItem(
+        "pendingCart",
+        JSON.stringify({ productVariantId: variant.id, quantity: 1 }),
+      );
+      toast.error("Please sign in to add items to your cart");
+      navigate("/login", { state: { redirectTo: "/" } });
+      return;
+    }
+
+    try {
+      setAddingProductId(product.id);
+      await addToCart({
+        productId: product.id,
+        variantId: variant.id,
+        quantity: 1,
+      });
+      toast.success("Added to cart");
+    } catch {
+      toast.error("Failed to add item to cart");
+    } finally {
+      setAddingProductId(null);
+    }
+  };
+
   const scrollToCategories = () => {
     document
       .getElementById("categories")
@@ -514,8 +503,8 @@ export default function Home() {
       <Navbar />
 
       <main className="hm-main">
-        {/* ═══════════════ HERO ═══════════════ */}
-        <section className="hm-hero">
+        {/* ═══════════════ 1. COMPACT HERO ═══════════════ */}
+        <section className="hm-hero hm-hero--compact">
           <div className="hm-hero-glow hm-hero-glow--1" aria-hidden="true" />
           <div className="hm-hero-glow hm-hero-glow--2" aria-hidden="true" />
           <div className="hm-hero-grain" aria-hidden="true" />
@@ -538,9 +527,8 @@ export default function Home() {
               </h1>
 
               <p className="hm-hero-sub">
-                Shop cold-pressed edible oils, aged grains, aromatic spices and
-                everyday household essentials — honest quality at fair local
-                prices, delivered to your doorstep.
+                Cold-pressed oils, aged grains, aromatic spices and everyday
+                household essentials — delivered fresh from Nokha to your door.
               </p>
 
               <div className="hm-hero-actions">
@@ -551,13 +539,6 @@ export default function Home() {
                 >
                   <span>Shop Essentials</span>
                   <ArrowRight size={17} />
-                </button>
-                <button
-                  type="button"
-                  className="hm-btn hm-btn--ghost"
-                  onClick={() => navigate("/products/edible-oils-ghee")}
-                >
-                  <span>Explore Oils &amp; Ghee</span>
                 </button>
               </div>
 
@@ -614,44 +595,197 @@ export default function Home() {
           </div>
         </section>
 
-        {/* ═══════════════ EDITORIAL MARQUEE TICKER ═══════════════ */}
-        <div className="hm-marquee" aria-hidden="true">
-          <div className="hm-marquee-track">
-            {[0, 1].map((dup) => (
-              <div className="hm-marquee-group" key={dup}>
-                <span>Pure Cold-Pressed Oils</span>
-                <span className="hm-marquee-gem">◆</span>
-                <span>Aged Basmati &amp; Grains</span>
-                <span className="hm-marquee-gem">◆</span>
-                <span>Handpicked Whole Spices</span>
-                <span className="hm-marquee-gem">◆</span>
-                <span>Honest Kirana Pricing</span>
-                <span className="hm-marquee-gem">◆</span>
-                <span>Doorstep Local Delivery</span>
-                <span className="hm-marquee-gem">◆</span>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* ═══════════════ SERVICE STRIP ═══════════════ */}
-        <section className="hm-service-bar" aria-label="Service benefits">
-          <div className="hm-container hm-service-list">
-            {SERVICE_HIGHLIGHTS.map((item) => {
-              const Icon = item.Icon;
-              return (
-                <div key={item.label} className="hm-service-item">
-                  <span className="hm-service-icon">
-                    <Icon size={16} />
-                  </span>
-                  <span>{item.label}</span>
+        {/* ═══════════════ 2. CATEGORIES (COMPACT) ═══════════════ */}
+        <section id="categories" className="hm-categories">
+          <span className="hm-bg-word hm-bg-word--categories" aria-hidden="true">
+            ESSENTIALS
+          </span>
+          <div className="hm-container hm-layer-front">
+            <div className="hm-section-head hm-section-head--split">
+              <div>
+                <div className="hm-eyebrow">
+                  <Store size={12} />
+                  <span>Our Categories</span>
                 </div>
-              );
-            })}
+                <h2 className="hm-section-title">
+                  Fresh from <em>RAJBHOG</em>
+                </h2>
+              </div>
+
+              <div className="hm-cat-controls">
+                <div
+                  className="hm-filter-tabs"
+                  role="tablist"
+                  aria-label="Filter categories"
+                >
+                  {CATEGORY_GROUPS.map((group) => {
+                    const count =
+                      group.id === "all"
+                        ? mergedCategories.length
+                        : mergedCategories.filter((c) => c.group === group.id)
+                            .length;
+                    const active = activeGroup === group.id;
+                    return (
+                      <button
+                        key={group.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        className={`hm-filter-tab ${
+                          active ? "hm-filter-tab--active" : ""
+                        }`}
+                        onClick={() => {
+                          setActiveGroup(group.id);
+                          setShowAllCats(false);
+                        }}
+                      >
+                        <span>{group.label}</span>
+                        <span className="hm-filter-count">{count}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {filteredCategories.length > 8 && (
+                  <button
+                    type="button"
+                    className="hm-btn hm-btn--outline-dark hm-btn--sm"
+                    onClick={() => setShowAllCats((v) => !v)}
+                  >
+                    <span>
+                      {showAllCats
+                        ? "Show less"
+                        : `View all (${filteredCategories.length})`}
+                    </span>
+                    <ArrowRight size={13} />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="hm-cat-grid hm-cat-grid--compact">
+              {visibleCategories.map((cat) => (
+                <button
+                  key={cat.slug}
+                  type="button"
+                  className="hm-cat-card hm-cat-card--compact"
+                  onClick={() => navigate(`/products/${cat.slug}`)}
+                >
+                  <div
+                    className={`hm-cat-media ${
+                      cat.contain ? "hm-cat-media--contain" : ""
+                    }`}
+                  >
+                    <img src={cat.image} alt={cat.title} loading="lazy" />
+                  </div>
+                  <div className="hm-cat-body">
+                    <h3 className="hm-cat-title">{cat.title}</h3>
+                  </div>
+                </button>
+              ))}
+            </div>
           </div>
         </section>
 
-        {/* ═══════════════ FEATURED PROMO CARDS ═══════════════ */}
+        {/* ═══════════════ 3. FEATURED PRODUCTS ═══════════════ */}
+        {featuredProducts.length > 0 && (
+          <section className="hm-featured">
+            <div className="hm-container">
+              <div className="hm-section-head hm-section-head--split">
+                <div>
+                  <div className="hm-eyebrow">
+                    <ShoppingBag size={12} />
+                    <span>In Stock Now</span>
+                  </div>
+                  <h2 className="hm-section-title">
+                    Featured from <em>our shelves</em>
+                  </h2>
+                  <p className="hm-section-sub">
+                    Real everyday essentials available to order right now.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="hm-btn hm-btn--outline-dark hm-btn--sm"
+                  onClick={() => navigate("/products/edible-oils-ghee")}
+                >
+                  <span>Explore Oils &amp; Ghee</span>
+                  <ArrowRight size={14} />
+                </button>
+              </div>
+
+              <div className="hm-prod-grid">
+                {featuredProducts.map((product) => {
+                  const v = product.defaultVariant;
+                  const outOfStock = !v || Number(v.stock || 0) <= 0;
+                  const busy = addingProductId === product.id;
+                  return (
+                    <article
+                      key={product.id ?? product.slug}
+                      className="hm-prod-card"
+                      onClick={() => navigate(`/product/${product.slug}`)}
+                    >
+                      <div className="hm-prod-media">
+                        {product.imageUrl ? (
+                          <img
+                            src={product.imageUrl}
+                            alt={product.name}
+                            loading="lazy"
+                          />
+                        ) : (
+                          <div className="hm-prod-empty">
+                            <Package size={32} />
+                          </div>
+                        )}
+                        <span className="hm-prod-pill">
+                          {outOfStock ? "Out of stock" : "Available"}
+                        </span>
+                      </div>
+                      <div className="hm-prod-body">
+                        <h3>{product.name}</h3>
+                        {v ? (
+                          <div className="hm-prod-meta">
+                            <span className="hm-prod-size">{v.unit}</span>
+                            <strong className="hm-prod-price">
+                              ₹{Number(v.price).toLocaleString("en-IN")}
+                            </strong>
+                          </div>
+                        ) : (
+                          product.description && <p>{product.description}</p>
+                        )}
+                        <div className="hm-prod-actions">
+                          {v ? (
+                            <button
+                              type="button"
+                              className="hm-prod-add-btn"
+                              disabled={outOfStock || busy}
+                              onClick={(e) => handleAddFeaturedToCart(e, product)}
+                            >
+                              <ShoppingBag size={14} />
+                              <span>
+                                {busy
+                                  ? "Adding…"
+                                  : outOfStock
+                                    ? "Out of stock"
+                                    : "Add"}
+                              </span>
+                            </button>
+                          ) : (
+                            <span className="hm-prod-cta">
+                              View options <ArrowRight size={13} />
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* ═══════════════ 4. ONE OFFERS ROW ═══════════════ */}
         <section className="hm-highlights">
           <div className="hm-container">
             <div className="hm-promo-grid">
@@ -685,198 +819,7 @@ export default function Home() {
           </div>
         </section>
 
-        {/* ═══════════════ SHOP BY CATEGORY ═══════════════ */}
-        <section id="categories" className="hm-categories">
-          <span className="hm-bg-word hm-bg-word--categories" aria-hidden="true">
-            ESSENTIALS
-          </span>
-          <div className="hm-container hm-layer-front">
-            <div className="hm-section-head hm-section-head--split">
-              <div>
-                <div className="hm-eyebrow">
-                  <Store size={12} />
-                  <span>Our Categories</span>
-                </div>
-                <h2 className="hm-section-title">
-                  Fresh from <em>RAJBHOG</em>
-                </h2>
-                <p className="hm-section-sub">
-                  Everyday kitchen staples, snacks, and home care sourced with
-                  purity.
-                </p>
-              </div>
-
-              <div
-                className="hm-filter-tabs"
-                role="tablist"
-                aria-label="Filter categories"
-              >
-                {CATEGORY_GROUPS.map((group) => {
-                  const count =
-                    group.id === "all"
-                      ? mergedCategories.length
-                      : mergedCategories.filter((c) => c.group === group.id)
-                          .length;
-                  const active = activeGroup === group.id;
-                  return (
-                    <button
-                      key={group.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={active}
-                      className={`hm-filter-tab ${
-                        active ? "hm-filter-tab--active" : ""
-                      }`}
-                      onClick={() => setActiveGroup(group.id)}
-                    >
-                      <span>{group.label}</span>
-                      <span className="hm-filter-count">{count}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="hm-cat-grid">
-              {filteredCategories.map((cat) => (
-                <button
-                  key={cat.slug}
-                  type="button"
-                  className="hm-cat-card"
-                  onClick={() => navigate(`/products/${cat.slug}`)}
-                >
-                  <div
-                    className={`hm-cat-media ${
-                      cat.contain ? "hm-cat-media--contain" : ""
-                    }`}
-                  >
-                    <img src={cat.image} alt={cat.title} loading="lazy" />
-                    {cat.badge && (
-                      <span className="hm-cat-badge">{cat.badge}</span>
-                    )}
-                  </div>
-                  <div className="hm-cat-body">
-                    <h3 className="hm-cat-title">{cat.title}</h3>
-                    <p className="hm-cat-sub">{cat.subtitle}</p>
-                    <span className="hm-cat-cta">
-                      Explore <ArrowRight size={13} />
-                    </span>
-                  </div>
-                </button>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* ═══════════════ LIVE FEATURED PRODUCTS (when API returns items) ═══════════════ */}
-        {featuredProducts.length > 0 && (
-          <section className="hm-featured">
-            <div className="hm-container">
-              <div className="hm-section-head hm-section-head--split">
-                <div>
-                  <div className="hm-eyebrow">
-                    <ShoppingBag size={12} />
-                    <span>In Stock Now</span>
-                  </div>
-                  <h2 className="hm-section-title">
-                    Featured from <em>our shelves</em>
-                  </h2>
-                  <p className="hm-section-sub">
-                    Real everyday essentials available to order right now.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  className="hm-btn hm-btn--outline-dark hm-btn--sm"
-                  onClick={() => navigate("/products/edible-oils-ghee")}
-                >
-                  <span>Explore Oils &amp; Ghee</span>
-                  <ArrowRight size={14} />
-                </button>
-              </div>
-
-              <div className="hm-prod-grid">
-                {featuredProducts.map((product) => (
-                  <button
-                    key={product.id ?? product.slug}
-                    type="button"
-                    className="hm-prod-card"
-                    onClick={() => navigate(`/product/${product.slug}`)}
-                  >
-                    <div className="hm-prod-media">
-                      {product.imageUrl ? (
-                        <img
-                          src={product.imageUrl}
-                          alt={product.name}
-                          loading="lazy"
-                        />
-                      ) : (
-                        <div className="hm-prod-empty">
-                          <Package size={32} />
-                        </div>
-                      )}
-                      <span className="hm-prod-pill">Available</span>
-                    </div>
-                    <div className="hm-prod-body">
-                      <h3>{product.name}</h3>
-                      {product.description && <p>{product.description}</p>}
-                      <span className="hm-prod-cta">
-                        View product <ArrowRight size={13} />
-                      </span>
-                    </div>
-                  </button>
-                ))}
-              </div>
-            </div>
-          </section>
-        )}
-
-        {/* ═══════════════ KITCHEN ESSENTIALS BENTO ═══════════════ */}
-        <section className="hm-kitchen">
-          <span className="hm-bg-word hm-bg-word--kitchen" aria-hidden="true">
-            Heritage
-          </span>
-          <div className="hm-container hm-layer-front">
-            <div className="hm-section-head">
-              <div className="hm-eyebrow">
-                <Flame size={12} />
-                <span>Curated Picks</span>
-              </div>
-              <h2 className="hm-section-title">
-                What&apos;s in your <em>kitchen</em> today?
-              </h2>
-              <p className="hm-section-sub">
-                Handpicked pantry foundations crafted for everyday Indian meals.
-              </p>
-            </div>
-
-            <div className="hm-bento">
-              {KITCHEN_STORIES.map((story) => (
-                <button
-                  key={story.slug}
-                  type="button"
-                  className={`hm-bento-card ${
-                    story.large ? "hm-bento-card--large" : ""
-                  }`}
-                  onClick={() => navigate(`/products/${story.slug}`)}
-                >
-                  <img src={story.image} alt={story.title} loading="lazy" />
-                  <div className="hm-bento-scrim" aria-hidden="true" />
-                  <div className="hm-bento-content">
-                    <span className="hm-bento-tag">{story.tag}</span>
-                    <h3>{story.title}</h3>
-                    <p>{story.desc}</p>
-                    <span className="hm-bento-cta">
-                      Shop collection <ArrowRight size={14} />
-                    </span>
-                  </div>
-                </button>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* ═══════════════ WHY RAJBHOG + HOW IT WORKS ═══════════════ */}
+        {/* ═══════════════ 5. WHY RAJBHOG + HOW ORDERING WORKS ═══════════════ */}
         <section className="hm-why">
           <span className="hm-bg-word hm-bg-word--why" aria-hidden="true">
             PURITY &amp; TRUST
@@ -891,7 +834,7 @@ export default function Home() {
                 Why families choose <em>RAJBHOG</em>
               </h2>
               <p className="hm-section-sub">
-                Traditional kirana warmth paired with dependable modern service.
+                Traditional kirana warmth paired with quick 3-step ordering.
               </p>
             </div>
 
@@ -901,7 +844,7 @@ export default function Home() {
                 return (
                   <div key={item.title} className={`hm-why-card hm-why-card--${item.tone}`}>
                     <div className="hm-why-icon">
-                      <Icon size={22} />
+                      <Icon size={20} />
                     </div>
                     <h3>{item.title}</h3>
                     <p>{item.desc}</p>
@@ -910,14 +853,7 @@ export default function Home() {
               })}
             </div>
 
-            {/* 3-step ordering flow */}
             <div className="hm-steps-wrap">
-              <div className="hm-steps-head">
-                <span className="hm-steps-eyebrow">
-                  <Clock size={13} /> Order in under 2 minutes
-                </span>
-                <h3>How shopping works</h3>
-              </div>
               <div className="hm-steps-grid">
                 {ORDER_STEPS.map((item) => {
                   const Icon = item.Icon;
@@ -926,7 +862,7 @@ export default function Home() {
                       <div className="hm-step-top">
                         <span className="hm-step-num">{item.step}</span>
                         <span className="hm-step-icon">
-                          <Icon size={17} />
+                          <Icon size={16} />
                         </span>
                       </div>
                       <h4>{item.title}</h4>
@@ -936,28 +872,154 @@ export default function Home() {
                 })}
               </div>
             </div>
+          </div>
+        </section>
 
-            {/* Real payments & order assurances */}
-            <div className="hm-assurance-grid">
-              {ORDER_ASSURANCES.map((item) => {
-                const Icon = item.Icon;
-                return (
-                  <div key={item.title} className="hm-assurance-item">
-                    <span className="hm-assurance-icon" aria-hidden="true">
-                      <Icon size={18} />
-                    </span>
-                    <div>
-                      <h4>{item.title}</h4>
-                      <p>{item.desc}</p>
+        {/* ═══════════════ 6. REVIEWS ═══════════════ */}
+        <section
+          className="hm-reviews"
+          aria-label="RAJBHOG verified customer ratings and reviews"
+        >
+          <div className="hm-container">
+            <div className="hm-section-head">
+              <div className="hm-eyebrow">
+                <Star size={12} />
+                <span>Live Community Trust</span>
+              </div>
+              <h2 className="hm-section-title">
+                Loved by <em>RAJBHOG</em> Families
+              </h2>
+              <p className="hm-section-sub">
+                Verified ratings and reviews shared by real customers after
+                their doorstep delivery.
+              </p>
+            </div>
+
+            <div className="hm-reviews-layout">
+              <div className="hm-reviews-summary">
+                <div className="hm-reviews-head">
+                  <div>
+                    <div className="hm-reviews-kicker">
+                      Overall Brand Rating
+                    </div>
+                    <div className="hm-reviews-score">
+                      <strong>
+                        {storeReviewSummary.totalReviews > 0
+                          ? Number(storeReviewSummary.averageRating || 0).toFixed(1)
+                          : "New"}
+                      </strong>
+                      {storeReviewSummary.totalReviews > 0 && <span>/ 5</span>}
                     </div>
                   </div>
-                );
-              })}
+                  <div className="hm-reviews-stars-wrap">
+                    <div className="hm-reviews-stars">
+                      {[1, 2, 3, 4, 5].map((s) => (
+                        <Star
+                          key={s}
+                          size={16}
+                          fill={
+                            s <= Math.round(Number(storeReviewSummary.averageRating || 0))
+                              ? "#f4c430"
+                              : "none"
+                          }
+                          stroke="#f4c430"
+                        />
+                      ))}
+                    </div>
+                    <div className="hm-reviews-count">
+                      {storeReviewSummary.totalReviews}{" "}
+                      {storeReviewSummary.totalReviews === 1 ? "verified review" : "verified reviews"}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="hm-reviews-bars">
+                  {[
+                    { star: 5, count: storeReviewSummary.fiveStarCount || 0 },
+                    { star: 4, count: storeReviewSummary.fourStarCount || 0 },
+                    { star: 3, count: storeReviewSummary.threeStarCount || 0 },
+                    { star: 2, count: storeReviewSummary.twoStarCount || 0 },
+                    { star: 1, count: storeReviewSummary.oneStarCount || 0 },
+                  ].map((row) => {
+                    const total = storeReviewSummary.totalReviews || 0;
+                    const pct = total > 0 ? Math.round((row.count / total) * 100) : 0;
+                    return (
+                      <div key={row.star} className="hm-reviews-bar-row">
+                        <span className="hm-reviews-bar-label">{row.star}★</span>
+                        <div className="hm-reviews-bar-track">
+                          <div
+                            className="hm-reviews-bar-fill"
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
+                        <span className="hm-reviews-bar-num">{row.count}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="hm-reviews-grid">
+                {Array.isArray(storeReviewSummary.reviews) && storeReviewSummary.reviews.length > 0 ? (
+                  storeReviewSummary.reviews.slice(0, 4).map((rev) => (
+                    <article key={rev.id} className="hm-review-card">
+                      <div>
+                        <div className="hm-review-card-top">
+                          <div className="hm-reviews-stars">
+                            {[1, 2, 3, 4, 5].map((s) => (
+                              <Star
+                                key={s}
+                                size={14}
+                                fill={s <= rev.rating ? "#f4c430" : "none"}
+                                stroke={s <= rev.rating ? "#d4961a" : "#d6c8b8"}
+                              />
+                            ))}
+                          </div>
+                          <span className="hm-review-verified">
+                            Verified Buyer
+                          </span>
+                        </div>
+                        <p className="hm-review-comment">
+                          {rev.comment ? `“${rev.comment}”` : "Rated RAJBHOG experience."}
+                        </p>
+                      </div>
+
+                      <div className="hm-review-author">
+                        <div className="hm-review-author-left">
+                          <span className="hm-review-avatar">
+                            {(rev.userName || "R").charAt(0).toUpperCase()}
+                          </span>
+                          <strong>{rev.userName || "RAJBHOG Customer"}</strong>
+                        </div>
+                        {rev.createdAt && (
+                          <span className="hm-review-date">
+                            {new Date(rev.createdAt).toLocaleDateString("en-IN", {
+                              day: "2-digit",
+                              month: "short",
+                              year: "numeric",
+                            })}
+                          </span>
+                        )}
+                      </div>
+                    </article>
+                  ))
+                ) : (
+                  <div className="hm-reviews-empty">
+                    <Star size={26} color="#d4961a" />
+                    <strong>Real Customer Reviews Appear Here</strong>
+                    <p>
+                      After their first delivered order, customers are invited
+                      to rate RAJBHOG once — every verified review shows up here
+                      live!
+                    </p>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </section>
 
-        {/* ═══════════════ LOCAL STORY & DELIVERY INFO ═══════════════ */}
+        {/* ═══════════════ 7. STORE LOCATION & CONTACT ═══════════════ */}
         <section className="hm-local">
           <div className="hm-container">
             <div className="hm-local-card">
@@ -1035,286 +1097,7 @@ export default function Home() {
           </div>
         </section>
 
-        {/* ═══════════════ LIVE RAJBHOG BRAND RATING & REVIEWS ═══════════════ */}
-        <section
-          aria-label="RAJBHOG verified customer ratings and reviews"
-          style={{
-            padding: "58px 0",
-            background: "linear-gradient(180deg, #fcf8f2 0%, #f7efe4 100%)",
-            borderTop: "1px solid #eadfce",
-            borderBottom: "1px solid #eadfce",
-          }}
-        >
-          <div className="hm-container">
-            <div className="hm-section-head">
-              <div className="hm-eyebrow">
-                <Star size={12} />
-                <span>Live Community Trust</span>
-              </div>
-              <h2 className="hm-section-title">
-                Loved by <em>RAJBHOG</em> Families
-              </h2>
-              <p className="hm-section-sub">
-                Verified ratings and reviews shared by real customers after
-                their doorstep delivery.
-              </p>
-            </div>
-
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
-                gap: 20,
-                alignItems: "stretch",
-              }}
-            >
-              {/* Overall Rating Summary Card */}
-              <div
-                style={{
-                  background: "linear-gradient(145deg, #4c0d21 0%, #6d1431 100%)",
-                  borderRadius: 22,
-                  padding: "24px 22px",
-                  color: "#ffffff",
-                  border: "1px solid rgba(212, 150, 26, 0.38)",
-                  boxShadow: "0 20px 44px -20px rgba(76, 13, 33, 0.55)",
-                  display: "flex",
-                  flexDirection: "column",
-                  justifyContent: "space-between",
-                  gap: 16,
-                }}
-              >
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-                  <div>
-                    <div style={{ fontSize: "0.7rem", fontWeight: 800, letterSpacing: "0.1em", textTransform: "uppercase", color: "#fde68a" }}>
-                      Overall Brand Rating
-                    </div>
-                    <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginTop: 4 }}>
-                      <strong style={{ fontSize: "2.8rem", fontWeight: 800, lineHeight: 1, color: "#ffffff" }}>
-                        {storeReviewSummary.totalReviews > 0
-                          ? Number(storeReviewSummary.averageRating || 0).toFixed(1)
-                          : "New"}
-                      </strong>
-                      {storeReviewSummary.totalReviews > 0 && (
-                        <span style={{ fontSize: "1rem", color: "#fde68a", fontWeight: 700 }}>/ 5</span>
-                      )}
-                    </div>
-                  </div>
-                  <div style={{ textAlign: "right" }}>
-                    <div style={{ display: "inline-flex", gap: 3 }}>
-                      {[1, 2, 3, 4, 5].map((s) => (
-                        <Star
-                          key={s}
-                          size={16}
-                          fill={
-                            s <= Math.round(Number(storeReviewSummary.averageRating || 0))
-                              ? "#f4c430"
-                              : "none"
-                          }
-                          stroke="#f4c430"
-                        />
-                      ))}
-                    </div>
-                    <div style={{ fontSize: "0.76rem", color: "rgba(255,255,255,0.8)", marginTop: 4, fontWeight: 600 }}>
-                      {storeReviewSummary.totalReviews}{" "}
-                      {storeReviewSummary.totalReviews === 1 ? "verified review" : "verified reviews"}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Star Distribution */}
-                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                  {[
-                    { star: 5, count: storeReviewSummary.fiveStarCount || 0 },
-                    { star: 4, count: storeReviewSummary.fourStarCount || 0 },
-                    { star: 3, count: storeReviewSummary.threeStarCount || 0 },
-                    { star: 2, count: storeReviewSummary.twoStarCount || 0 },
-                    { star: 1, count: storeReviewSummary.oneStarCount || 0 },
-                  ].map((row) => {
-                    const total = storeReviewSummary.totalReviews || 0;
-                    const pct = total > 0 ? Math.round((row.count / total) * 100) : 0;
-                    return (
-                      <div key={row.star} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: "0.74rem" }}>
-                        <span style={{ width: 26, fontWeight: 700, color: "#fde68a" }}>{row.star}★</span>
-                        <div style={{ flex: 1, height: 7, borderRadius: 999, background: "rgba(255,255,255,0.16)", overflow: "hidden" }}>
-                          <div style={{ width: `${pct}%`, height: "100%", borderRadius: 999, background: "#f4c430" }} />
-                        </div>
-                        <span style={{ width: 28, textAlign: "right", color: "rgba(255,255,255,0.82)", fontWeight: 700 }}>
-                          {row.count}
-                        </span>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Verified Customer Review Cards */}
-              <div
-                style={{
-                  gridColumn: "span 2",
-                  display: "grid",
-                  gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))",
-                  gap: 14,
-                }}
-              >
-                {Array.isArray(storeReviewSummary.reviews) && storeReviewSummary.reviews.length > 0 ? (
-                  storeReviewSummary.reviews.slice(0, 4).map((rev) => (
-                    <article
-                      key={rev.id}
-                      style={{
-                        background: "#ffffff",
-                        border: "1px solid #eadfce",
-                        borderRadius: 18,
-                        padding: "18px",
-                        display: "flex",
-                        flexDirection: "column",
-                        justifyContent: "space-between",
-                        gap: 12,
-                        boxShadow: "0 8px 22px -16px rgba(49, 8, 21, 0.2)",
-                      }}
-                    >
-                      <div>
-                        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 10 }}>
-                          <div style={{ display: "inline-flex", gap: 2 }}>
-                            {[1, 2, 3, 4, 5].map((s) => (
-                              <Star
-                                key={s}
-                                size={14}
-                                fill={s <= rev.rating ? "#f4c430" : "none"}
-                                stroke={s <= rev.rating ? "#d4961a" : "#d6c8b8"}
-                              />
-                            ))}
-                          </div>
-                          <span style={{ fontSize: "0.7rem", fontWeight: 700, color: "#15803d", background: "#ecfdf3", padding: "2px 8px", borderRadius: 999 }}>
-                            Verified Buyer
-                          </span>
-                        </div>
-                        <p style={{ margin: 0, fontSize: "0.86rem", color: "#3d2c31", lineHeight: 1.55 }}>
-                          {rev.comment ? `“${rev.comment}”` : "Rated RAJBHOG experience."}
-                        </p>
-                      </div>
-
-                      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", borderTop: "1px solid #f2e8da", paddingTop: 10 }}>
-                        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                          <span
-                            style={{
-                              width: 30,
-                              height: 30,
-                              borderRadius: 999,
-                              background: "#faedf1",
-                              color: "#6d1431",
-                              fontSize: "0.74rem",
-                              fontWeight: 800,
-                              display: "inline-flex",
-                              alignItems: "center",
-                              justifyContent: "center",
-                            }}
-                          >
-                            {(rev.userName || "R").charAt(0).toUpperCase()}
-                          </span>
-                          <strong style={{ fontSize: "0.82rem", color: "#1e0d12" }}>
-                            {rev.userName || "RAJBHOG Customer"}
-                          </strong>
-                        </div>
-                        {rev.createdAt && (
-                          <span style={{ fontSize: "0.71rem", color: "#766267", fontWeight: 600 }}>
-                            {new Date(rev.createdAt).toLocaleDateString("en-IN", {
-                              day: "2-digit",
-                              month: "short",
-                              year: "numeric",
-                            })}
-                          </span>
-                        )}
-                      </div>
-                    </article>
-                  ))
-                ) : (
-                  <div
-                    style={{
-                      background: "#ffffff",
-                      border: "1px dashed #d8c6b0",
-                      borderRadius: 18,
-                      padding: "28px 20px",
-                      display: "flex",
-                      flexDirection: "column",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      textAlign: "center",
-                      gap: 8,
-                    }}
-                  >
-                    <Star size={26} color="#d4961a" />
-                    <strong style={{ fontSize: "0.96rem", color: "#1e0d12" }}>
-                      Real Customer Reviews Appear Here
-                    </strong>
-                    <p style={{ margin: 0, fontSize: "0.83rem", color: "#766267", maxWidth: 380 }}>
-                      After their first delivered order, customers are invited
-                      to rate RAJBHOG once — every verified review shows up here
-                      live!
-                    </p>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* ═══════════════ FULL-WIDTH VISUAL CTA BANNER ═══════════════ */}
-        <section className="hm-cta-section">
-          <div className="hm-container">
-            <div className="hm-cta-banner">
-              <img
-                src={ctaKitchenBannerImg}
-                alt="Curated wooden crate filled with kraft bags, golden oil bottle, lentils, basmati rice and spices"
-                className="hm-cta-img"
-                loading="lazy"
-              />
-              <div className="hm-cta-scrim" aria-hidden="true" />
-
-              <div className="hm-cta-content">
-                <div className="hm-eyebrow hm-eyebrow--dark">
-                  <Heart size={12} />
-                  <span>Made with care</span>
-                </div>
-
-                <h2 className="hm-cta-title">
-                  Start your everyday shopping with <em>RAJBHOG</em>
-                </h2>
-                <p className="hm-cta-sub">
-                  A modern neighbourhood kirana built on purity, honest pricing
-                  and daily convenience for Indian households.
-                </p>
-
-                <div className="hm-cta-actions">
-                  <button
-                    type="button"
-                    className="hm-btn hm-btn--gold"
-                    onClick={scrollToCategories}
-                  >
-                    <span>Browse Categories</span>
-                    <ArrowRight size={16} />
-                  </button>
-                  <Link to="/login" className="hm-btn hm-btn--ghost">
-                    <span>Sign In with OTP</span>
-                  </Link>
-                </div>
-
-                <div className="hm-cta-badges">
-                  <span>
-                    <Leaf size={13} /> 100% Pure
-                  </span>
-                  <span>
-                    <BadgeCheck size={13} /> Quality Checked
-                  </span>
-                  <span>
-                    <Truck size={13} /> Doorstep Delivery
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* ═══════════════ FAQ ═══════════════ */}
+        {/* ═══════════════ 8. FAQ ═══════════════ */}
         <section id="faq" className="hm-faq">
           <span className="hm-bg-word hm-bg-word--faq" aria-hidden="true">
             Ask Us
