@@ -36,6 +36,10 @@ import { getProductsByCategorySlug } from "../api/public/productApi";
 import { getVariantsByProduct } from "../api/public/variantApi";
 import { addToCart } from "../api/user/cartApi";
 import { fetchPublicStoreReviews } from "../api/storeReviewApi";
+import {
+  subscribeVisitorLead,
+  trackVisitorVisitOnce,
+} from "../api/public/visitorApi";
 import Navbar from "../components/Navbar";
 import PromoDiscountPopup from "../components/PromoDiscountPopup";
 import "../styles/Home.css";
@@ -328,7 +332,21 @@ export default function Home() {
   const [addingProductId, setAddingProductId] = useState(null);
   const [openFaq, setOpenFaq] = useState(0);
   const [showTopBtn, setShowTopBtn] = useState(false);
+  const [leadForm, setLeadForm] = useState({ email: "", fullName: "", phoneNumber: "" });
+  const [leadSubmitting, setLeadSubmitting] = useState(false);
+  const [leadSubscribed, setLeadSubscribed] = useState(() => {
+    try {
+      return Boolean(localStorage.getItem("rb_lead_subscribed"));
+    } catch {
+      return false;
+    }
+  });
   const navigate = useNavigate();
+
+  /* Track anonymous website visit once per session for marketing analytics */
+  useEffect(() => {
+    trackVisitorVisitOnce();
+  }, []);
 
   /* Fetch live categories and silently enhance metadata when available */
   useEffect(() => {
@@ -1165,6 +1183,114 @@ export default function Home() {
                   <ArrowRight size={14} />
                 </Link>
               </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════ VISITOR MARKETING OPT-IN ═══════════════ */}
+        <section className="hm-section hm-section--tight" aria-label="Exclusive Offers Signup">
+          <div className="hm-container">
+            <div className="hm-newsletter">
+              <div className="hm-newsletter-copy">
+                <span className="hm-eyebrow hm-eyebrow--gold">
+                  <Sparkles size={13} />
+                  <span>Exclusive Deals &amp; Festive Offers</span>
+                </span>
+                <h2>Get RAJBHOG sale alerts &amp; coupon codes in your inbox</h2>
+                <p>
+                  Subscribe for New Year sales, festival discounts, and early-bird
+                  pantry deals delivered directly to your email.
+                </p>
+              </div>
+
+              {leadSubscribed ? (
+                <div className="hm-newsletter-done" role="status">
+                  <BadgeCheck size={20} />
+                  <span>
+                    You&apos;re on the VIP list! Watch your inbox for upcoming RAJBHOG offers.
+                  </span>
+                </div>
+              ) : (
+                <form
+                  className="hm-newsletter-form"
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    const email = leadForm.email.trim();
+                    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+                      toast.error("Please enter a valid email address");
+                      return;
+                    }
+                    try {
+                      setLeadSubmitting(true);
+                      const res = await subscribeVisitorLead({
+                        email,
+                        fullName: leadForm.fullName.trim(),
+                        phoneNumber: leadForm.phoneNumber.trim(),
+                      });
+                      try {
+                        localStorage.setItem("rb_lead_subscribed", "1");
+                      } catch {
+                        // ignore
+                      }
+                      setLeadSubscribed(true);
+                      toast.success(
+                        res?.message || "Subscribed! Watch your inbox for RAJBHOG offers."
+                      );
+                    } catch (err) {
+                      toast.error(
+                        err?.response?.data?.message ||
+                          "Could not subscribe right now. Please try again."
+                      );
+                    } finally {
+                      setLeadSubmitting(false);
+                    }
+                  }}
+                >
+                  <div className="hm-newsletter-inputs">
+                    <input
+                      type="text"
+                      placeholder="Your name (optional)"
+                      maxLength={80}
+                      value={leadForm.fullName}
+                      onChange={(e) =>
+                        setLeadForm((p) => ({ ...p, fullName: e.target.value }))
+                      }
+                      className="hm-newsletter-input"
+                    />
+                    <input
+                      type="email"
+                      required
+                      placeholder="Enter your email address *"
+                      value={leadForm.email}
+                      onChange={(e) =>
+                        setLeadForm((p) => ({ ...p, email: e.target.value }))
+                      }
+                      className="hm-newsletter-input"
+                    />
+                    <input
+                      type="tel"
+                      maxLength={10}
+                      placeholder="WhatsApp / Mobile (optional)"
+                      value={leadForm.phoneNumber}
+                      onChange={(e) =>
+                        setLeadForm((p) => ({
+                          ...p,
+                          phoneNumber: e.target.value.replace(/\D/g, ""),
+                        }))
+                      }
+                      className="hm-newsletter-input"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    className="hm-btn hm-btn--gold"
+                    disabled={leadSubmitting}
+                  >
+                    <span>{leadSubmitting ? "Joining…" : "Get Offers"}</span>
+                    <ArrowRight size={15} />
+                  </button>
+                </form>
+              )}
             </div>
           </div>
         </section>

@@ -8,3 +8,6 @@ export const createOrSendCampaign = (payload) =>
 
 export const runRetentionCycleNow = () =>
   adminAxios.post("/api/admin/campaigns/run-retention");
+
+export const fetchVisitorLeads = () =>
+  adminAxios.get("/api/admin/campaigns/leads");

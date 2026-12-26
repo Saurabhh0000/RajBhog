@@ -5,8 +5,10 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,6 +20,7 @@ import com.rajbhog.entity.EmailCampaign;
 import com.rajbhog.entity.Order;
 import com.rajbhog.entity.User;
 import com.rajbhog.entity.UserPhone;
+import com.rajbhog.entity.VisitorLead;
 import com.rajbhog.enums.DiscountType;
 import com.rajbhog.enums.Role;
 import com.rajbhog.enums.UserType;
@@ -26,6 +29,7 @@ import com.rajbhog.repository.EmailCampaignRepository;
 import com.rajbhog.repository.OrderRepository;
 import com.rajbhog.repository.UserPhoneRepository;
 import com.rajbhog.repository.UserRepository;
+import com.rajbhog.repository.VisitorLeadRepository;
 import com.rajbhog.repository.WalletTransactionRepository;
 import com.rajbhog.service.EmailService;
 import com.rajbhog.service.NotificationService;
@@ -49,6 +53,7 @@ public class RetentionCampaignServiceImpl implements RetentionCampaignService {
     private final EmailCampaignRepository campaignRepository;
     private final UserRepository userRepository;
     private final UserPhoneRepository userPhoneRepository;
+    private final VisitorLeadRepository visitorLeadRepository;
     private final OrderRepository orderRepository;
     private final CouponRepository couponRepository;
     private final WalletTransactionRepository walletTransactionRepository;
@@ -256,9 +261,13 @@ public class RetentionCampaignServiceImpl implements RetentionCampaignService {
                 .filter(u -> Boolean.TRUE.equals(u.getActive()) && u.isVerified())
                 .toList();
 
+        Set<String> emailedAddresses = new HashSet<>();
         int sent = 0;
         for (User customer : customers) {
             try {
+                if (customer.getEmail() != null) {
+                    emailedAddresses.add(customer.getEmail().trim().toLowerCase(Locale.ROOT));
+                }
                 emailService.sendPromotionalCampaignEmail(
                         customer.getEmail(),
                         customer.getFullName(),
@@ -280,6 +289,41 @@ public class RetentionCampaignServiceImpl implements RetentionCampaignService {
                 sent++;
             } catch (Exception ex) {
                 log.warn("Campaign email failed for {}: {}", customer.getEmail(), ex.getMessage());
+            }
+        }
+
+        // Also send to subscribed website visitors who haven't registered yet
+        List<VisitorLead> visitorLeads = visitorLeadRepository.findBySubscribedTrueOrderByCreatedAtDesc();
+        for (VisitorLead lead : visitorLeads) {
+            String leadEmail = lead.getEmail() != null ? lead.getEmail().trim().toLowerCase(Locale.ROOT) : "";
+            if (leadEmail.isEmpty() || !emailedAddresses.add(leadEmail)) {
+                continue;
+            }
+            try {
+                String leadName = (lead.getFullName() != null && !lead.getFullName().isBlank())
+                        ? lead.getFullName()
+                        : "Friend";
+                emailService.sendPromotionalCampaignEmail(
+                        lead.getEmail(),
+                        leadName,
+                        campaign.getCampaignType(),
+                        campaign.getSubject(),
+                        campaign.getTitle(),
+                        campaign.getMessageBody(),
+                        campaign.getCouponCode(),
+                        campaign.getDiscountLabel()
+                );
+                if (campaign.isSendWhatsApp() && lead.getPhoneNumber() != null && !lead.getPhoneNumber().isBlank()) {
+                    String waMsg = "Namaste " + leadName + "! " + campaign.getTitle() + " — "
+                            + campaign.getMessageBody()
+                            + (campaign.getCouponCode() != null && !campaign.getCouponCode().isBlank()
+                                    ? " Code: " + campaign.getCouponCode()
+                                    : "");
+                    whatsAppService.sendWhatsAppMessage(lead.getPhoneNumber(), waMsg);
+                }
+                sent++;
+            } catch (Exception ex) {
+                log.warn("Campaign email failed for visitor lead {}: {}", lead.getEmail(), ex.getMessage());
             }
         }
         return sent;

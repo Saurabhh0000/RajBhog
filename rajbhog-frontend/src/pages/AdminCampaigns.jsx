@@ -15,6 +15,7 @@ import {
 import {
   createOrSendCampaign,
   fetchCampaigns,
+  fetchVisitorLeads,
   runRetentionCycleNow,
 } from "../api/admin/adminCampaignApi";
 import AdminSelect from "../components/AdminSelect";
@@ -80,6 +81,11 @@ function fmtDate(val) {
 
 export default function AdminCampaigns() {
   const [campaigns, setCampaigns] = useState([]);
+  const [visitorStats, setVisitorStats] = useState({
+    totalVisits: 0,
+    subscribedLeadsCount: 0,
+    leads: [],
+  });
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [sending, setSending] = useState(false);
@@ -100,8 +106,18 @@ export default function AdminCampaigns() {
     try {
       if (isRefresh) setRefreshing(true);
       else setLoading(true);
-      const res = await fetchCampaigns();
+      const [res, leadsRes] = await Promise.all([
+        fetchCampaigns(),
+        fetchVisitorLeads().catch(() => ({ data: null })),
+      ]);
       setCampaigns(Array.isArray(res.data) ? res.data : []);
+      if (leadsRes?.data) {
+        setVisitorStats({
+          totalVisits: leadsRes.data.totalVisits || 0,
+          subscribedLeadsCount: leadsRes.data.subscribedLeadsCount || 0,
+          leads: Array.isArray(leadsRes.data.leads) ? leadsRes.data.leads : [],
+        });
+      }
     } catch (err) {
       toast.error(getErrorMessage(err, "Failed to load campaigns"));
     } finally {
@@ -229,6 +245,16 @@ export default function AdminCampaigns() {
               </span>
             </button>
           </div>
+          <div className="radx-card" style={{ padding: "16px 18px", textAlign: "left", alignItems: "flex-start" }}>
+            <strong style={{ fontSize: "0.86rem", color: "#4c0d21" }}>
+              Website Visitors &amp; Leads
+            </strong>
+            <p style={{ margin: "6px 0 0", fontSize: "0.78rem", color: "#6c575e", lineHeight: 1.45 }}>
+              <strong>{visitorStats.totalVisits}</strong> tracked visits &middot;{" "}
+              <strong>{visitorStats.subscribedLeadsCount}</strong> subscribed
+              visitor emails automatically included in every promotional blast.
+            </p>
+          </div>
         </section>
 
         {/* Automation Rules Summary */}
@@ -266,6 +292,16 @@ export default function AdminCampaigns() {
             <p style={{ margin: "6px 0 0", fontSize: "0.78rem", color: "#6c575e", lineHeight: 1.45 }}>
               Launch immediately or schedule future festival &amp; New Year
               campaigns to all verified customers.
+            </p>
+          </div>
+          <div className="radx-card" style={{ padding: "16px 18px", textAlign: "left", alignItems: "flex-start" }}>
+            <strong style={{ fontSize: "0.86rem", color: "#4c0d21" }}>
+              Website Visitors &amp; Leads
+            </strong>
+            <p style={{ margin: "6px 0 0", fontSize: "0.78rem", color: "#6c575e", lineHeight: 1.45 }}>
+              <strong>{visitorStats.totalVisits}</strong> tracked visits &middot;{" "}
+              <strong>{visitorStats.subscribedLeadsCount}</strong> subscribed
+              visitor emails automatically included in every promotional blast.
             </p>
           </div>
         </section>
@@ -440,6 +476,16 @@ export default function AdminCampaigns() {
               </button>
             </div>
           </form>
+          <div className="radx-card" style={{ padding: "16px 18px", textAlign: "left", alignItems: "flex-start" }}>
+            <strong style={{ fontSize: "0.86rem", color: "#4c0d21" }}>
+              Website Visitors &amp; Leads
+            </strong>
+            <p style={{ margin: "6px 0 0", fontSize: "0.78rem", color: "#6c575e", lineHeight: 1.45 }}>
+              <strong>{visitorStats.totalVisits}</strong> tracked visits &middot;{" "}
+              <strong>{visitorStats.subscribedLeadsCount}</strong> subscribed
+              visitor emails automatically included in every promotional blast.
+            </p>
+          </div>
         </section>
 
         {/* Campaign History */}

@@ -79,6 +79,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         boolean isGet = "GET".equalsIgnoreCase(request.getMethod());
 
         return path.startsWith("/api/auth/")
+            || path.startsWith("/api/public/visitors/")
             || (isGet && (path.startsWith("/api/categories")
                 || path.startsWith("/api/products")
                 || path.startsWith("/api/variants")
