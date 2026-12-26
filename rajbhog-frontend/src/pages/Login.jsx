@@ -207,6 +207,7 @@ export default function Login() {
   const [alert, setAlert] = useState({ type: "", message: "" });
   const [fieldErrors, setFieldErrors] = useState({ email: "", otp: "" });
 
+  const firstOtpRef = useRef(null);
   const googleBtnRef = useRef(null);
 
   /* Countdown timer */
