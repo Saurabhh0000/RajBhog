@@ -307,11 +307,10 @@
 }
 
 .af-brand-logo {
-  width: 34px;
-  height: 34px;
-  border-radius: 9px;
-  object-fit: cover;
-  background: #ffffff;
-  border: 1px solid rgba(193, 133, 20, 0.35);
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  background: transparent;
+  border: none;
   flex-shrink: 0;
 }

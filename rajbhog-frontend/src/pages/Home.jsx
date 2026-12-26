@@ -1329,13 +1329,13 @@ export default function Home() {
                   <img
                     src="/rajbhog-brand-logo.png"
                     alt="RAJBHOG"
+                    width={60}
+                    height={60}
                     style={{
                       width: "100%",
                       height: "100%",
-                      objectFit: "cover",
-                      borderRadius: "12px",
+                      objectFit: "contain",
                       display: "block",
-                      background: "#ffffff",
                     }}
                   />
                 </span>
