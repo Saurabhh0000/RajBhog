@@ -332,7 +332,7 @@ export default function Home() {
   const [addingProductId, setAddingProductId] = useState(null);
   const [openFaq, setOpenFaq] = useState(0);
   const [showTopBtn, setShowTopBtn] = useState(false);
-  const [leadForm, setLeadForm] = useState({ email: "", fullName: "", phoneNumber: "" });
+  const [leadEmail, setLeadEmail] = useState("");
   const [leadSubmitting, setLeadSubmitting] = useState(false);
   const [leadSubscribed, setLeadSubscribed] = useState(() => {
     try {
@@ -1186,114 +1186,6 @@ export default function Home() {
             </div>
           </div>
         </section>
-
-        {/* ═══════════════ VISITOR MARKETING OPT-IN ═══════════════ */}
-        <section className="hm-section hm-section--tight" aria-label="Exclusive Offers Signup">
-          <div className="hm-container">
-            <div className="hm-newsletter">
-              <div className="hm-newsletter-copy">
-                <span className="hm-eyebrow hm-eyebrow--gold">
-                  <Sparkles size={13} />
-                  <span>Exclusive Deals &amp; Festive Offers</span>
-                </span>
-                <h2>Get RAJBHOG sale alerts &amp; coupon codes in your inbox</h2>
-                <p>
-                  Subscribe for New Year sales, festival discounts, and early-bird
-                  pantry deals delivered directly to your email.
-                </p>
-              </div>
-
-              {leadSubscribed ? (
-                <div className="hm-newsletter-done" role="status">
-                  <BadgeCheck size={20} />
-                  <span>
-                    You&apos;re on the VIP list! Watch your inbox for upcoming RAJBHOG offers.
-                  </span>
-                </div>
-              ) : (
-                <form
-                  className="hm-newsletter-form"
-                  onSubmit={async (e) => {
-                    e.preventDefault();
-                    const email = leadForm.email.trim();
-                    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-                      toast.error("Please enter a valid email address");
-                      return;
-                    }
-                    try {
-                      setLeadSubmitting(true);
-                      const res = await subscribeVisitorLead({
-                        email,
-                        fullName: leadForm.fullName.trim(),
-                        phoneNumber: leadForm.phoneNumber.trim(),
-                      });
-                      try {
-                        localStorage.setItem("rb_lead_subscribed", "1");
-                      } catch {
-                        // ignore
-                      }
-                      setLeadSubscribed(true);
-                      toast.success(
-                        res?.message || "Subscribed! Watch your inbox for RAJBHOG offers."
-                      );
-                    } catch (err) {
-                      toast.error(
-                        err?.response?.data?.message ||
-                          "Could not subscribe right now. Please try again."
-                      );
-                    } finally {
-                      setLeadSubmitting(false);
-                    }
-                  }}
-                >
-                  <div className="hm-newsletter-inputs">
-                    <input
-                      type="text"
-                      placeholder="Your name (optional)"
-                      maxLength={80}
-                      value={leadForm.fullName}
-                      onChange={(e) =>
-                        setLeadForm((p) => ({ ...p, fullName: e.target.value }))
-                      }
-                      className="hm-newsletter-input"
-                    />
-                    <input
-                      type="email"
-                      required
-                      placeholder="Enter your email address *"
-                      value={leadForm.email}
-                      onChange={(e) =>
-                        setLeadForm((p) => ({ ...p, email: e.target.value }))
-                      }
-                      className="hm-newsletter-input"
-                    />
-                    <input
-                      type="tel"
-                      maxLength={10}
-                      placeholder="WhatsApp / Mobile (optional)"
-                      value={leadForm.phoneNumber}
-                      onChange={(e) =>
-                        setLeadForm((p) => ({
-                          ...p,
-                          phoneNumber: e.target.value.replace(/\D/g, ""),
-                        }))
-                      }
-                      className="hm-newsletter-input"
-                    />
-                  </div>
-                  <button
-                    type="submit"
-                    className="hm-btn hm-btn--gold"
-                    disabled={leadSubmitting}
-                  >
-                    <span>{leadSubmitting ? "Joining…" : "Get Offers"}</span>
-                    <ArrowRight size={15} />
-                  </button>
-                </form>
-              )}
-            </div>
-          </div>
-        </section>
       </main>
 
       {/* ═══════════════ FOOTER ═══════════════ */}
@@ -1304,6 +1196,74 @@ export default function Home() {
         </span>
 
         <div className="hm-container hm-layer-front">
+          {/* SaaS-style Email Subscribe Bar */}
+          <div className="hm-footer-subscribe">
+            <div className="hm-footer-subscribe-copy">
+              <h4>Stay updated with RAJBHOG offers</h4>
+              <p>Get festival sales, new arrivals &amp; coupon codes in your inbox.</p>
+            </div>
+
+            {leadSubscribed ? (
+              <div className="hm-footer-subscribe-done" role="status">
+                <BadgeCheck size={17} />
+                <span>Subscribed! Check your inbox for exclusive offers.</span>
+              </div>
+            ) : (
+              <form
+                className="hm-footer-subscribe-form"
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  const email = leadEmail.trim();
+                  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+                    toast.error("Please enter a valid email address");
+                    return;
+                  }
+                  try {
+                    setLeadSubmitting(true);
+                    const res = await subscribeVisitorLead({ email });
+                    try {
+                      localStorage.setItem("rb_lead_subscribed", "1");
+                    } catch {
+                      // ignore
+                    }
+                    setLeadSubscribed(true);
+                    setLeadEmail("");
+                    toast.success(
+                      res?.message || "Subscribed! Watch your inbox for RAJBHOG offers."
+                    );
+                  } catch (err) {
+                    toast.error(
+                      err?.response?.data?.message ||
+                        "Could not subscribe right now. Please try again."
+                    );
+                  } finally {
+                    setLeadSubmitting(false);
+                  }
+                }}
+              >
+                <div className="hm-footer-subscribe-box">
+                  <Mail size={15} className="hm-footer-subscribe-ico" aria-hidden="true" />
+                  <input
+                    type="email"
+                    required
+                    placeholder="Enter your email"
+                    aria-label="Email address for offers"
+                    value={leadEmail}
+                    onChange={(e) => setLeadEmail(e.target.value)}
+                    className="hm-footer-subscribe-input"
+                  />
+                  <button
+                    type="submit"
+                    className="hm-footer-subscribe-btn"
+                    disabled={leadSubmitting}
+                  >
+                    {leadSubmitting ? "Subscribing…" : "Subscribe"}
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+
           <div className="hm-footer-grid">
             {/* Brand column */}
             <div className="hm-footer-brand">
