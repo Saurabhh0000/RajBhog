@@ -238,9 +238,10 @@ export default function AdminCampaigns() {
             gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
             gap: 14,
             marginBottom: 20,
+            textAlign: "left",
           }}
         >
-          <div className="radx-card" style={{ padding: "16px 18px" }}>
+          <div className="radx-card" style={{ padding: "16px 18px", textAlign: "left", alignItems: "flex-start" }}>
             <strong style={{ fontSize: "0.86rem", color: "#4c0d21" }}>
               Escalating Inactive-Login Offers
             </strong>
@@ -249,7 +250,7 @@ export default function AdminCampaigns() {
               14d → 15% OFF (<code>COMEBACK15</code>), 30d+ → 20% OFF (<code>VIPBACK20</code>).
             </p>
           </div>
-          <div className="radx-card" style={{ padding: "16px 18px" }}>
+          <div className="radx-card" style={{ padding: "16px 18px", textAlign: "left", alignItems: "flex-start" }}>
             <strong style={{ fontSize: "0.86rem", color: "#4c0d21" }}>
               14-Day No-Order Wallet Bonus
             </strong>
@@ -258,7 +259,7 @@ export default function AdminCampaigns() {
               automatically after 7 days, with Email &amp; WhatsApp alerts.
             </p>
           </div>
-          <div className="radx-card" style={{ padding: "16px 18px" }}>
+          <div className="radx-card" style={{ padding: "16px 18px", textAlign: "left", alignItems: "flex-start" }}>
             <strong style={{ fontSize: "0.86rem", color: "#4c0d21" }}>
               Festivals, Sales &amp; New Year Blasts
             </strong>
@@ -270,7 +271,7 @@ export default function AdminCampaigns() {
         </section>
 
         {/* Compose Campaign */}
-        <section className="radx-card" style={{ padding: "20px 22px", marginBottom: 22 }}>
+        <section className="radx-card" style={{ padding: "20px 22px", marginBottom: 22, textAlign: "left" }}>
           <div
             style={{
               display: "flex",
@@ -278,10 +279,10 @@ export default function AdminCampaigns() {
               justifyContent: "space-between",
               gap: 12,
               flexWrap: "wrap",
-              marginBottom: 14,
+              marginBottom: 16,
             }}
           >
-            <div>
+            <div style={{ textAlign: "left" }}>
               <h2 style={{ margin: 0, fontSize: "1.05rem", color: "#3d0919" }}>
                 Compose Email &amp; WhatsApp Campaign
               </h2>
@@ -294,8 +295,16 @@ export default function AdminCampaigns() {
                 <button
                   key={p.label}
                   type="button"
-                  className="radx-btn-ghost"
-                  style={{ fontSize: "0.76rem", padding: "6px 12px" }}
+                  style={{
+                    fontSize: "0.78rem",
+                    fontWeight: 700,
+                    padding: "7px 13px",
+                    borderRadius: 999,
+                    border: "1px solid rgba(109, 20, 49, 0.28)",
+                    background: "#fff8eb",
+                    color: "#6d1431",
+                    cursor: "pointer",
+                  }}
                   onClick={() => applyPreset(p)}
                 >
                   {p.label}
@@ -450,21 +459,25 @@ export default function AdminCampaigns() {
               {pagination.paginatedItems.map((c) => (
                 <article
                   key={c.id}
-                  className="radx-card"
                   style={{
+                    background: "#ffffff",
+                    border: "1px solid #eadfce",
+                    borderRadius: 16,
                     padding: "16px 18px",
                     display: "flex",
-                    alignItems: "center",
+                    alignItems: "flex-start",
                     justifyContent: "space-between",
                     gap: 14,
                     flexWrap: "wrap",
+                    textAlign: "left",
+                    boxShadow: "0 8px 22px -18px rgba(49, 8, 21, 0.16)",
                   }}
                 >
-                  <div style={{ minWidth: 0, flex: 1 }}>
+                  <div style={{ minWidth: 220, flex: 1, textAlign: "left" }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                       <span
                         style={{
-                          padding: "2px 8px",
+                          padding: "3px 9px",
                           borderRadius: 999,
                           background: "#faedf1",
                           color: "#6d1431",
@@ -474,7 +487,7 @@ export default function AdminCampaigns() {
                       >
                         {c.campaignType}
                       </span>
-                      <strong style={{ fontSize: "0.94rem", color: "#1e0d12" }}>
+                      <strong style={{ fontSize: "0.95rem", color: "#1e0d12" }}>
                         {c.title}
                       </strong>
                       {c.couponCode && (
@@ -493,11 +506,19 @@ export default function AdminCampaigns() {
                         </code>
                       )}
                     </div>
-                    <p style={{ margin: "6px 0 0", fontSize: "0.82rem", color: "#544247" }}>
+                    <p style={{ margin: "6px 0 0", fontSize: "0.83rem", color: "#544247", lineHeight: 1.5 }}>
                       {c.messageBody}
                     </p>
                   </div>
-                  <div style={{ textAlign: "right", flexShrink: 0 }}>
+                  <div
+                    style={{
+                      display: "flex",
+                      flexDirection: "column",
+                      alignItems: "flex-start",
+                      gap: 6,
+                      flexShrink: 0,
+                    }}
+                  >
                     <div
                       style={{
                         display: "inline-flex",
@@ -514,11 +535,13 @@ export default function AdminCampaigns() {
                       {c.status === "SENT" ? <CheckCircle2 size={13} /> : <Clock size={13} />}
                       <span>{c.status}</span>
                     </div>
-                    <div style={{ fontSize: "0.74rem", color: "#766267", marginTop: 4 }}>
-                      <Calendar size={12} style={{ verticalAlign: "middle", marginRight: 4 }} />
-                      {c.status === "SENT"
-                        ? `${c.recipientCount || 0} sent · ${fmtDate(c.sentAt)}`
-                        : `Scheduled: ${fmtDate(c.scheduledFor)}`}
+                    <div style={{ fontSize: "0.74rem", color: "#766267", display: "inline-flex", alignItems: "center", gap: 5 }}>
+                      <Calendar size={12} />
+                      <span>
+                        {c.status === "SENT"
+                          ? `${c.recipientCount || 0} sent · ${fmtDate(c.sentAt)}`
+                          : `Scheduled: ${fmtDate(c.scheduledFor)}`}
+                      </span>
                     </div>
                   </div>
                 </article>

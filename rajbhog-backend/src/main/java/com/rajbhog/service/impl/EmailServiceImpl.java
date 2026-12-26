@@ -4,6 +4,8 @@ import java.io.InputStream;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.Year;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ClassPathResource;
@@ -23,6 +25,8 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class EmailServiceImpl implements EmailService {
 
+    private static final Map<String, String> TEMPLATE_CACHE = new ConcurrentHashMap<>();
+
     private final InvoiceService invoiceService;
     private final BrevoEmailService brevoEmailService;
 
@@ -31,6 +35,7 @@ public class EmailServiceImpl implements EmailService {
 
     // ---------- OTP EMAIL ----------
     @Override
+    @Async("emailExecutor")
     public void sendOtpEmail(String toEmail, String otp) {
         try {
             String html = loadTemplate("email/otp-email.html")
@@ -40,12 +45,12 @@ public class EmailServiceImpl implements EmailService {
             sendHtmlEmail(toEmail, "Rajbhog OTP Verification", html);
         } catch (Exception ex) {
             ex.printStackTrace();
-            throw new RuntimeException("OTP EMAIL FAILED: " + ex.getMessage());
         }
     }
 
     // ---------- WELCOME EMAIL ----------
     @Override
+    @Async("emailExecutor")
     public void sendWelcomeEmail(String toEmail) {
         try {
             String html = loadTemplate("email/welcome-email.html")
@@ -54,12 +59,12 @@ public class EmailServiceImpl implements EmailService {
             sendHtmlEmail(toEmail, "Welcome to Rajbhog", html);
         } catch (Exception ex) {
             ex.printStackTrace();
-            throw new RuntimeException("WELCOME EMAIL FAILED: " + ex.getMessage());
         }
     }
 
     // ---------- TICKET UPDATE EMAIL ----------
     @Override
+    @Async("emailExecutor")
     public void sendTicketUpdateEmail(
             String to,
             String name,
@@ -97,7 +102,7 @@ public class EmailServiceImpl implements EmailService {
 
     // ---------- ORDER PLACED / CONFIRMED EMAIL ----------
     @Override
-    @Async
+    @Async("emailExecutor")
     public void sendOrderPlacedEmail(OrderEmailDto dto) {
         try {
             String html = applyOrderPlaceholders(loadTemplate("email/order-placed.html"), dto);
@@ -117,7 +122,7 @@ public class EmailServiceImpl implements EmailService {
 
     // ---------- ORDER DELIVERED EMAIL ----------
     @Override
-    @Async
+    @Async("emailExecutor")
     public void sendOrderDeliveredEmail(OrderEmailDto dto) {
         try {
             String html = applyOrderPlaceholders(loadTemplate("email/order-delivered.html"), dto);
@@ -137,7 +142,7 @@ public class EmailServiceImpl implements EmailService {
 
     // ---------- DELIVERY PARTNER WELCOME EMAIL ----------
     @Override
-    @Async
+    @Async("emailExecutor")
     public void sendRiderWelcomeEmail(
             String toEmail,
             String riderName,
@@ -178,7 +183,7 @@ public class EmailServiceImpl implements EmailService {
 
     // ---------- DELIVERY PARTNER SALARY / PAYOUT EMAIL WITH SLIP PDF ----------
     @Override
-    @Async
+    @Async("emailExecutor")
     public void sendSalaryPayoutEmail(
             String toEmail,
             String riderName,
@@ -321,13 +326,15 @@ public class EmailServiceImpl implements EmailService {
         brevoEmailService.sendEmail(to, subject, html);
     }
 
-    // ---------- TEMPLATE LOADER ----------
+    // ---------- TEMPLATE LOADER (CACHED IN MEMORY) ----------
     private String loadTemplate(String path) {
-        try (InputStream is = new ClassPathResource(path).getInputStream()) {
-            return new String(is.readAllBytes(), StandardCharsets.UTF_8);
-        } catch (Exception ex) {
-            throw new EmailSendException();
-        }
+        return TEMPLATE_CACHE.computeIfAbsent(path, p -> {
+            try (InputStream is = new ClassPathResource(p).getInputStream()) {
+                return new String(is.readAllBytes(), StandardCharsets.UTF_8);
+            } catch (Exception ex) {
+                throw new EmailSendException();
+            }
+        });
     }
 
     // ---------- ITEMS HTML BUILDER (4 columns, inline styles) ----------
@@ -414,6 +421,7 @@ public class EmailServiceImpl implements EmailService {
     }
 
     @Override
+    @Async("emailExecutor")
     public void sendPromotionalCampaignEmail(
             String toEmail,
             String customerName,
@@ -479,10 +487,15 @@ public class EmailServiceImpl implements EmailService {
                 java.time.Year.now().getValue()
         );
 
-        brevoEmailService.sendEmail(toEmail, subject != null ? subject : safeTitle, html);
+        try {
+            brevoEmailService.sendEmail(toEmail, subject != null ? subject : safeTitle, html);
+        } catch (Exception ex) {
+            System.err.println("CAMPAIGN EMAIL FAILED for " + toEmail + ": " + ex.getMessage());
+        }
     }
 
     @Override
+    @Async("emailExecutor")
     public void sendWinbackWalletCreditEmail(
             String toEmail,
             String customerName,
@@ -542,11 +555,15 @@ public class EmailServiceImpl implements EmailService {
                 java.time.Year.now().getValue()
         );
 
-        brevoEmailService.sendEmail(
-                toEmail,
-                "₹" + amtStr + " Bonus Credited to Your RAJBHOG Wallet (Valid " + validDays + " Days)!",
-                html
-        );
+        try {
+            brevoEmailService.sendEmail(
+                    toEmail,
+                    "₹" + amtStr + " Bonus Credited to Your RAJBHOG Wallet (Valid " + validDays + " Days)!",
+                    html
+            );
+        } catch (Exception ex) {
+            System.err.println("WINBACK WALLET EMAIL FAILED for " + toEmail + ": " + ex.getMessage());
+        }
     }
 
     private String escapeHtml(String input) {

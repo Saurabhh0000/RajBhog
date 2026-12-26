@@ -10,4 +10,5 @@ public interface RetentionCampaignService {
     List<EmailCampaign> getAllCampaigns();
     EmailCampaign createOrSendCampaign(CampaignRequest request, String adminEmail);
     RetentionRunSummaryResponse runAutomatedRetentionCycle();
+    int dispatchDueScheduledCampaigns();
 }

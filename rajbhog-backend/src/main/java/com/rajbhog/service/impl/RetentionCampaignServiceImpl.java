@@ -103,16 +103,7 @@ public class RetentionCampaignServiceImpl implements RetentionCampaignService {
         int winbackCredited = 0;
 
         // 1. Send any due scheduled campaigns (Festivals, New Year, Sales, Offers)
-        List<EmailCampaign> dueCampaigns = campaignRepository
-                .findByStatusAndScheduledForLessThanEqual("SCHEDULED", now);
-        for (EmailCampaign c : dueCampaigns) {
-            int count = dispatchCampaign(c);
-            c.setStatus("SENT");
-            c.setSentAt(now);
-            c.setRecipientCount(count);
-            campaignRepository.save(c);
-            scheduledSent++;
-        }
+        scheduledSent = dispatchDueScheduledCampaigns();
 
         List<User> customers = userRepository.findByRole(Role.CUSTOMER).stream()
                 .filter(u -> Boolean.TRUE.equals(u.getActive()) && u.isVerified())
@@ -241,6 +232,23 @@ public class RetentionCampaignServiceImpl implements RetentionCampaignService {
                 .winbackWalletCreditsIssued(winbackCredited)
                 .scheduledCampaignsSent(scheduledSent)
                 .build();
+    }
+
+    @Override
+    public int dispatchDueScheduledCampaigns() {
+        LocalDateTime now = LocalDateTime.now(IST);
+        List<EmailCampaign> dueCampaigns = campaignRepository
+                .findByStatusAndScheduledForLessThanEqual("SCHEDULED", now);
+        int scheduledSent = 0;
+        for (EmailCampaign c : dueCampaigns) {
+            int count = dispatchCampaign(c);
+            c.setStatus("SENT");
+            c.setSentAt(now);
+            c.setRecipientCount(count);
+            campaignRepository.save(c);
+            scheduledSent++;
+        }
+        return scheduledSent;
     }
 
     private int dispatchCampaign(EmailCampaign campaign) {
