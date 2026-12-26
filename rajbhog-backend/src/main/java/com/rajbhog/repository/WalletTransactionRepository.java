@@ -24,5 +24,11 @@ public interface WalletTransactionRepository extends JpaRepository<WalletTransac
 
     // 🔍 All transactions for user (history)
     List<WalletTransaction> findByUserOrderByCreatedAtDesc(User user);
+
+    boolean existsByUserAndReferenceStartingWithAndCreatedAtAfter(
+            User user,
+            String prefix,
+            LocalDateTime after
+    );
     
 }

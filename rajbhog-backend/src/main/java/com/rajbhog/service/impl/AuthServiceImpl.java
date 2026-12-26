@@ -82,6 +82,9 @@ public class AuthServiceImpl implements AuthService {
             );
         }
 
+        user.setLastLoginAt(java.time.LocalDateTime.now());
+        user = userRepository.save(user);
+
      // profile-based new user
         boolean isNewUser = user.getFullName() == null 
                 || user.getFullName().trim().isEmpty();

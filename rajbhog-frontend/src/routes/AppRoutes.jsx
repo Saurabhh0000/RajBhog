@@ -11,6 +11,7 @@ import AdminProducts from "../pages/AdminProducts";
 import AdminOrders from "../pages/AdminOrders";
 import AdminPayments from "../pages/AdminPayments";
 import AdminCoupons from "../pages/AdminCoupons";
+import AdminCampaigns from "../pages/AdminCampaigns";
 import AdminReviews from "../pages/AdminReviews";
 import AdminContacts from "../pages/AdminContacts";
 import AdminSettings from "../pages/AdminSettings";
@@ -91,6 +92,7 @@ export default function AppRoutes() {
           <Route path="orders" element={<AdminOrders />} />
           <Route path="payments" element={<AdminPayments />} />
           <Route path="coupons" element={<AdminCoupons />} />
+          <Route path="campaigns" element={<AdminCampaigns />} />
           <Route path="reviews" element={<AdminReviews key="product" scope="PRODUCT" />} />
           <Route path="reviews/brand" element={<AdminReviews key="brand" scope="BRAND" />} />
           <Route path="contacts" element={<AdminContacts />} />

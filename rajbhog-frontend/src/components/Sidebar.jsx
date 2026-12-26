@@ -64,6 +64,12 @@ const ADMIN_ITEMS = [
     path: "/admin/coupons",
   },
   {
+    icon: faEnvelope,
+    label: "Campaigns",
+    shortLabel: "Campaigns",
+    path: "/admin/campaigns",
+  },
+  {
     icon: faStar,
     label: "Review & Rating",
     shortLabel: "Reviews",

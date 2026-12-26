@@ -40,4 +40,23 @@ public interface EmailService {
             byte[] slipPdf
     );
 
+    void sendPromotionalCampaignEmail(
+            String toEmail,
+            String customerName,
+            String campaignType,
+            String subject,
+            String title,
+            String messageBody,
+            String couponCode,
+            String discountLabel
+    );
+
+    void sendWinbackWalletCreditEmail(
+            String toEmail,
+            String customerName,
+            java.math.BigDecimal amount,
+            int validDays,
+            String expiryDateLabel
+    );
+
 }

@@ -413,6 +413,142 @@ public class EmailServiceImpl implements EmailService {
         return value == null ? "" : value;
     }
 
+    @Override
+    public void sendPromotionalCampaignEmail(
+            String toEmail,
+            String customerName,
+            String campaignType,
+            String subject,
+            String title,
+            String messageBody,
+            String couponCode,
+            String discountLabel
+    ) {
+        if (toEmail == null || toEmail.isBlank()) return;
+        String safeName = escapeHtml((customerName != null && !customerName.isBlank()) ? customerName : "Valued Customer");
+        String safeBadge = escapeHtml(campaignType != null ? campaignType.replace('_', ' ') : "SPECIAL OFFER");
+        String safeTitle = escapeHtml(title != null ? title : "Special Savings at RAJBHOG");
+        String safeBody = escapeHtml(messageBody != null ? messageBody : "").replace("\n", "<br/>");
+        String safeCoupon = (couponCode != null && !couponCode.isBlank()) ? escapeHtml(couponCode.trim().toUpperCase()) : "";
+        String safeDiscount = (discountLabel != null && !discountLabel.isBlank()) ? escapeHtml(discountLabel.trim()) : "";
+
+        String couponHtml = safeCoupon.isEmpty() ? "" : """
+                <div style="margin:18px 0;background:#fff8eb;border:1.5px dashed #c88f19;border-radius:14px;padding:16px 18px;text-align:center;">
+                  <div style="font-size:11px;font-weight:800;letter-spacing:1.5px;color:#7a4f06;text-transform:uppercase;">%s</div>
+                  <div style="margin-top:6px;font-size:24px;font-weight:800;letter-spacing:3px;color:#4c0d21;">%s</div>
+                  <div style="margin-top:4px;font-size:12px;color:#6c575e;">Apply this code at checkout to claim your discount</div>
+                </div>
+                """.formatted(safeDiscount.isEmpty() ? "EXCLUSIVE COUPON CODE" : safeDiscount, safeCoupon);
+
+        String html = """
+                <div style="background:#f7f1e8;padding:24px 12px;font-family:Arial,Helvetica,sans-serif;color:#1e0d12;">
+                  <table role="presentation" cellpadding="0" cellspacing="0" width="100%%" style="max-width:580px;margin:0 auto;background:#ffffff;border:1px solid #eadfce;border-radius:18px;overflow:hidden;">
+                    <tr>
+                      <td style="background:#4c0d21;padding:26px 28px;border-bottom:4px solid #d4961a;">
+                        <div style="font-size:24px;font-weight:800;letter-spacing:5px;color:#fde68a;">RAJBHOG</div>
+                        <div style="margin-top:6px;font-size:11px;font-weight:700;letter-spacing:2px;color:#ffffff;text-transform:uppercase;">%s</div>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td style="padding:26px 28px;">
+                        <h2 style="margin:0 0 10px;font-size:20px;color:#4c0d21;">%s</h2>
+                        <p style="margin:0 0 12px;font-size:14px;color:#1e0d12;">Namaste <strong>%s</strong>,</p>
+                        <p style="margin:0 0 16px;font-size:14px;line-height:1.6;color:#4a3a3f;">%s</p>
+                        %s
+                        <div style="margin-top:20px;text-align:center;">
+                          <a href="%s/user/categories" style="display:inline-block;padding:12px 28px;background:#4c0d21;color:#fde68a;font-size:13px;font-weight:800;text-decoration:none;border-radius:999px;">
+                            Shop Fresh Essentials Now
+                          </a>
+                        </div>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td style="background:#fcf8f2;padding:14px 28px;border-top:1px solid #eadfce;text-align:center;font-size:11.5px;color:#766267;">
+                        Your Trusted Neighbourhood Kirana &nbsp;·&nbsp; &copy; %d RAJBHOG Store
+                      </td>
+                    </tr>
+                  </table>
+                </div>
+                """.formatted(
+                safeBadge,
+                safeTitle,
+                safeName,
+                safeBody,
+                couponHtml,
+                frontendUrl,
+                java.time.Year.now().getValue()
+        );
+
+        brevoEmailService.sendEmail(toEmail, subject != null ? subject : safeTitle, html);
+    }
+
+    @Override
+    public void sendWinbackWalletCreditEmail(
+            String toEmail,
+            String customerName,
+            BigDecimal amount,
+            int validDays,
+            String expiryDateLabel
+    ) {
+        if (toEmail == null || toEmail.isBlank()) return;
+        String safeName = escapeHtml((customerName != null && !customerName.isBlank()) ? customerName : "Valued Customer");
+        String amtStr = formatAmount(amount);
+        String safeExpiry = escapeHtml(expiryDateLabel != null ? expiryDateLabel : "soon");
+
+        String html = """
+                <div style="background:#f7f1e8;padding:24px 12px;font-family:Arial,Helvetica,sans-serif;color:#1e0d12;">
+                  <table role="presentation" cellpadding="0" cellspacing="0" width="100%%" style="max-width:580px;margin:0 auto;background:#ffffff;border:1px solid #eadfce;border-radius:18px;overflow:hidden;">
+                    <tr>
+                      <td style="background:#4c0d21;padding:26px 28px;border-bottom:4px solid #d4961a;">
+                        <div style="font-size:24px;font-weight:800;letter-spacing:5px;color:#fde68a;">RAJBHOG</div>
+                        <div style="margin-top:6px;font-size:11px;font-weight:700;letter-spacing:2px;color:#ffffff;text-transform:uppercase;">Wallet Bonus Credited</div>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td style="padding:26px 28px;">
+                        <p style="margin:0 0 10px;font-size:15px;color:#1e0d12;">Namaste <strong>%s</strong>,</p>
+                        <p style="margin:0 0 16px;font-size:14px;line-height:1.6;color:#4a3a3f;">
+                          We have missed your kitchen orders! As a special welcome-back gift, we have credited bonus money directly to your <strong>RAJBHOG Wallet</strong>.
+                        </p>
+                        <div style="background:#ecfdf3;border:1.5px solid #86efac;border-radius:14px;padding:18px;text-align:center;margin-bottom:18px;">
+                          <div style="font-size:11px;font-weight:800;letter-spacing:1.2px;color:#15803d;text-transform:uppercase;">Credited To Your Wallet</div>
+                          <div style="font-size:30px;font-weight:800;color:#15803d;margin-top:4px;">&#8377;%s</div>
+                          <div style="font-size:12px;color:#166534;margin-top:4px;">Valid for <strong>%d days</strong> (Expires on <strong>%s</strong>)</div>
+                        </div>
+                        <p style="margin:0 0 18px;font-size:13px;color:#6c575e;line-height:1.5;">
+                          Use this wallet balance on your next grocery order before <strong>%s</strong> — unused bonus balance will automatically expire after the validity period.
+                        </p>
+                        <div style="text-align:center;">
+                          <a href="%s/user/wallet" style="display:inline-block;padding:12px 28px;background:#4c0d21;color:#fde68a;font-size:13px;font-weight:800;text-decoration:none;border-radius:999px;">
+                            Use Wallet Balance Now
+                          </a>
+                        </div>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td style="background:#fcf8f2;padding:14px 28px;border-top:1px solid #eadfce;text-align:center;font-size:11.5px;color:#766267;">
+                        Fresh groceries delivered from Nokha &nbsp;·&nbsp; &copy; %d RAJBHOG Store
+                      </td>
+                    </tr>
+                  </table>
+                </div>
+                """.formatted(
+                safeName,
+                amtStr,
+                validDays,
+                safeExpiry,
+                safeExpiry,
+                frontendUrl,
+                java.time.Year.now().getValue()
+        );
+
+        brevoEmailService.sendEmail(
+                toEmail,
+                "₹" + amtStr + " Bonus Credited to Your RAJBHOG Wallet (Valid " + validDays + " Days)!",
+                html
+        );
+    }
+
     private String escapeHtml(String input) {
         if (input == null) return "";
         return input

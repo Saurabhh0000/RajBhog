@@ -99,6 +99,9 @@ public class User {
     private Double currentLongitude;
     private LocalDateTime lastLocationAt;
 
+    private LocalDateTime lastLoginAt;
+    private LocalDateTime lastReengagementSentAt;
+
     @CreationTimestamp
     @Column(updatable = false)
     private LocalDateTime createdAt;

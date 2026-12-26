@@ -74,7 +74,17 @@ public class WalletServiceImpl implements WalletService {
     // ============================
     @Override
     public void creditWallet(User user, BigDecimal amount, String reference) {
+        creditWalletWithExpiry(user, amount, reference, null, LocalDateTime.now().plusDays(30));
+    }
 
+    @Override
+    public void creditWalletWithExpiry(
+            User user,
+            BigDecimal amount,
+            String reference,
+            String description,
+            LocalDateTime expiryAt
+    ) {
         Wallet wallet = walletRepository.findByUser(user)
                 .orElseGet(() -> createWallet(user));
 
@@ -88,7 +98,8 @@ public class WalletServiceImpl implements WalletService {
                         .amount(amount)
                         .type("CREDIT")
                         .reference(reference)
-                        .expiryAt(LocalDateTime.now().plusDays(30)) // 🔥 configurable later
+                        .description(description)
+                        .expiryAt(expiryAt != null ? expiryAt : LocalDateTime.now().plusDays(30))
                         .expired(false)
                         .usedAmount(BigDecimal.ZERO)
                         .createdAt(LocalDateTime.now())
