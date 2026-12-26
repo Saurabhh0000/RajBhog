@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import toast from "react-hot-toast";
 import {
   ArrowRight,
+  CheckCircle2,
   Globe,
   Mail,
   RefreshCw,
@@ -10,6 +11,8 @@ import {
   Smartphone,
   Sparkles,
   TrendingUp,
+  X,
+  XCircle,
 } from "lucide-react";
 import { fetchVisitorLeads } from "../api/admin/adminCampaignApi";
 import PageLoader from "../components/PageLoader";
@@ -67,6 +70,11 @@ export default function AdminVisitorLeads() {
     [leads],
   );
 
+  const unsubscribedCount = useMemo(
+    () => leads.filter((l) => !l.subscribed).length,
+    [leads],
+  );
+
   const captureRate = useMemo(() => {
     if (totalVisits <= 0) return "0%";
     return `${Math.min(100, Math.round((subscribedCount / totalVisits) * 100))}%`;
@@ -75,7 +83,9 @@ export default function AdminVisitorLeads() {
   const filteredLeads = useMemo(() => {
     const q = search.trim().toLowerCase();
     return leads.filter((lead) => {
-      if (filter === "SUBSCRIBED" && !lead.subscribed) return false;
+      if (filter === "SUBSCRED" || (filter === "SUBSCRIBED" && !lead.subscribed)) {
+        if (!lead.subscribed) return false;
+      }
       if (filter === "UNSUBSCRIBED" && lead.subscribed) return false;
       if (filter === "WHATSAPP" && (!lead.subscribed || !lead.phoneNumber)) return false;
       if (!q) return true;
@@ -94,6 +104,7 @@ export default function AdminVisitorLeads() {
   return (
     <div className="radx-page">
       <div className="radx-container">
+        {/* HERO */}
         <section className="radx-hero">
           <div className="radx-hero-left">
             <span className="radx-eyebrow">
@@ -125,165 +136,235 @@ export default function AdminVisitorLeads() {
           </div>
         </section>
 
-        {/* KPI Cards */}
-        <section
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))",
-            gap: 14,
-            marginBottom: 20,
-          }}
-        >
-          <div className="radx-card" style={{ padding: "16px 18px", textAlign: "left", alignItems: "flex-start" }}>
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "0.74rem", fontWeight: 800, color: "#766267", textTransform: "uppercase" }}>
-              <Globe size={14} /> Total Website Visits
+        {/* KPI STATS */}
+        <section className="radx-stats is-4">
+          <button
+            type="button"
+            className={`radx-stat ${filter === "ALL" ? "is-selected" : ""}`}
+            onClick={() => setFilter("ALL")}
+          >
+            <span className="radx-stat-icon tone-maroon">
+              <Globe size={18} />
             </span>
-            <strong style={{ fontSize: "1.65rem", color: "#4c0d21", marginTop: 6 }}>
-              {totalVisits.toLocaleString("en-IN")}
-            </strong>
+            <span className="radx-stat-body">
+              <span className="radx-stat-label">Website Visits</span>
+              <strong className="radx-stat-value">
+                {totalVisits.toLocaleString("en-IN")}
+              </strong>
+            </span>
+          </button>
+
+          <button
+            type="button"
+            className={`radx-stat ${filter === "SUBSCRIBED" ? "is-selected" : ""}`}
+            onClick={() => setFilter("SUBSCRIBED")}
+          >
+            <span className="radx-stat-icon tone-green">
+              <Mail size={18} />
+            </span>
+            <span className="radx-stat-body">
+              <span className="radx-stat-label">Subscribed Leads</span>
+              <strong className="radx-stat-value">
+                {subscribedCount.toLocaleString("en-IN")}
+              </strong>
+            </span>
+          </button>
+
+          <div className="radx-stat" style={{ cursor: "default" }}>
+            <span className="radx-stat-icon tone-amber">
+              <TrendingUp size={18} />
+            </span>
+            <span className="radx-stat-body">
+              <span className="radx-stat-label">Capture Rate</span>
+              <strong className="radx-stat-value">{captureRate}</strong>
+            </span>
           </div>
 
-          <div className="radx-card" style={{ padding: "16px 18px", textAlign: "left", alignItems: "flex-start" }}>
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "0.74rem", fontWeight: 800, color: "#15803d", textTransform: "uppercase" }}>
-              <Mail size={14} /> Subscribed Email Leads
+          <button
+            type="button"
+            className={`radx-stat ${filter === "WHATSAPP" ? "is-selected" : ""}`}
+            onClick={() => setFilter("WHATSAPP")}
+          >
+            <span className="radx-stat-icon tone-violet">
+              <Smartphone size={18} />
             </span>
-            <strong style={{ fontSize: "1.65rem", color: "#15803d", marginTop: 6 }}>
-              {subscribedCount.toLocaleString("en-IN")}
-            </strong>
+            <span className="radx-stat-body">
+              <span className="radx-stat-label">WhatsApp Ready</span>
+              <strong className="radx-stat-value">
+                {whatsappReadyCount.toLocaleString("en-IN")}
+              </strong>
+            </span>
+          </button>
+        </section>
+
+        {/* TOOLBAR */}
+        <section className="radx-toolbar">
+          <div className="radx-search">
+            <Search size={16} className="radx-search-icon" />
+            <input
+              type="text"
+              placeholder="Search name, email, phone, source…"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+            {search && (
+              <button
+                type="button"
+                className="radx-search-clear"
+                onClick={() => setSearch("")}
+                aria-label="Clear search"
+              >
+                <X size={13} />
+              </button>
+            )}
           </div>
 
-          <div className="radx-card" style={{ padding: "16px 18px", textAlign: "left", alignItems: "flex-start" }}>
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "0.74rem", fontWeight: 800, color: "#b87b0e", textTransform: "uppercase" }}>
-              <TrendingUp size={14} /> Lead Capture Rate
-            </span>
-            <strong style={{ fontSize: "1.65rem", color: "#b87b0e", marginTop: 6 }}>
-              {captureRate}
-            </strong>
-          </div>
-
-          <div className="radx-card" style={{ padding: "16px 18px", textAlign: "left", alignItems: "flex-start" }}>
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "0.74rem", fontWeight: 800, color: "#6d28d9", textTransform: "uppercase" }}>
-              <Smartphone size={14} /> WhatsApp-Ready Leads
-            </span>
-            <strong style={{ fontSize: "1.65rem", color: "#6d28d9", marginTop: 6 }}>
-              {whatsappReadyCount.toLocaleString("en-IN")}
-            </strong>
+          <div className="radx-pills">
+            {[
+              { key: "ALL", label: "All", count: leads.length },
+              { key: "SUBSCRIBED", label: "Subscribed", count: subscribedCount },
+              { key: "WHATSAPP", label: "WhatsApp Ready", count: whatsappReadyCount },
+              { key: "UNSUBSCRIBED", label: "Unsubscribed", count: unsubscribedCount },
+            ].map((t) => (
+              <button
+                key={t.key}
+                type="button"
+                className={`radx-pill ${filter === t.key ? "is-active" : ""}`}
+                onClick={() => setFilter(t.key)}
+              >
+                <span>{t.label}</span>
+                <span className="radx-pill-count">{t.count}</span>
+              </button>
+            ))}
           </div>
         </section>
 
-        {/* Filter & Table */}
-        <section className="radx-card" style={{ padding: 20, textAlign: "left" }}>
-          <div
-            style={{
-              display: "flex",
-              flexWrap: "wrap",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: 12,
-              marginBottom: 16,
-              width: "100%",
-            }}
-          >
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-              {[
-                { key: "ALL", label: `All (${leads.length})` },
-                { key: "SUBSCRIBED", label: `Subscribed (${subscribedCount})` },
-                { key: "WHATSAPP", label: `WhatsApp Ready (${whatsappReadyCount})` },
-                { key: "UNSUBSCRIBED", label: `Unsubscribed (${Math.max(0, leads.length - subscribedCount)})` },
-              ].map((tab) => (
-                <button
-                  key={tab.key}
-                  type="button"
-                  className={filter === tab.key ? "radx-btn-maroon" : "radx-btn-outline"}
-                  style={{ padding: "7px 14px", fontSize: "0.8rem" }}
-                  onClick={() => setFilter(tab.key)}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </div>
-
-            <div className="radx-input-wrap" style={{ minWidth: 240, maxWidth: 320, flex: "1 1 240px" }}>
-              <Search size={15} className="radx-input-ico" />
-              <input
-                type="text"
-                className="radx-input has-ico"
-                placeholder="Search name, email, phone, source…"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-            </div>
-          </div>
-
+        {/* LEADS TABLE */}
+        <section className="radx-panel" style={{ padding: 0, overflow: "hidden" }}>
           {loading ? (
-            <PageLoader message="Loading website visitor leads…" />
-          ) : filteredLeads.length === 0 ? (
-            <div style={{ padding: "28px 16px", textAlign: "center", color: "#766267", fontSize: "0.9rem" }}>
-              No visitor leads match the current filter.
+            <div style={{ padding: 28 }}>
+              <PageLoader message="Loading website visitor leads…" />
             </div>
           ) : (
             <>
-              <div style={{ width: "100%", overflowX: "auto", border: "1px solid #eadfce", borderRadius: 14 }}>
-                <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.84rem" }}>
+              <div style={{ width: "100%", overflowX: "auto" }}>
+                <table
+                  style={{
+                    width: "100%",
+                    borderCollapse: "collapse",
+                    fontSize: "0.86rem",
+                    minWidth: 780,
+                  }}
+                >
                   <thead>
-                    <tr style={{ background: "#fcf8f2", borderBottom: "1px solid #eadfce", textAlign: "left" }}>
-                      <th style={{ padding: "11px 14px", fontSize: "0.72rem", color: "#766267", textTransform: "uppercase" }}>#</th>
-                      <th style={{ padding: "11px 14px", fontSize: "0.72rem", color: "#766267", textTransform: "uppercase" }}>Visitor Name</th>
-                      <th style={{ padding: "11px 14px", fontSize: "0.72rem", color: "#766267", textTransform: "uppercase" }}>Email</th>
-                      <th style={{ padding: "11px 14px", fontSize: "0.72rem", color: "#766267", textTransform: "uppercase" }}>WhatsApp / Phone</th>
-                      <th style={{ padding: "11px 14px", fontSize: "0.72rem", color: "#766267", textTransform: "uppercase" }}>Source / Device</th>
-                      <th style={{ padding: "11px 14px", fontSize: "0.72rem", color: "#766267", textTransform: "uppercase" }}>Visits</th>
-                      <th style={{ padding: "11px 14px", fontSize: "0.72rem", color: "#766267", textTransform: "uppercase" }}>Last Seen</th>
-                      <th style={{ padding: "11px 14px", fontSize: "0.72rem", color: "#766267", textTransform: "uppercase" }}>Status</th>
+                    <tr
+                      style={{
+                        background: "#fcf8f2",
+                        borderBottom: "1px solid #eadfce",
+                        textAlign: "left",
+                      }}
+                    >
+                      <th style={{ padding: "13px 16px", fontSize: "0.72rem", fontWeight: 800, color: "#766267", textTransform: "uppercase", letterSpacing: "0.06em" }}>#</th>
+                      <th style={{ padding: "13px 16px", fontSize: "0.72rem", fontWeight: 800, color: "#766267", textTransform: "uppercase", letterSpacing: "0.06em" }}>Visitor</th>
+                      <th style={{ padding: "13px 16px", fontSize: "0.72rem", fontWeight: 800, color: "#766267", textTransform: "uppercase", letterSpacing: "0.06em" }}>Email Address</th>
+                      <th style={{ padding: "13px 16px", fontSize: "0.72rem", fontWeight: 800, color: "#766267", textTransform: "uppercase", letterSpacing: "0.06em" }}>WhatsApp / Phone</th>
+                      <th style={{ padding: "13px 16px", fontSize: "0.72rem", fontWeight: 800, color: "#766267", textTransform: "uppercase", letterSpacing: "0.06em" }}>Source &amp; Device</th>
+                      <th style={{ padding: "13px 16px", fontSize: "0.72rem", fontWeight: 800, color: "#766267", textTransform: "uppercase", letterSpacing: "0.06em" }}>Visits</th>
+                      <th style={{ padding: "13px 16px", fontSize: "0.72rem", fontWeight: 800, color: "#766267", textTransform: "uppercase", letterSpacing: "0.06em" }}>Last Seen</th>
+                      <th style={{ padding: "13px 16px", fontSize: "0.72rem", fontWeight: 800, color: "#766267", textTransform: "uppercase", letterSpacing: "0.06em" }}>Status</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {pagination.pageItems.map((lead, idx) => (
-                      <tr key={lead.id} style={{ borderBottom: "1px solid #f3eadc" }}>
-                        <td style={{ padding: "12px 14px", color: "#766267", fontWeight: 700 }}>
-                          {pagination.startIdx + idx + 1}
-                        </td>
-                        <td style={{ padding: "12px 14px", color: "#1e0d12", fontWeight: 700 }}>
-                          {lead.fullName || "Storefront Guest"}
-                        </td>
-                        <td style={{ padding: "12px 14px", color: "#4a3a3f" }}>{lead.email}</td>
-                        <td style={{ padding: "12px 14px", color: "#4a3a3f" }}>
-                          {lead.phoneNumber || "—"}
-                        </td>
-                        <td style={{ padding: "12px 14px", color: "#766267", fontSize: "0.78rem" }}>
-                          {(lead.utmSource || lead.sourcePage || "/")}
-                          {lead.deviceType ? ` · ${lead.deviceType}` : ""}
-                        </td>
-                        <td style={{ padding: "12px 14px", color: "#1e0d12", fontWeight: 700 }}>
-                          {lead.visitCount || 1}
-                        </td>
-                        <td style={{ padding: "12px 14px", color: "#766267", fontSize: "0.78rem" }}>
-                          {fmtDate(lead.lastVisitedAt || lead.createdAt)}
-                        </td>
-                        <td style={{ padding: "12px 14px" }}>
-                          <span
-                            style={{
-                              display: "inline-flex",
-                              padding: "3px 10px",
-                              borderRadius: 999,
-                              fontSize: "0.72rem",
-                              fontWeight: 800,
-                              background: lead.subscribed ? "#ecfdf3" : "#f1f5f9",
-                              color: lead.subscribed ? "#15803d" : "#475569",
-                            }}
-                          >
-                            {lead.subscribed ? "Subscribed" : "Unsubscribed"}
-                          </span>
+                    {pagination.pageItems.length === 0 ? (
+                      <tr>
+                        <td
+                          colSpan={8}
+                          style={{
+                            padding: "42px 18px",
+                            textAlign: "center",
+                            color: "#766267",
+                            fontSize: "0.9rem",
+                          }}
+                        >
+                          {leads.length === 0
+                            ? "No visitor leads captured yet. Guests who subscribe from the storefront offers section will appear in this table."
+                            : "No visitor leads match your current filter or search."}
                         </td>
                       </tr>
-                    ))}
+                    ) : (
+                      pagination.pageItems.map((lead, idx) => (
+                        <tr
+                          key={lead.id}
+                          style={{
+                            borderBottom: "1px solid #f3eadc",
+                            background: "#ffffff",
+                          }}
+                        >
+                          <td style={{ padding: "13px 16px", color: "#766267", fontWeight: 700 }}>
+                            {pagination.startIdx + idx + 1}
+                          </td>
+                          <td style={{ padding: "13px 16px", color: "#1e0d12", fontWeight: 700 }}>
+                            {lead.fullName || "Storefront Guest"}
+                          </td>
+                          <td style={{ padding: "13px 16px", color: "#4a3a3f", fontWeight: 600 }}>
+                            {lead.email}
+                          </td>
+                          <td style={{ padding: "13px 16px", color: "#4a3a3f" }}>
+                            {lead.phoneNumber || <span style={{ color: "#a19094" }}>—</span>}
+                          </td>
+                          <td style={{ padding: "13px 16px", color: "#766267", fontSize: "0.8rem" }}>
+                            <span>{lead.utmSource || lead.sourcePage || "/"}</span>
+                            {lead.deviceType ? (
+                              <span
+                                style={{
+                                  marginLeft: 6,
+                                  padding: "2px 7px",
+                                  borderRadius: 999,
+                                  background: "#fcf8f2",
+                                  border: "1px solid #eadfce",
+                                  fontSize: "0.7rem",
+                                  fontWeight: 700,
+                                  color: "#6d1431",
+                                }}
+                              >
+                                {lead.deviceType}
+                              </span>
+                            ) : null}
+                          </td>
+                          <td style={{ padding: "13px 16px", color: "#1e0d12", fontWeight: 800 }}>
+                            {lead.visitCount || 1}
+                          </td>
+                          <td style={{ padding: "13px 16px", color: "#766267", fontSize: "0.8rem", whiteSpace: "nowrap" }}>
+                            {fmtDate(lead.lastVisitedAt || lead.createdAt)}
+                          </td>
+                          <td style={{ padding: "13px 16px" }}>
+                            <span
+                              className={`radx-badge ${
+                                lead.subscribed ? "tone-green" : "tone-slate"
+                              }`}
+                            >
+                              {lead.subscribed ? (
+                                <CheckCircle2 size={12} />
+                              ) : (
+                                <XCircle size={12} />
+                              )}
+                              <span>
+                                {lead.subscribed ? "Subscribed" : "Unsubscribed"}
+                              </span>
+                            </span>
+                          </td>
+                        </tr>
+                      ))
+                    )}
                   </tbody>
                 </table>
               </div>
 
-              <div style={{ marginTop: 16 }}>
-                <Pagination {...pagination} />
-              </div>
+              {filteredLeads.length > 0 && (
+                <div style={{ padding: "14px 16px", borderTop: "1px solid #f3eadc" }}>
+                  <Pagination {...pagination} />
+                </div>
+              )}
             </>
           )}
         </section>
