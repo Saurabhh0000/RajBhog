@@ -53,11 +53,18 @@ public class EmailServiceImpl implements EmailService {
     @Async("emailExecutor")
     public void sendWelcomeEmail(String toEmail) {
         try {
+            String cleanUrl = (frontendUrl != null && frontendUrl.endsWith("/"))
+                    ? frontendUrl.substring(0, frontendUrl.length() - 1)
+                    : (frontendUrl != null ? frontendUrl : "https://rajbhog-store.netlify.app");
+
             String html = loadTemplate("email/welcome-email.html")
+                    .replace("{{FRONTEND_URL}}", cleanUrl)
+                    .replace("{{USER_EMAIL}}", escapeHtml(toEmail != null ? toEmail : "Guest"))
                     .replace("{{YEAR}}", String.valueOf(Year.now().getValue()));
 
-            sendHtmlEmail(toEmail, "Welcome to Rajbhog", html);
+            sendHtmlEmail(toEmail, "Welcome to the RAJBHOG Family! ✨", html);
         } catch (Exception ex) {
+            System.err.println("WELCOME EMAIL FAILED for " + toEmail + ": " + ex.getMessage());
             ex.printStackTrace();
         }
     }

@@ -6,7 +6,8 @@
    Strictly scoped (zero global resets) & mobile-first.
    ============================================================ */
 
-.rup-page {
+.rup-page,
+.rmd-overlay {
   --up-maroon-950: #1b040c;
   --up-maroon-800: #4c0d21;
   --up-maroon-700: #6d1431;
@@ -21,7 +22,9 @@
   --up-ink: #1e0d12;
   --up-body: #4a3a3f;
   --up-muted: #766267;
+}
 
+.rup-page {
   width: 100%;
   max-width: 1240px;
   margin: 0 auto;
@@ -1102,14 +1105,16 @@
 .rup-input,
 .rup-textarea {
   width: 100%;
+  box-sizing: border-box;
   border-radius: 12px;
-  border: 1px solid var(--up-border);
+  border: 1.5px solid var(--up-border, #eadfce);
   background: #fcfaf6;
-  color: var(--up-ink);
+  color: var(--up-ink, #1e0d12);
   font-family: inherit;
   font-size: 0.87rem;
   font-weight: 500;
   outline: none;
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .rup-input {
