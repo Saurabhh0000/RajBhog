@@ -1,9 +1,9 @@
 import { Suspense, lazy, useEffect } from "react";
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 
-import Login from "../pages/Login";
 import Home from "../pages/Home";
-import BhogMitraWidget from "../components/BhogMitraWidget";
+const Login = lazy(() => import("../pages/Login"));
+const BhogMitraWidget = lazy(() => import("../components/BhogMitraWidget"));
 import { ADMIN_BASE } from "./adminPath";
 
 /* ADMIN (lazy-loaded so public bundle does not expose admin chunks) */
@@ -23,34 +23,34 @@ const AdminRiderAttendance = lazy(() => import("../pages/AdminRiderAttendance"))
 const AdminRiderPayouts = lazy(() => import("../pages/AdminRiderPayouts"));
 const AdminLayout = lazy(() => import("../layouts/AdminLayout"));
 
-/* DELIVERY BOY */
-import DeliveryLayout from "../layouts/DeliveryLayout";
-import DeliveryDashboard from "../pages/DeliveryDashboard";
-import DeliveryEarnings from "../pages/DeliveryEarnings";
-import DeliverySettings from "../pages/DeliverySettings";
-import DeliveryAttendance from "../pages/DeliveryAttendance";
+/* DELIVERY BOY (lazy-loaded) */
+const DeliveryLayout = lazy(() => import("../layouts/DeliveryLayout"));
+const DeliveryDashboard = lazy(() => import("../pages/DeliveryDashboard"));
+const DeliveryEarnings = lazy(() => import("../pages/DeliveryEarnings"));
+const DeliverySettings = lazy(() => import("../pages/DeliverySettings"));
+const DeliveryAttendance = lazy(() => import("../pages/DeliveryAttendance"));
 
-/* USER */
-import UserDashboard from "../pages/UserDashboard";
-import UserLayout from "../layouts/UserLayout";
-import ProfileSetupDialog from "../pages/ProfileSetupDialog";
-import UserSettings from "../pages/UserSettings";
-import CategoryProducts from "../pages/CategoryProducts";
-import UserCheckout from "../pages/UserCheckout";
+/* USER (lazy-loaded) */
+const UserDashboard = lazy(() => import("../pages/UserDashboard"));
+const UserLayout = lazy(() => import("../layouts/UserLayout"));
+const ProfileSetupDialog = lazy(() => import("../pages/ProfileSetupDialog"));
+const UserSettings = lazy(() => import("../pages/UserSettings"));
+const CategoryProducts = lazy(() => import("../pages/CategoryProducts"));
+const UserCheckout = lazy(() => import("../pages/UserCheckout"));
 import ProtectedRoute from "./ProtectedRoute";
-import ProductDetail from "../pages/ProductDetail";
-import UserCart from "../pages/UserCart";
-import OrderDetail from "../pages/OrderDetail";
-import UserOrders from "../pages/UserOrders";
-import MyContacts from "../pages/MyContacts";
-import UserCategories from "../pages/UserCategories";
-import UserContactUs from "../pages/UserContactUs";
-import UserWallet from "../pages/UserWallet";
+const ProductDetail = lazy(() => import("../pages/ProductDetail"));
+const UserCart = lazy(() => import("../pages/UserCart"));
+const OrderDetail = lazy(() => import("../pages/OrderDetail"));
+const UserOrders = lazy(() => import("../pages/UserOrders"));
+const MyContacts = lazy(() => import("../pages/MyContacts"));
+const UserCategories = lazy(() => import("../pages/UserCategories"));
+const UserContactUs = lazy(() => import("../pages/UserContactUs"));
+const UserWallet = lazy(() => import("../pages/UserWallet"));
 
-/* PUBLIC */
-import ProductList from "../pages/ProductList";
-import PublicProductDetail from "../pages/PublicProductDetail";
-import ContactUs from "../pages/ContactUs";
+/* PUBLIC (secondary routes lazy-loaded) */
+const ProductList = lazy(() => import("../pages/ProductList"));
+const PublicProductDetail = lazy(() => import("../pages/PublicProductDetail"));
+const ContactUs = lazy(() => import("../pages/ContactUs"));
 
 function ScrollToTop() {
   const { pathname, hash } = useLocation();
@@ -73,7 +73,8 @@ export default function AppRoutes() {
   return (
     <BrowserRouter>
       <ScrollToTop />
-      <Routes>
+      <Suspense fallback={null}>
+        <Routes>
         {/* PUBLIC */}
         <Route path="/" element={<Home />} />
         <Route path="/login" element={<Login />} />
@@ -165,7 +166,10 @@ export default function AppRoutes() {
         {/* FALLBACK */}
         <Route path="*" element={<Navigate to="/" />} />
       </Routes>
-      <BhogMitraWidget />
+      </Suspense>
+      <Suspense fallback={null}>
+        <BhogMitraWidget />
+      </Suspense>
     </BrowserRouter>
   );
 }

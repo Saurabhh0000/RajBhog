@@ -625,7 +625,11 @@ export default function Home() {
                   src={heroEssentialsImg}
                   alt="Pure mustard oil bottle, brass bowls of Indian spices, basmati rice and yellow lentils on dark walnut wood"
                   className="hm-hero-img"
+                  width={960}
+                  height={720}
                   loading="eager"
+                  fetchPriority="high"
+                  decoding="async"
                 />
                 <div className="hm-hero-frame-scrim" aria-hidden="true" />
               </div>
@@ -734,7 +738,14 @@ export default function Home() {
                       cat.contain ? "hm-cat-media--contain" : ""
                     }`}
                   >
-                    <img src={cat.image} alt={cat.title} loading="lazy" />
+                    <img
+                      src={cat.image}
+                      alt={cat.title}
+                      width={420}
+                      height={315}
+                      loading="lazy"
+                      decoding="async"
+                    />
                   </div>
                   <div className="hm-cat-body">
                     <h3 className="hm-cat-title">{cat.title}</h3>
@@ -788,7 +799,10 @@ export default function Home() {
                           <img
                             src={product.imageUrl}
                             alt={product.name}
+                            width={320}
+                            height={240}
                             loading="lazy"
+                            decoding="async"
                           />
                         ) : (
                           <div className="hm-prod-empty">
@@ -1239,7 +1253,7 @@ export default function Home() {
           {/* SaaS-style Email Subscribe Bar */}
           <div className="hm-footer-subscribe">
             <div className="hm-footer-subscribe-copy">
-              <h4>Stay updated with RAJBHOG offers</h4>
+              <h3>Stay updated with RAJBHOG offers</h3>
               <p>Get festival sales, new arrivals &amp; coupon codes in your inbox.</p>
             </div>
 
@@ -1404,7 +1418,7 @@ export default function Home() {
             {/* Categories + Explore grouped cleanly for mobile 2-col */}
             <div className="hm-footer-nav-pair">
               <div className="hm-footer-col">
-                <h4 className="hm-footer-col-title">Shop Aisles</h4>
+                <h3 className="hm-footer-col-title">Shop Aisles</h3>
                 <ul className="hm-footer-links">
                   {[
                     { label: "Edible Oils & Ghee", slug: "edible-oils-ghee" },
@@ -1422,7 +1436,7 @@ export default function Home() {
               </div>
 
               <div className="hm-footer-col">
-                <h4 className="hm-footer-col-title">Explore</h4>
+                <h3 className="hm-footer-col-title">Explore</h3>
                 <ul className="hm-footer-links">
                   <li>
                     <Link to="/">Home</Link>
@@ -1448,7 +1462,7 @@ export default function Home() {
 
             {/* Contact column */}
             <div className="hm-footer-col hm-footer-contact-col">
-              <h4 className="hm-footer-col-title">Visit &amp; Contact</h4>
+              <h3 className="hm-footer-col-title">Visit &amp; Contact</h3>
               <div className="hm-footer-contacts">
                 <div className="hm-footer-contact">
                   <span className="hm-footer-contact-icon">
