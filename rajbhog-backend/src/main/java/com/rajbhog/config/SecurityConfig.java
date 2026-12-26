@@ -46,6 +46,7 @@ public class SecurityConfig {
                                 "/api/auth/**",
                                 "/api/contact",
                                 "/api/public/visitors/**",
+                                "/api/public/chat",
                                 "/v3/api-docs/**",
                                 "/swagger-ui/**",
                                 "/swagger-ui.html",

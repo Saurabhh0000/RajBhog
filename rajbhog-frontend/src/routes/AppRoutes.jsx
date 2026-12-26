@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-route
 
 import Login from "../pages/Login";
 import Home from "../pages/Home";
+import BhogMitraWidget from "../components/BhogMitraWidget";
 import { ADMIN_BASE } from "./adminPath";
 
 /* ADMIN (lazy-loaded so public bundle does not expose admin chunks) */
@@ -164,6 +165,7 @@ export default function AppRoutes() {
         {/* FALLBACK */}
         <Route path="*" element={<Navigate to="/" />} />
       </Routes>
+      <BhogMitraWidget />
     </BrowserRouter>
   );
 }

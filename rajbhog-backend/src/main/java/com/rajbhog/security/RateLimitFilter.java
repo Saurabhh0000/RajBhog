@@ -105,6 +105,9 @@ public class RateLimitFilter extends OncePerRequestFilter {
         if ("/api/public/visitors/subscribe".equals(path)) {
             return new Rule("visitor_subscribe", 5, 10 * 60_000L);
         }
+        if ("/api/public/chat".equals(path)) {
+            return new Rule("public_chat", 30, 60_000L);
+        }
         if ("/api/contact".equals(path) && "POST".equalsIgnoreCase(method)) {
             return new Rule("contact_submit", 5, 10 * 60_000L);
         }

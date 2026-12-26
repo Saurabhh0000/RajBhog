@@ -3222,13 +3222,18 @@
   font-weight: 600;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 768px) {
   .hm-footer-subscribe {
     flex-direction: column;
     align-items: stretch;
+    gap: 14px;
+    padding-bottom: 20px;
+    margin-bottom: 22px;
   }
 
   .hm-footer-subscribe-form {
+    flex: none;
+    width: 100%;
     max-width: 100%;
   }
 }
