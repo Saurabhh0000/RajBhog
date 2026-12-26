@@ -61,6 +61,11 @@ const ORDER_SERIES = [
   { key: "returns", label: "Returns & QC", color: "#7c3aed" },
 ];
 
+const VISITOR_SERIES = [
+  { key: "visits", label: "Website Visits", color: "#6d1431" },
+  { key: "leads", label: "Email Leads", color: "#15803d" },
+];
+
 const METHOD_META = [
   { key: "UPI", label: "UPI", color: "#6d1431" },
   { key: "CARD", label: "Card", color: "#4338ca" },
@@ -354,6 +359,7 @@ export default function AdminDashboard() {
     totalVisits: 0,
     subscribedLeadsCount: 0,
     leads: [],
+    recentVisits: [],
   });
   const [analyticsPartialError, setAnalyticsPartialError] = useState(false);
   const [period, setPeriod] = useState("month");
@@ -394,8 +400,9 @@ export default function AdminDashboard() {
             totalVisits: Number(vData.totalVisits || 0),
             subscribedLeadsCount: Number(vData.subscribedLeadsCount || 0),
             leads: Array.isArray(vData.leads) ? vData.leads : [],
+            recentVisits: Array.isArray(vData.recentVisits) ? vData.recentVisits : [],
           }
-        : { totalVisits: 0, subscribedLeadsCount: 0, leads: [] },
+        : { totalVisits: 0, subscribedLeadsCount: 0, leads: [], recentVisits: [] },
       partialError: !ordersOk || !paymentsOk,
     };
   }, []);
@@ -477,6 +484,11 @@ export default function AdminDashboard() {
     const orderBuckets = meta.buckets.map((b) => ({
       ...b,
       values: { delivered: 0, inProgress: 0, cancelled: 0, returns: 0 },
+    }));
+
+    const visitorBuckets = meta.buckets.map((b) => ({
+      ...b,
+      values: { visits: 0, leads: 0 },
     }));
 
     // Payment accumulators
@@ -693,8 +705,58 @@ export default function AdminDashboard() {
           sub: "Pickup & quality checks",
         },
       ],
+      ...(() => {
+        let periodVisits = 0;
+        let periodLeads = 0;
+        let mobileVisits = 0;
+        let desktopVisits = 0;
+
+        for (const v of visitorSummary.recentVisits || []) {
+          const dt = parseServerDate(v?.visitedAt);
+          if (!dt) continue;
+          const idx = meta.getBucketIndex(dt);
+          if (idx === -1) continue;
+          periodVisits += 1;
+          visitorBuckets[idx].values.visits += 1;
+          if (String(v?.deviceType || "").toUpperCase() === "MOBILE") {
+            mobileVisits += 1;
+          } else {
+            desktopVisits += 1;
+          }
+        }
+
+        for (const l of visitorSummary.leads || []) {
+          const dt = parseServerDate(l?.createdAt);
+          if (!dt) continue;
+          const idx = meta.getBucketIndex(dt);
+          if (idx === -1) continue;
+          periodLeads += 1;
+          visitorBuckets[idx].values.leads += 1;
+        }
+
+        return {
+          visitorBuckets,
+          visitorPeriod: { visits: periodVisits, leads: periodLeads },
+          visitorDeviceDonut: [
+            {
+              key: "mobile",
+              label: "Mobile",
+              value: mobileVisits,
+              color: "#6d1431",
+              sub: "Smartphone & tablet",
+            },
+            {
+              key: "desktop",
+              label: "Desktop",
+              value: desktopVisits,
+              color: "#b87b0e",
+              sub: "Laptop & desktop",
+            },
+          ],
+        };
+      })(),
     };
-  }, [orders, payments, period, lastUpdated]);
+  }, [orders, payments, visitorSummary, period, lastUpdated]);
 
   /* Derived all-time KPI values */
   const totalOrders = Number(stats?.totalOrders || 0);
@@ -1050,6 +1112,55 @@ export default function AdminDashboard() {
                     centerValue={formatNum(analytics.orderSummary.total)}
                     formatValue={(v) => formatNum(v)}
                     emptyText="No orders"
+                  />
+                </div>
+              </div>
+
+              {/* WEBSITE VISITORS & LEADS GRAPHS ROW */}
+              <div className="rad-chart-row">
+                <div className="rad-chart-card">
+                  <div className="rad-chart-head">
+                    <div>
+                      <h3>Visitors &amp; Email Leads Trend</h3>
+                      <p>
+                        Storefront visits vs subscribed leads · {activePeriodLabel}
+                      </p>
+                    </div>
+                    <Link
+                      to={adminRoute("campaigns/visitors")}
+                      className="rad-panel-link"
+                    >
+                      Visitors &amp; Leads <ArrowRight size={13} />
+                    </Link>
+                  </div>
+
+                  <GroupedBarChart
+                    buckets={analytics.visitorBuckets}
+                    series={VISITOR_SERIES}
+                    formatValue={(v) => formatNum(v)}
+                    formatAxis={formatCompactCount}
+                    isCurrency={false}
+                    emptyText={`No visitor traffic recorded for ${activePeriodLabel.toLowerCase()}.`}
+                  />
+                </div>
+
+                <div className="rad-chart-card">
+                  <div className="rad-chart-head">
+                    <div>
+                      <h3>Visitor Device Mix</h3>
+                      <p>Mobile vs Desktop traffic · {analytics.rangeLabel}</p>
+                    </div>
+                    <span className="rad-chart-pill">
+                      {analytics.visitorPeriod.visits} visits
+                    </span>
+                  </div>
+
+                  <DonutChart
+                    segments={analytics.visitorDeviceDonut}
+                    totalLabel="Period Visits"
+                    centerValue={formatNum(analytics.visitorPeriod.visits)}
+                    formatValue={(v) => formatNum(v)}
+                    emptyText="No visits"
                   />
                 </div>
               </div>
