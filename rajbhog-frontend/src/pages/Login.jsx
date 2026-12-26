@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { sendOtp, verifyOtp } from "../api/admin/authApi";
 import { addToCart } from "../api/user/cartApi";
 import { getErrorMessage } from "../utils/getErrorMessage";
+import { adminRoute } from "../routes/adminPath";
 import { validateEmail, validateOtp } from "../utils/validators";
 import {
   AlertCircle,
@@ -302,7 +303,7 @@ export default function Login() {
       }
       setTimeout(() => {
         if (res.data.role === "ADMIN") {
-          window.location.href = "/admin/dashboard";
+          window.location.href = adminRoute("dashboard");
         } else if (res.data.role === "DELIVERY_BOY") {
           window.location.href = "/delivery/dashboard";
         } else {

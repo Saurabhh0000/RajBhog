@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { mapAdminLink } from "../routes/adminPath";
 import toast from "react-hot-toast";
 import {
   AlertTriangle,
@@ -191,7 +192,7 @@ export default function NotificationBell() {
     }
     setOpen(false);
     if (n.link) {
-      navigate(n.link);
+      navigate(mapAdminLink(n.link));
     }
   };
 

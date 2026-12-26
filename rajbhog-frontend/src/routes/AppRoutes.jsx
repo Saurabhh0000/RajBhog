@@ -1,24 +1,25 @@
-import { useEffect } from "react";
+import { Suspense, lazy, useEffect } from "react";
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 
 import Login from "../pages/Login";
 import Home from "../pages/Home";
+import { ADMIN_BASE } from "./adminPath";
 
-/* ADMIN */
-import AdminDashboard from "../pages/AdminDashboard";
-import AdminCategories from "../pages/AdminCategories";
-import AdminProducts from "../pages/AdminProducts";
-import AdminOrders from "../pages/AdminOrders";
-import AdminPayments from "../pages/AdminPayments";
-import AdminCoupons from "../pages/AdminCoupons";
-import AdminCampaigns from "../pages/AdminCampaigns";
-import AdminReviews from "../pages/AdminReviews";
-import AdminContacts from "../pages/AdminContacts";
-import AdminSettings from "../pages/AdminSettings";
-import AdminDeliveryBoys from "../pages/AdminDeliveryBoys";
-import AdminRiderAttendance from "../pages/AdminRiderAttendance";
-import AdminRiderPayouts from "../pages/AdminRiderPayouts";
-import AdminLayout from "../layouts/AdminLayout";
+/* ADMIN (lazy-loaded so public bundle does not expose admin chunks) */
+const AdminDashboard = lazy(() => import("../pages/AdminDashboard"));
+const AdminCategories = lazy(() => import("../pages/AdminCategories"));
+const AdminProducts = lazy(() => import("../pages/AdminProducts"));
+const AdminOrders = lazy(() => import("../pages/AdminOrders"));
+const AdminPayments = lazy(() => import("../pages/AdminPayments"));
+const AdminCoupons = lazy(() => import("../pages/AdminCoupons"));
+const AdminCampaigns = lazy(() => import("../pages/AdminCampaigns"));
+const AdminReviews = lazy(() => import("../pages/AdminReviews"));
+const AdminContacts = lazy(() => import("../pages/AdminContacts"));
+const AdminSettings = lazy(() => import("../pages/AdminSettings"));
+const AdminDeliveryBoys = lazy(() => import("../pages/AdminDeliveryBoys"));
+const AdminRiderAttendance = lazy(() => import("../pages/AdminRiderAttendance"));
+const AdminRiderPayouts = lazy(() => import("../pages/AdminRiderPayouts"));
+const AdminLayout = lazy(() => import("../layouts/AdminLayout"));
 
 /* DELIVERY BOY */
 import DeliveryLayout from "../layouts/DeliveryLayout";
@@ -78,12 +79,14 @@ export default function AppRoutes() {
         <Route path="/product/:slug" element={<PublicProductDetail />} />
         <Route path="/contact" element={<ContactUs />} />
 
-        {/* ADMIN */}
+        {/* HIDDEN ADMIN PORTAL */}
         <Route
-          path="/admin"
+          path={ADMIN_BASE}
           element={
             <ProtectedRoute allowedRoles={["ADMIN"]}>
-              <AdminLayout />
+              <Suspense fallback={null}>
+                <AdminLayout />
+              </Suspense>
             </ProtectedRoute>
           }>
           <Route path="dashboard" element={<AdminDashboard />} />

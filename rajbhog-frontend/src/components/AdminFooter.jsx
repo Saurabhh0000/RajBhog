@@ -1,14 +1,15 @@
 import { Link } from "react-router-dom";
 import { ArrowUp, ExternalLink, ShieldCheck } from "lucide-react";
+import { adminRoute } from "../routes/adminPath";
 import "../styles/AdminFooter.css";
 
 const QUICK_LINKS = [
-  { label: "Dashboard", to: "/admin/dashboard" },
-  { label: "Orders", to: "/admin/orders" },
-  { label: "Products", to: "/admin/products" },
-  { label: "Categories", to: "/admin/categories" },
-  { label: "Payments", to: "/admin/payments" },
-  { label: "Settings", to: "/admin/settings" },
+  { label: "Dashboard", to: adminRoute("dashboard") },
+  { label: "Orders", to: adminRoute("orders") },
+  { label: "Products", to: adminRoute("products") },
+  { label: "Categories", to: adminRoute("categories") },
+  { label: "Payments", to: adminRoute("payments") },
+  { label: "Settings", to: adminRoute("settings") },
 ];
 
 export default function AdminFooter() {
@@ -26,7 +27,7 @@ export default function AdminFooter() {
         {/* TOP ROW: Brand + Admin Quick Links */}
         <div className="af-top">
           <div className="af-brand-col">
-            <Link to="/admin/dashboard" className="af-brand" aria-label="RAJBHOG Admin Dashboard">
+            <Link to={adminRoute("dashboard")} className="af-brand" aria-label="RAJBHOG Admin Dashboard">
               <span className="af-brand-word">
                 <span className="af-word-raj">RAJ</span>
                 <span className="af-word-bhog">BHOG</span>

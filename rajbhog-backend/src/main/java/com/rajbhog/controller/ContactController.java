@@ -3,6 +3,7 @@ package com.rajbhog.controller;
 import java.util.List;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
@@ -33,6 +34,7 @@ public class ContactController {
     }
 
     // 🔐 ADMIN – view all tickets
+    @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/admin")
     public ResponseEntity<List<ContactResponse>> getAllContacts() {
         return ResponseEntity.ok(contactService.getAllContacts());

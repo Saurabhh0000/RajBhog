@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { adminRoute } from "../routes/adminPath";
 import toast from "react-hot-toast";
 import {
   ArrowRight,
@@ -91,7 +92,7 @@ export default function Navbar({
   const handleBrandClick = () => {
     setMobileMenuOpen(false);
     if (!role) return navigate("/");
-    if (role === "ADMIN") return navigate("/admin/dashboard");
+    if (role === "ADMIN") return navigate(adminRoute("dashboard"));
     if (role === "DELIVERY_BOY") return navigate("/delivery/dashboard");
     if (role === "CUSTOMER") return navigate("/user/dashboard");
     navigate("/");

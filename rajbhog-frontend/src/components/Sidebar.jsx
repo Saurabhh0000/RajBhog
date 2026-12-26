@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { adminRoute } from "../routes/adminPath";
 import "../styles/Sidebar.css";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
@@ -31,76 +32,76 @@ const ADMIN_ITEMS = [
     icon: faChartLine,
     label: "Dashboard",
     shortLabel: "Dashboard",
-    path: "/admin/dashboard",
+    path: adminRoute("dashboard"),
   },
   {
     icon: faLayerGroup,
     label: "Categories",
     shortLabel: "Categories",
-    path: "/admin/categories",
+    path: adminRoute("categories"),
   },
   {
     icon: faBox,
     label: "Products",
     shortLabel: "Products",
-    path: "/admin/products",
+    path: adminRoute("products"),
   },
   {
     icon: faShoppingCart,
     label: "Orders",
     shortLabel: "Orders",
-    path: "/admin/orders",
+    path: adminRoute("orders"),
   },
   {
     icon: faCreditCard,
     label: "Payments",
     shortLabel: "Payments",
-    path: "/admin/payments",
+    path: adminRoute("payments"),
   },
   {
     icon: faTicket,
     label: "Coupons",
     shortLabel: "Coupons",
-    path: "/admin/coupons",
+    path: adminRoute("coupons"),
   },
   {
     icon: faEnvelope,
     label: "Campaigns",
     shortLabel: "Campaigns",
-    path: "/admin/campaigns",
+    path: adminRoute("campaigns"),
   },
   {
     icon: faStar,
     label: "Review & Rating",
     shortLabel: "Reviews",
-    path: "/admin/reviews",
+    path: adminRoute("reviews"),
     children: [
-      { label: "Product Reviews", path: "/admin/reviews", exact: true },
-      { label: "RAJBHOG Brand Reviews", path: "/admin/reviews/brand" },
+      { label: "Product Reviews", path: adminRoute("reviews"), exact: true },
+      { label: "RAJBHOG Brand Reviews", path: adminRoute("reviews/brand") },
     ],
   },
   {
     icon: faEnvelope,
     label: "Contacts",
     shortLabel: "Contacts",
-    path: "/admin/contacts",
+    path: adminRoute("contacts"),
   },
   {
     icon: faTruckFast,
     label: "Delivery Boys",
     shortLabel: "Riders",
-    path: "/admin/delivery-boys",
+    path: adminRoute("delivery-boys"),
     children: [
-      { label: "All Riders", path: "/admin/delivery-boys", exact: true },
-      { label: "Attendance", path: "/admin/delivery-boys/attendance" },
-      { label: "Salary & Payouts", path: "/admin/delivery-boys/payouts" },
+      { label: "All Riders", path: adminRoute("delivery-boys"), exact: true },
+      { label: "Attendance", path: adminRoute("delivery-boys/attendance") },
+      { label: "Salary & Payouts", path: adminRoute("delivery-boys/payouts") },
     ],
   },
   {
     icon: faGear,
     label: "Settings",
     shortLabel: "Settings",
-    path: "/admin/settings",
+    path: adminRoute("settings"),
   },
 ];
 
@@ -210,7 +211,7 @@ export default function Sidebar({ expanded, setExpanded }) {
   const location = useLocation();
   const role = localStorage.getItem("role");
   const [openGroups, setOpenGroups] = useState(() => ({
-    "/admin/delivery-boys": location.pathname.startsWith("/admin/delivery-boys"),
+    [adminRoute("delivery-boys")]: location.pathname.startsWith(adminRoute("delivery-boys")),
   }));
 
   const toggleGroup = (path) => {
@@ -340,7 +341,7 @@ export default function Sidebar({ expanded, setExpanded }) {
   };
 
   const handleBrandClick = () => {
-    if (role === "ADMIN") go("/admin/dashboard");
+    if (role === "ADMIN") go(adminRoute("dashboard"));
     else if (role === "DELIVERY_BOY") go("/delivery/dashboard");
     else if (role === "CUSTOMER") go("/user/dashboard");
     else go("/");

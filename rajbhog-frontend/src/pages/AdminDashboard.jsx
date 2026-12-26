@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { adminRoute } from "../routes/adminPath";
 import {
   AlertTriangle,
   ArrowRight,
@@ -89,7 +90,7 @@ const PRIMARY_CARDS = [
     tag: "All time",
     desc: "Orders placed overall",
     tone: "maroon",
-    to: "/admin/orders",
+    to: adminRoute("orders"),
   },
   {
     key: "pendingOrders",
@@ -98,7 +99,7 @@ const PRIMARY_CARDS = [
     tag: "Queue",
     desc: "Awaiting fulfilment",
     tone: "amber",
-    to: "/admin/orders",
+    to: adminRoute("orders"),
     alertIfPositive: true,
   },
   {
@@ -108,7 +109,7 @@ const PRIMARY_CARDS = [
     tag: "Done",
     desc: "Successfully delivered",
     tone: "green",
-    to: "/admin/orders",
+    to: adminRoute("orders"),
   },
   {
     key: "totalProducts",
@@ -117,7 +118,7 @@ const PRIMARY_CARDS = [
     tag: "Catalog",
     desc: "Active product listings",
     tone: "indigo",
-    to: "/admin/products",
+    to: adminRoute("products"),
   },
 ];
 
@@ -142,7 +143,7 @@ const SECONDARY_CARDS = [
     label: "Out of Stock",
     desc: "Needs restock",
     tone: "rose",
-    to: "/admin/products",
+    to: adminRoute("products"),
     alertIfPositive: true,
   },
   {
@@ -151,7 +152,7 @@ const SECONDARY_CARDS = [
     label: "Open Contacts",
     desc: "Unresolved tickets",
     tone: "amber",
-    to: "/admin/contacts",
+    to: adminRoute("contacts"),
     alertIfPositive: true,
   },
   {
@@ -160,7 +161,7 @@ const SECONDARY_CARDS = [
     label: "Pending Reviews",
     desc: "To moderate",
     tone: "pink",
-    to: "/admin/reviews",
+    to: adminRoute("reviews"),
     alertIfPositive: true,
   },
 ];
@@ -690,10 +691,10 @@ export default function AdminDashboard() {
     totalOrders > 0 ? Math.max(0, 100 - deliveryRate - pendingRate) : 0;
 
   const actionItems = [
-    { count: pendingOrders, label: "pending orders", to: "/admin/orders", tone: "amber" },
-    { count: outOfStock, label: "out-of-stock variants", to: "/admin/products", tone: "rose" },
-    { count: openContacts, label: "open tickets", to: "/admin/contacts", tone: "maroon" },
-    { count: pendingReviews, label: "pending reviews", to: "/admin/reviews", tone: "violet" },
+    { count: pendingOrders, label: "pending orders", to: adminRoute("orders"), tone: "amber" },
+    { count: outOfStock, label: "out-of-stock variants", to: adminRoute("products"), tone: "rose" },
+    { count: openContacts, label: "open tickets", to: adminRoute("contacts"), tone: "maroon" },
+    { count: pendingReviews, label: "pending reviews", to: adminRoute("reviews"), tone: "violet" },
   ].filter((a) => a.count > 0);
 
   const updatedLabel = lastUpdated
@@ -949,7 +950,7 @@ export default function AdminDashboard() {
                         {activePeriodLabel}
                       </p>
                     </div>
-                    <Link to="/admin/payments" className="rad-panel-link">
+                    <Link to={adminRoute("payments")} className="rad-panel-link">
                       Payments <ArrowRight size={13} />
                     </Link>
                   </div>
@@ -995,7 +996,7 @@ export default function AdminDashboard() {
                         {activePeriodLabel}
                       </p>
                     </div>
-                    <Link to="/admin/orders" className="rad-panel-link">
+                    <Link to={adminRoute("orders")} className="rad-panel-link">
                       Orders <ArrowRight size={13} />
                     </Link>
                   </div>
@@ -1058,7 +1059,7 @@ export default function AdminDashboard() {
                       <h3>Returns &amp; Quality Check</h3>
                       <p>24-hour return window &amp; QC outcomes</p>
                     </div>
-                    <Link to="/admin/orders" className="rad-panel-link">
+                    <Link to={adminRoute("orders")} className="rad-panel-link">
                       Review <ArrowRight size={13} />
                     </Link>
                   </div>
@@ -1215,7 +1216,7 @@ export default function AdminDashboard() {
                     <h3>Order Fulfilment</h3>
                     <p>All-time breakdown of {formatNum(totalOrders)} orders</p>
                   </div>
-                  <Link to="/admin/orders" className="rad-panel-link">
+                  <Link to={adminRoute("orders")} className="rad-panel-link">
                     Orders <ArrowRight size={13} />
                   </Link>
                 </div>
@@ -1276,7 +1277,7 @@ export default function AdminDashboard() {
                 </div>
 
                 <div className="rad-health-list">
-                  <Link to="/admin/products" className="rad-health-row">
+                  <Link to={adminRoute("products")} className="rad-health-row">
                     <span className="rad-health-ico rad-tone-ico--rose">
                       <Ban size={15} />
                     </span>
@@ -1293,7 +1294,7 @@ export default function AdminDashboard() {
                     </span>
                   </Link>
 
-                  <Link to="/admin/contacts" className="rad-health-row">
+                  <Link to={adminRoute("contacts")} className="rad-health-row">
                     <span className="rad-health-ico rad-tone-ico--amber">
                       <MailOpen size={15} />
                     </span>
@@ -1310,7 +1311,7 @@ export default function AdminDashboard() {
                     </span>
                   </Link>
 
-                  <Link to="/admin/reviews" className="rad-health-row">
+                  <Link to={adminRoute("reviews")} className="rad-health-row">
                     <span className="rad-health-ico rad-tone-ico--violet">
                       <Star size={15} />
                     </span>
