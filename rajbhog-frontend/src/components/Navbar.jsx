@@ -17,6 +17,7 @@ import {
   X,
 } from "lucide-react";
 import NotificationBell from "./NotificationBell";
+import CustomerLocationPicker from "./CustomerLocationPicker";
 import MaintenanceBanner from "./MaintenanceBanner";
 import ServiceHoursBanner from "./ServiceHoursBanner";
 import PromoBannerBar from "./PromoBannerBar";
@@ -217,6 +218,8 @@ export default function Navbar({
 
             {role && (
               <>
+                {role === "CUSTOMER" && <CustomerLocationPicker />}
+
                 {role === "DELIVERY_BOY" && typeof onToggleDuty === "function" && (
                   <button
                     type="button"

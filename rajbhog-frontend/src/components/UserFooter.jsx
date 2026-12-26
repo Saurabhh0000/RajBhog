@@ -22,8 +22,8 @@ export default function UserFooter() {
                 <span className="uf-word-raj">RAJ</span>
                 <span className="uf-word-bhog">BHOG</span>
               </span>
+              <span className="uf-tagline">जो भी खाए, दोस्त बन जाए</span>
             </Link>
-            <p className="uf-tagline">जो भी खाए, दोस्त बन जाए</p>
             <div className="uf-trust">
               <span>
                 <ShieldCheck size={12} /> Quality Checked

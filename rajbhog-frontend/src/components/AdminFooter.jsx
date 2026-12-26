@@ -28,13 +28,15 @@ export default function AdminFooter() {
         <div className="af-top">
           <div className="af-brand-col">
             <Link to={adminRoute("dashboard")} className="af-brand" aria-label="RAJBHOG Admin Dashboard">
-              <span className="af-brand-word">
-                <span className="af-word-raj">RAJ</span>
-                <span className="af-word-bhog">BHOG</span>
+              <span className="af-brand-lockup">
+                <span className="af-brand-word">
+                  <span className="af-word-raj">RAJ</span>
+                  <span className="af-word-bhog">BHOG</span>
+                </span>
+                <span className="af-tagline">जो भी खाए, दोस्त बन जाए</span>
               </span>
               <span className="af-brand-tag">Admin Console</span>
             </Link>
-            <p className="af-tagline">जो भी खाए, दोस्त बन जाए</p>
           </div>
 
           <nav className="af-links" aria-label="Admin footer navigation">

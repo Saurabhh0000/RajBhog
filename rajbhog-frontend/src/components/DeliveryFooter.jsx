@@ -27,9 +27,12 @@ export default function DeliveryFooter({ riderProfile }) {
         <div className="df-top">
           <div className="df-brand-col">
             <Link to="/delivery/dashboard" className="df-brand">
-              <span className="df-brand-word">
-                <span className="df-word-raj">RAJ</span>
-                <span className="df-word-bhog">BHOG</span>
+              <span className="df-brand-lockup">
+                <span className="df-brand-word">
+                  <span className="df-word-raj">RAJ</span>
+                  <span className="df-word-bhog">BHOG</span>
+                </span>
+                <span className="df-tagline">जो भी खाए, दोस्त बन जाए</span>
               </span>
               <span className="df-role-pill">
                 <Truck size={11} />

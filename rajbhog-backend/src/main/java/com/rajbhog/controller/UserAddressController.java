@@ -1,12 +1,14 @@
 package com.rajbhog.controller;
 
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import com.rajbhog.dto.request.AddAddressRequest;
+import com.rajbhog.dto.request.LiveLocationAddressRequest;
 import com.rajbhog.dto.response.UserAddressResponse;
 import com.rajbhog.service.UserAddressService;
 
@@ -27,6 +29,13 @@ public class UserAddressController {
             @Validated @RequestBody AddAddressRequest request) {
 
         return ResponseEntity.ok(userAddressService.addAddress(request));
+    }
+
+    // 📍 Save live GPS location (with 10 km radius check)
+    @PostMapping("/live-location")
+    public ResponseEntity<Map<String, Object>> saveLiveLocation(
+            @Validated @RequestBody LiveLocationAddressRequest request) {
+        return ResponseEntity.ok(userAddressService.saveLiveLocationAddress(request));
     }
 
     // 2️⃣ Get all my addresses

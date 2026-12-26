@@ -109,13 +109,23 @@
   text-transform: uppercase;
 }
 
+.af-brand-lockup {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  width: fit-content;
+}
+
 .af-tagline {
-  margin: 0;
+  margin: 4px 0 0;
+  padding-right: 2px;
   font-family: "Noto Sans Devanagari", "Manrope", sans-serif;
-  font-size: 11px;
+  font-size: 9.5px;
   font-weight: 600;
   color: var(--af-muted);
-  letter-spacing: 0.02em;
+  letter-spacing: 0.03em;
+  text-align: right;
+  white-space: nowrap;
 }
 
 /* Quick links */

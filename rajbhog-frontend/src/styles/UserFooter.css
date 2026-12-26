@@ -80,6 +80,9 @@
 
 .uf-brand {
   text-decoration: none;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
   width: fit-content;
 }
 
@@ -97,11 +100,15 @@
 .uf-word-bhog { color: #b87b0e; }
 
 .uf-tagline {
-  margin: 0;
+  margin: 4px 0 0;
+  padding-right: 2px;
   font-family: "Noto Sans Devanagari", "Manrope", sans-serif;
-  font-size: 11.5px;
+  font-size: 9.5px;
   font-weight: 600;
   color: #766267;
+  letter-spacing: 0.03em;
+  text-align: right;
+  white-space: nowrap;
 }
 
 .uf-trust {
