@@ -228,3 +228,26 @@
     gap: 10px;
   }
 }
+
+.uf-brand-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.uf-brand-logo {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  object-fit: cover;
+  background: #ffffff;
+  border: 1px solid rgba(193, 133, 20, 0.35);
+  flex-shrink: 0;
+}
+
+.uf-brand-lockup {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  width: fit-content;
+}

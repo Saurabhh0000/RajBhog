@@ -33,7 +33,7 @@
   /* Ink */
   --hm-ink: #1f0e13;
   --hm-body: #47373c;
-  --hm-muted: #5d4a50;
+  --hm-muted: #705c62;
 
   /* Trust Green */
   --hm-green: #15803d;
@@ -126,7 +126,8 @@
   transform: translateX(-50%);
   font-size: clamp(4.2rem, 12vw, 10.5rem);
   letter-spacing: 0.1em;
-  color: rgba(184, 123, 14, 0.055);
+  color: transparent;
+  -webkit-text-stroke: 1.2px rgba(184, 123, 14, 0.14);
 }
 
 .hm-bg-word--faq {
@@ -1193,7 +1194,7 @@
   font-size: 1.95rem;
   font-weight: 700;
   font-style: italic;
-  color: rgba(139, 30, 63, 0.3);
+  color: #7a1938;
   line-height: 1;
 }
 
@@ -1769,7 +1770,7 @@
 .hm-footer-copy,
 .hm-footer-origin {
   font-size: 0.79rem;
-  color: rgba(255, 244, 224, 0.86);
+  color: rgba(255, 244, 224, 0.64);
   line-height: 1.5;
 }
 
@@ -2723,7 +2724,9 @@
 }
 
 .hm-hero--compact .hm-hero-frame {
-  max-height: 360px;
+  width: 100%;
+  height: clamp(230px, 32vw, 350px);
+  aspect-ratio: auto;
 }
 
 .hm-cat-controls {
@@ -3032,7 +3035,7 @@
 
 .hm-review-date {
   font-size: 0.71rem;
-  color: #5d4a50;
+  color: #766267;
   font-weight: 600;
   flex-shrink: 0;
 }
@@ -3059,7 +3062,7 @@
 .hm-reviews-empty p {
   margin: 0;
   font-size: 0.83rem;
-  color: #5d4a50;
+  color: #766267;
   max-width: 380px;
 }
 
@@ -3128,7 +3131,7 @@
   flex-wrap: wrap;
 }
 
-.hm-footer-subscribe-copy h3 {
+.hm-footer-subscribe-copy h4 {
   margin: 0 0 4px;
   font-size: 1.02rem;
   font-weight: 700;
@@ -3138,7 +3141,7 @@
 .hm-footer-subscribe-copy p {
   margin: 0;
   font-size: 0.84rem;
-  color: rgba(255, 248, 238, 0.86);
+  color: rgba(255, 248, 238, 0.74);
 }
 
 .hm-footer-subscribe-form {
@@ -3182,7 +3185,7 @@
 }
 
 .hm-footer-subscribe-input::placeholder {
-  color: rgba(255, 248, 238, 0.8);
+  color: rgba(255, 248, 238, 0.56);
 }
 
 .hm-footer-subscribe-btn {

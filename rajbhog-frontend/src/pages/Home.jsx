@@ -46,29 +46,29 @@ import PromoDiscountPopup from "../components/PromoDiscountPopup";
 import "../styles/Home.css";
 
 /* ── Editorial feature images ── */
-import heroEssentialsImg from "../assets/home/hero-essentials.jpg";
-import kitchenOilsImg from "../assets/home/kitchen-oils.jpg";
-import kitchenGrainsImg from "../assets/home/kitchen-grains.jpg";
-import kitchenSpicesImg from "../assets/home/kitchen-spices.jpg";
-import kitchenPantryImg from "../assets/home/kitchen-pantry.jpg";
+import heroEssentialsImg from "../assets/home/hero-essentials.webp";
+import kitchenOilsImg from "../assets/home/kitchen-oils.webp";
+import kitchenGrainsImg from "../assets/home/kitchen-grains.webp";
+import kitchenSpicesImg from "../assets/home/kitchen-spices.webp";
+import kitchenPantryImg from "../assets/home/kitchen-pantry.webp";
 
 /* ── Optimized category thumbnails ── */
-import spicesThumb from "../assets/home/categories/spices.jpg";
-import pulsesThumb from "../assets/home/categories/pulses.jpg";
-import oilsThumb from "../assets/home/categories/oils.jpg";
-import sugarThumb from "../assets/home/categories/sugar.jpg";
-import grainsThumb from "../assets/home/categories/grains.jpg";
-import pujaThumb from "../assets/home/categories/puja.jpg";
-import instantFoodThumb from "../assets/home/categories/instant-food.jpg";
-import dairyThumb from "../assets/home/categories/dairy.jpg";
-import dryFruitsThumb from "../assets/home/categories/dry-fruits.jpg";
-import snacksThumb from "../assets/home/categories/snacks.jpg";
-import beveragesThumb from "../assets/home/categories/beverages.jpg";
-import babyCareThumb from "../assets/home/categories/baby-care.jpg";
-import personalCareThumb from "../assets/home/categories/personal-care.jpg";
-import chocolatesThumb from "../assets/home/categories/chocolates.jpg";
-import householdThumb from "../assets/home/categories/household.jpg";
-import saucesThumb from "../assets/home/categories/sauces.jpg";
+import spicesThumb from "../assets/home/categories/spices.webp";
+import pulsesThumb from "../assets/home/categories/pulses.webp";
+import oilsThumb from "../assets/home/categories/oils.webp";
+import sugarThumb from "../assets/home/categories/sugar.webp";
+import grainsThumb from "../assets/home/categories/grains.webp";
+import pujaThumb from "../assets/home/categories/puja.webp";
+import instantFoodThumb from "../assets/home/categories/instant-food.webp";
+import dairyThumb from "../assets/home/categories/dairy.webp";
+import dryFruitsThumb from "../assets/home/categories/dry-fruits.webp";
+import snacksThumb from "../assets/home/categories/snacks.webp";
+import beveragesThumb from "../assets/home/categories/beverages.webp";
+import babyCareThumb from "../assets/home/categories/baby-care.webp";
+import personalCareThumb from "../assets/home/categories/personal-care.webp";
+import chocolatesThumb from "../assets/home/categories/chocolates.webp";
+import householdThumb from "../assets/home/categories/household.webp";
+import saucesThumb from "../assets/home/categories/sauces.webp";
 
 /* ── Category catalog & filter groups ── */
 const CATEGORY_GROUPS = [
@@ -629,7 +629,7 @@ export default function Home() {
                   height={720}
                   loading="eager"
                   fetchPriority="high"
-                  decoding="async"
+                  decoding="sync"
                 />
                 <div className="hm-hero-frame-scrim" aria-hidden="true" />
               </div>
@@ -740,9 +740,9 @@ export default function Home() {
                   >
                     <img
                       src={cat.image}
-                      alt={cat.title}
-                      width={420}
-                      height={315}
+                      alt=""
+                      width={160}
+                      height={160}
                       loading="lazy"
                       decoding="async"
                     />
@@ -872,9 +872,12 @@ export default function Home() {
                 >
                   <img
                     src={item.image}
-                    alt={item.title}
+                    alt=""
                     className="hm-promo-img"
+                    width={480}
+                    height={320}
                     loading="lazy"
+                    decoding="async"
                   />
                   <div className="hm-promo-scrim" aria-hidden="true" />
                   <div className="hm-promo-body">
@@ -1253,7 +1256,7 @@ export default function Home() {
           {/* SaaS-style Email Subscribe Bar */}
           <div className="hm-footer-subscribe">
             <div className="hm-footer-subscribe-copy">
-              <h3>Stay updated with RAJBHOG offers</h3>
+              <h4>Stay updated with RAJBHOG offers</h4>
               <p>Get festival sales, new arrivals &amp; coupon codes in your inbox.</p>
             </div>
 
@@ -1323,71 +1326,18 @@ export default function Home() {
             <div className="hm-footer-brand">
               <div className="hm-footer-logo">
                 <span className="hm-footer-emblem" aria-hidden="true">
-                  <svg viewBox="0 0 44 44" fill="none">
-                    <defs>
-                      <linearGradient
-                        id="rbFooterGold"
-                        x1="2"
-                        y1="2"
-                        x2="42"
-                        y2="42"
-                        gradientUnits="userSpaceOnUse"
-                      >
-                        <stop offset="0%" stopColor="#FDE593" />
-                        <stop offset="55%" stopColor="#E6B330" />
-                        <stop offset="100%" stopColor="#B87E10" />
-                      </linearGradient>
-                    </defs>
-                    <rect
-                      width="44"
-                      height="44"
-                      rx="12"
-                      fill="url(#rbFooterGold)"
-                    />
-                    <rect
-                      x="2.4"
-                      y="2.4"
-                      width="39.2"
-                      height="39.2"
-                      rx="9.8"
-                      stroke="#3B0919"
-                      strokeOpacity="0.28"
-                      strokeWidth="1.15"
-                    />
-                    <path
-                      d="M16.2 12.6L18.9 10.1L22 12.4L25.1 10.1L27.8 12.6"
-                      stroke="#3B0919"
-                      strokeOpacity="0.72"
-                      strokeWidth="1.2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                    <circle cx="22" cy="8.3" r="1.1" fill="#3B0919" fillOpacity="0.72" />
-                    <text
-                      x="22"
-                      y="29"
-                      textAnchor="middle"
-                      fontFamily="'Cormorant Garamond', Georgia, serif"
-                      fontSize="19.5"
-                      fontWeight="700"
-                      fill="#2B0511"
-                      letterSpacing="-0.5"
-                    >
-                      RB
-                    </text>
-                    <path
-                      d="M11.5 34H19M25 34H32.5"
-                      stroke="#3B0919"
-                      strokeOpacity="0.48"
-                      strokeWidth="0.9"
-                      strokeLinecap="round"
-                    />
-                    <path
-                      d="M22 32.5L23.5 34L22 35.5L20.5 34L22 32.5Z"
-                      fill="#3B0919"
-                      fillOpacity="0.7"
-                    />
-                  </svg>
+                  <img
+                    src="/rajbhog-brand-logo.png"
+                    alt="RAJBHOG"
+                    style={{
+                      width: "100%",
+                      height: "100%",
+                      objectFit: "cover",
+                      borderRadius: "12px",
+                      display: "block",
+                      background: "#ffffff",
+                    }}
+                  />
                 </span>
                 <div className="hm-footer-wordwrap">
                   <div className="hm-footer-wordmark">
@@ -1418,7 +1368,7 @@ export default function Home() {
             {/* Categories + Explore grouped cleanly for mobile 2-col */}
             <div className="hm-footer-nav-pair">
               <div className="hm-footer-col">
-                <h3 className="hm-footer-col-title">Shop Aisles</h3>
+                <h4 className="hm-footer-col-title">Shop Aisles</h4>
                 <ul className="hm-footer-links">
                   {[
                     { label: "Edible Oils & Ghee", slug: "edible-oils-ghee" },
@@ -1436,7 +1386,7 @@ export default function Home() {
               </div>
 
               <div className="hm-footer-col">
-                <h3 className="hm-footer-col-title">Explore</h3>
+                <h4 className="hm-footer-col-title">Explore</h4>
                 <ul className="hm-footer-links">
                   <li>
                     <Link to="/">Home</Link>
@@ -1462,7 +1412,7 @@ export default function Home() {
 
             {/* Contact column */}
             <div className="hm-footer-col hm-footer-contact-col">
-              <h3 className="hm-footer-col-title">Visit &amp; Contact</h3>
+              <h4 className="hm-footer-col-title">Visit &amp; Contact</h4>
               <div className="hm-footer-contacts">
                 <div className="hm-footer-contact">
                   <span className="hm-footer-contact-icon">

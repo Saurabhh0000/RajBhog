@@ -5,7 +5,7 @@ import {
   getOfferFeed,
   getPublicBannerCoupons,
 } from "../api/user/couponApi";
-import axiosInstance from "../api/axiosInstance";
+import { getCachedPublic } from "../utils/publicDataCache";
 import { useLiveUpdates } from "../hooks/useLiveUpdates";
 
 const TIER_LABELS = {
@@ -43,7 +43,7 @@ export default function PromoBannerBar() {
     if (!isVisibleRole) return;
     try {
       const [settingsRes, couponRes] = await Promise.all([
-        axiosInstance.get("/api/settings/public").catch(() => ({ data: null })),
+        getCachedPublic("/api/settings/public").catch(() => ({ data: null })),
         role === "CUSTOMER"
           ? getOfferFeed().catch(() => ({ data: null }))
           : getPublicBannerCoupons().catch(() => ({ data: [] })),

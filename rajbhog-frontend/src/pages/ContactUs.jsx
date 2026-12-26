@@ -27,7 +27,7 @@ import {
   validateText,
 } from "../utils/validators";
 import Navbar from "../components/Navbar";
-import ctaKitchenBannerImg from "../assets/home/cta-kitchen-banner.jpg";
+import ctaKitchenBannerImg from "../assets/home/cta-kitchen-banner.webp";
 import "../styles/ContactUs.css";
 
 const QUICK_TOPICS = [

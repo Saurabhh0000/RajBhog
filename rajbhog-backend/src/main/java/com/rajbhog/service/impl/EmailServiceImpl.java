@@ -38,7 +38,11 @@ public class EmailServiceImpl implements EmailService {
     @Async("emailExecutor")
     public void sendOtpEmail(String toEmail, String otp) {
         try {
+            String cleanUrl = (frontendUrl != null && frontendUrl.endsWith("/"))
+                    ? frontendUrl.substring(0, frontendUrl.length() - 1)
+                    : (frontendUrl != null ? frontendUrl : "https://rajbhog-store.netlify.app");
             String html = loadTemplate("email/otp-email.html")
+                    .replace("{{FRONTEND_URL}}", cleanUrl)
                     .replace("{{OTP}}", otp)
                     .replace("{{YEAR}}", String.valueOf(Year.now().getValue()));
 
@@ -459,9 +463,12 @@ public class EmailServiceImpl implements EmailService {
                 <div style="background:#f7f1e8;padding:24px 12px;font-family:Arial,Helvetica,sans-serif;color:#1e0d12;">
                   <table role="presentation" cellpadding="0" cellspacing="0" width="100%%" style="max-width:580px;margin:0 auto;background:#ffffff;border:1px solid #eadfce;border-radius:18px;overflow:hidden;">
                     <tr>
-                      <td style="background:#4c0d21;padding:26px 28px;border-bottom:4px solid #d4961a;">
-                        <div style="font-size:24px;font-weight:800;letter-spacing:5px;color:#fde68a;">RAJBHOG</div>
-                        <div style="margin-top:6px;font-size:11px;font-weight:700;letter-spacing:2px;color:#ffffff;text-transform:uppercase;">%s</div>
+                      <td style="background:#4c0d21;padding:24px 28px;border-bottom:4px solid #d4961a;">
+                        <img src="%s/email/rajbhog-logo.png" alt="RAJBHOG" width="44" height="44" style="display:inline-block;vertical-align:middle;margin-right:10px;border-radius:10px;background:#ffffff;" />
+                        <span style="display:inline-block;vertical-align:middle;">
+                          <div style="font-size:24px;font-weight:800;letter-spacing:5px;color:#fde68a;">RAJBHOG</div>
+                          <div style="margin-top:4px;font-size:11px;font-weight:700;letter-spacing:2px;color:#ffffff;text-transform:uppercase;">%s</div>
+                        </span>
                       </td>
                     </tr>
                     <tr>
@@ -485,6 +492,7 @@ public class EmailServiceImpl implements EmailService {
                   </table>
                 </div>
                 """.formatted(
+                (frontendUrl != null && frontendUrl.endsWith("/")) ? frontendUrl.substring(0, frontendUrl.length() - 1) : frontendUrl,
                 safeBadge,
                 safeTitle,
                 safeName,
@@ -519,9 +527,12 @@ public class EmailServiceImpl implements EmailService {
                 <div style="background:#f7f1e8;padding:24px 12px;font-family:Arial,Helvetica,sans-serif;color:#1e0d12;">
                   <table role="presentation" cellpadding="0" cellspacing="0" width="100%%" style="max-width:580px;margin:0 auto;background:#ffffff;border:1px solid #eadfce;border-radius:18px;overflow:hidden;">
                     <tr>
-                      <td style="background:#4c0d21;padding:26px 28px;border-bottom:4px solid #d4961a;">
-                        <div style="font-size:24px;font-weight:800;letter-spacing:5px;color:#fde68a;">RAJBHOG</div>
-                        <div style="margin-top:6px;font-size:11px;font-weight:700;letter-spacing:2px;color:#ffffff;text-transform:uppercase;">Wallet Bonus Credited</div>
+                      <td style="background:#4c0d21;padding:24px 28px;border-bottom:4px solid #d4961a;">
+                        <img src="%s/email/rajbhog-logo.png" alt="RAJBHOG" width="44" height="44" style="display:inline-block;vertical-align:middle;margin-right:10px;border-radius:10px;background:#ffffff;" />
+                        <span style="display:inline-block;vertical-align:middle;">
+                          <div style="font-size:24px;font-weight:800;letter-spacing:5px;color:#fde68a;">RAJBHOG</div>
+                          <div style="margin-top:4px;font-size:11px;font-weight:700;letter-spacing:2px;color:#ffffff;text-transform:uppercase;">Wallet Bonus Credited</div>
+                        </span>
                       </td>
                     </tr>
                     <tr>
@@ -553,6 +564,7 @@ public class EmailServiceImpl implements EmailService {
                   </table>
                 </div>
                 """.formatted(
+                (frontendUrl != null && frontendUrl.endsWith("/")) ? frontendUrl.substring(0, frontendUrl.length() - 1) : frontendUrl,
                 safeName,
                 amtStr,
                 validDays,

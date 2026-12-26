@@ -24,21 +24,21 @@ import PageLoader from "../components/PageLoader";
 import "../styles/ProductList.css";
 
 /* ── Editorial hero & category imagery ── */
-import heroEssentialsImg from "../assets/home/hero-essentials.jpg";
-import kitchenOilsImg from "../assets/home/kitchen-oils.jpg";
-import kitchenGrainsImg from "../assets/home/kitchen-grains.jpg";
-import kitchenSpicesImg from "../assets/home/kitchen-spices.jpg";
-import kitchenPantryImg from "../assets/home/kitchen-pantry.jpg";
-import pulsesThumb from "../assets/home/categories/pulses.jpg";
-import sugarThumb from "../assets/home/categories/sugar.jpg";
-import pujaThumb from "../assets/home/categories/puja.jpg";
-import instantFoodThumb from "../assets/home/categories/instant-food.jpg";
-import dairyThumb from "../assets/home/categories/dairy.jpg";
-import snacksThumb from "../assets/home/categories/snacks.jpg";
-import beveragesThumb from "../assets/home/categories/beverages.jpg";
-import chocolatesThumb from "../assets/home/categories/chocolates.jpg";
-import householdThumb from "../assets/home/categories/household.jpg";
-import saucesThumb from "../assets/home/categories/sauces.jpg";
+import heroEssentialsImg from "../assets/home/hero-essentials.webp";
+import kitchenOilsImg from "../assets/home/kitchen-oils.webp";
+import kitchenGrainsImg from "../assets/home/kitchen-grains.webp";
+import kitchenSpicesImg from "../assets/home/kitchen-spices.webp";
+import kitchenPantryImg from "../assets/home/kitchen-pantry.webp";
+import pulsesThumb from "../assets/home/categories/pulses.webp";
+import sugarThumb from "../assets/home/categories/sugar.webp";
+import pujaThumb from "../assets/home/categories/puja.webp";
+import instantFoodThumb from "../assets/home/categories/instant-food.webp";
+import dairyThumb from "../assets/home/categories/dairy.webp";
+import snacksThumb from "../assets/home/categories/snacks.webp";
+import beveragesThumb from "../assets/home/categories/beverages.webp";
+import chocolatesThumb from "../assets/home/categories/chocolates.webp";
+import householdThumb from "../assets/home/categories/household.webp";
+import saucesThumb from "../assets/home/categories/sauces.webp";
 
 /* ── Category metadata & quick switcher ── */
 const CATEGORY_META = {

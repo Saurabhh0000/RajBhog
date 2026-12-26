@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Clock, MoonStar } from "lucide-react";
-import axiosInstance from "../api/axiosInstance";
+import { getCachedPublic } from "../utils/publicDataCache";
 import { useLiveUpdates } from "../hooks/useLiveUpdates";
 import {
   formatServiceHoursRange,
@@ -21,7 +21,7 @@ export default function ServiceHoursBanner() {
 
     const load = async () => {
       try {
-        const res = await axiosInstance.get("/api/settings/public");
+        const res = await getCachedPublic("/api/settings/public");
         if (!cancelled && res?.data) {
           setSettings(res.data);
         }

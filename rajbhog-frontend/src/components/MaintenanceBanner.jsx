@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { AlertTriangle, X } from "lucide-react";
-import axiosInstance from "../api/axiosInstance";
+import { getCachedPublic } from "../utils/publicDataCache";
 import { useLiveUpdates } from "../hooks/useLiveUpdates";
 
 export default function MaintenanceBanner() {
@@ -16,7 +16,7 @@ export default function MaintenanceBanner() {
 
     const loadSettings = async () => {
       try {
-        const res = await axiosInstance.get("/api/settings/public");
+        const res = await getCachedPublic("/api/settings/public");
         if (!cancelled && res?.data) {
           setSettings(res.data);
         }

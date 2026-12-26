@@ -18,11 +18,16 @@ export default function UserFooter() {
           {/* BRAND */}
           <div className="uf-col uf-col--brand">
             <Link to="/user/dashboard" className="uf-brand">
-              <span className="uf-brand-word">
-                <span className="uf-word-raj">RAJ</span>
-                <span className="uf-word-bhog">BHOG</span>
+              <span className="uf-brand-row">
+                <img src="/rajbhog-brand-logo.png" alt="" className="uf-brand-logo" aria-hidden="true" />
+                <span className="uf-brand-lockup">
+                  <span className="uf-brand-word">
+                    <span className="uf-word-raj">RAJ</span>
+                    <span className="uf-word-bhog">BHOG</span>
+                  </span>
+                  <span className="uf-tagline">जो भी खाए, दोस्त बन जाए</span>
+                </span>
               </span>
-              <span className="uf-tagline">जो भी खाए, दोस्त बन जाए</span>
             </Link>
             <div className="uf-trust">
               <span>

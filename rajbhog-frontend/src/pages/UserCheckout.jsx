@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 
 import { getMyAddresses } from "../api/user/addressApi";
+import { loadExternalScript } from "../utils/loadScript";
 import { getMyCart } from "../api/user/cartApi";
 import { applyCoupon } from "../api/user/couponApi";
 import { placeOrder } from "../api/user/orderApi";
@@ -327,6 +328,13 @@ export default function Checkout() {
 
       // ── CASE 2: Online Payment (UPI / CARD / NET_BANKING) ──
       // Order is NOT placed until Razorpay payment succeeds AND is verified on server.
+      if (!window.Razorpay) {
+        try {
+          await loadExternalScript("https://checkout.razorpay.com/v1/checkout.js");
+        } catch {
+          // handled below
+        }
+      }
       if (!window.Razorpay) {
         toast.error(
           "Payment gateway could not load. Please refresh and try again.",

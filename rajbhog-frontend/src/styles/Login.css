@@ -34,7 +34,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 102px 24px 44px;
+  padding: calc(108px + var(--rb-banner-h, 0px)) 24px 44px;
   font-family: "Manrope", system-ui, -apple-system, sans-serif;
   background:
     radial-gradient(ellipse 68% 58% at 8% 18%, rgba(139, 30, 63, 0.08) 0%, transparent 56%),
@@ -1088,7 +1088,7 @@
 ══════════════════════════════════════════════════════════ */
 @media (max-width: 900px) {
   .rbl-page {
-    padding: 80px 16px 32px;
+    padding: calc(92px + var(--rb-banner-h, 0px)) 16px 32px;
     align-items: flex-start;
   }
 
@@ -1166,7 +1166,7 @@
 ══════════════════════════════════════════════════════════ */
 @media (max-width: 480px) {
   .rbl-page {
-    padding: 76px 12px 24px;
+    padding: calc(88px + var(--rb-banner-h, 0px)) 12px 24px;
   }
 
   .rbl-shell {

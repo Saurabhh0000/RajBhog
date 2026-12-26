@@ -153,6 +153,12 @@ export default function Navbar({
               onClick={handleBrandClick}
               aria-label="RAJBHOG Home"
             >
+              <img
+                src="/rajbhog-brand-logo.png"
+                alt=""
+                className="rb-brand-logo"
+                aria-hidden="true"
+              />
               <span className="rb-brand-text">
                 <span className="rb-brand-word">
                   <span className="rb-word-raj">RAJ</span>

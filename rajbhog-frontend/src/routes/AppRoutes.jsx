@@ -2,9 +2,11 @@ import { Suspense, lazy, useEffect } from "react";
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 
 import Home from "../pages/Home";
+import ProtectedRoute from "./ProtectedRoute";
+import { ADMIN_BASE } from "./adminPath";
+
 const Login = lazy(() => import("../pages/Login"));
 const BhogMitraWidget = lazy(() => import("../components/BhogMitraWidget"));
-import { ADMIN_BASE } from "./adminPath";
 
 /* ADMIN (lazy-loaded so public bundle does not expose admin chunks) */
 const AdminDashboard = lazy(() => import("../pages/AdminDashboard"));
@@ -23,21 +25,20 @@ const AdminRiderAttendance = lazy(() => import("../pages/AdminRiderAttendance"))
 const AdminRiderPayouts = lazy(() => import("../pages/AdminRiderPayouts"));
 const AdminLayout = lazy(() => import("../layouts/AdminLayout"));
 
-/* DELIVERY BOY (lazy-loaded) */
+/* DELIVERY BOY */
 const DeliveryLayout = lazy(() => import("../layouts/DeliveryLayout"));
 const DeliveryDashboard = lazy(() => import("../pages/DeliveryDashboard"));
 const DeliveryEarnings = lazy(() => import("../pages/DeliveryEarnings"));
 const DeliverySettings = lazy(() => import("../pages/DeliverySettings"));
 const DeliveryAttendance = lazy(() => import("../pages/DeliveryAttendance"));
 
-/* USER (lazy-loaded) */
+/* USER */
 const UserDashboard = lazy(() => import("../pages/UserDashboard"));
 const UserLayout = lazy(() => import("../layouts/UserLayout"));
 const ProfileSetupDialog = lazy(() => import("../pages/ProfileSetupDialog"));
 const UserSettings = lazy(() => import("../pages/UserSettings"));
 const CategoryProducts = lazy(() => import("../pages/CategoryProducts"));
 const UserCheckout = lazy(() => import("../pages/UserCheckout"));
-import ProtectedRoute from "./ProtectedRoute";
 const ProductDetail = lazy(() => import("../pages/ProductDetail"));
 const UserCart = lazy(() => import("../pages/UserCart"));
 const OrderDetail = lazy(() => import("../pages/OrderDetail"));
@@ -47,7 +48,7 @@ const UserCategories = lazy(() => import("../pages/UserCategories"));
 const UserContactUs = lazy(() => import("../pages/UserContactUs"));
 const UserWallet = lazy(() => import("../pages/UserWallet"));
 
-/* PUBLIC (secondary routes lazy-loaded) */
+/* PUBLIC */
 const ProductList = lazy(() => import("../pages/ProductList"));
 const PublicProductDetail = lazy(() => import("../pages/PublicProductDetail"));
 const ContactUs = lazy(() => import("../pages/ContactUs"));
@@ -166,9 +167,7 @@ export default function AppRoutes() {
         {/* FALLBACK */}
         <Route path="*" element={<Navigate to="/" />} />
       </Routes>
-      </Suspense>
-      <Suspense fallback={null}>
-        <BhogMitraWidget />
+      <BhogMitraWidget />
       </Suspense>
     </BrowserRouter>
   );

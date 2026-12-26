@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { googleLogin, sendOtp, verifyOtp } from "../api/admin/authApi";
 import { addToCart } from "../api/user/cartApi";
 import { getErrorMessage } from "../utils/getErrorMessage";
+import { loadExternalScript } from "../utils/loadScript";
 import { adminRoute } from "../routes/adminPath";
 import { validateEmail, validateOtp } from "../utils/validators";
 import {
@@ -29,7 +30,7 @@ import {
   Zap,
 } from "lucide-react";
 import Navbar from "../components/Navbar";
-import heroEssentialsImg from "../assets/home/hero-essentials.jpg";
+import heroEssentialsImg from "../assets/home/hero-essentials.webp";
 import "../styles/Login.css";
 
 /* ══════════════════════════════════════════════════════════
@@ -370,8 +371,10 @@ export default function Login() {
   useEffect(() => {
     if (step !== "EMAIL" || !GOOGLE_CLIENT_ID) return;
 
+    let cancelled = false;
     let attempts = 0;
     const initGoogle = () => {
+      if (cancelled) return;
       const gsi = window.google?.accounts?.id;
       const container = googleBtnRef.current;
       if (!gsi || !container) {
@@ -398,7 +401,13 @@ export default function Login() {
       setGoogleReady(true);
     };
 
-    initGoogle();
+    loadExternalScript("https://accounts.google.com/gsi/client")
+      .then(initGoogle)
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
   }, [step, handleGoogleCredential]);
 
   /* ─── Verify OTP ───────────────────────────────────────── */
