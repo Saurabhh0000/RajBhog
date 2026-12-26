@@ -1,0 +1,24 @@
+User-agent: *
+Allow: /
+Allow: /products/
+Allow: /product/
+Allow: /contact
+Allow: /llms.txt
+Disallow: /user/
+Disallow: /delivery/
+Disallow: /login
+Disallow: /rb-mgmt-9x4k/
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: GPTBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+Sitemap: https://rajbhog-store.netlify.app/sitemap.xml

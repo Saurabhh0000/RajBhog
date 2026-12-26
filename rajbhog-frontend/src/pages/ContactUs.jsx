@@ -17,6 +17,7 @@ import {
   User,
 } from "lucide-react";
 import { submitContact } from "../api/public/contactApi";
+import { usePageSeo } from "../utils/usePageSeo";
 import { getErrorMessage } from "../utils/getErrorMessage";
 import {
   firstError,
@@ -40,6 +41,12 @@ const QUICK_TOPICS = [
 const MAX_MESSAGE = 1000;
 
 export default function ContactUs() {
+  usePageSeo({
+    title: "Contact Us — RAJBHOG Kirana Store | Nokha, Sasaram",
+    description:
+      "Reach RAJBHOG in Nokha, Sasaram, Rohtas, Bihar (802215) for product enquiries, order support, bulk orders, and delivery questions.",
+    path: "/contact",
+  });
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [submittedMeta, setSubmittedMeta] = useState({ name: "", email: "" });

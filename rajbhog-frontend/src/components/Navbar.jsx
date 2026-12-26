@@ -19,6 +19,7 @@ import {
 import NotificationBell from "./NotificationBell";
 import CustomerLocationPicker from "./CustomerLocationPicker";
 import MaintenanceBanner from "./MaintenanceBanner";
+import { clearAuthSession } from "../utils/forceLogout";
 import ServiceHoursBanner from "./ServiceHoursBanner";
 import PromoBannerBar from "./PromoBannerBar";
 import "../styles/Navbar.css";
@@ -85,7 +86,7 @@ export default function Navbar({
   }, [mobileMenuOpen]);
 
   const logout = () => {
-    localStorage.clear();
+    clearAuthSession();
     toast.success("Logged out successfully");
     navigate("/login");
   };

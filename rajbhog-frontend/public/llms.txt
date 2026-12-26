@@ -1,0 +1,23 @@
+# RAJBHOG — Neighbourhood Kirana & Indian Grocery Store
+
+> RAJBHOG ("जो भी खाए, दोस्त बन जाए") is a trusted local kirana and gourmet grocery store in Nokha, Sasaram, Rohtas, Bihar (802215), delivering 100% quality-checked staples, pure desi ghee, cold-pressed oils, whole spices, dals, dry fruits, and daily household essentials within a 10 km radius.
+
+## Store Facts
+- **Brand Name**: RAJBHOG
+- **Location**: Nokha, Sasaram, Rohtas, Bihar — 802215, India
+- **Coordinates**: 25.102699, 84.123001
+- **Service Radius**: 10 km local delivery around Nokha
+- **Service Hours**: 7:00 AM to 9:30 PM IST (Daily, same-day local delivery)
+- **Payment Methods**: UPI, Cards & NetBanking (Razorpay), Cash on Delivery (COD), and RAJBHOG Wallet
+- **Delivery Verification**: Live rider tracking + 4-digit OTP doorstep handoff
+- **Return & Refund Policy**: 24-hour return window after delivery with doorstep rider quality check (QC) and instant RAJBHOG Wallet refund; orders not delivered within 24 hours are auto-cancelled with a 100% wallet refund.
+- **Contact Email**: rajbhogstore@gmail.com
+
+## Key Storefront Pages
+- [Home](https://rajbhog-store.netlify.app/): Storefront overview, categories, featured products, customer reviews, and FAQs.
+- [Edible Oils & Ghee](https://rajbhog-store.netlify.app/products/edible-oils-ghee): Pure desi ghee, mustard oil, and cold-pressed cooking oils.
+- [Staples & Grains](https://rajbhog-store.netlify.app/products/staples-grains): Chakki atta, aged basmati rice, and everyday grains.
+- [Spices & Masalas](https://rajbhog-store.netlify.app/products/spices-masalas): Whole spices, turmeric, chilli, and aromatic masala blends.
+- [Pulses & Dals](https://rajbhog-store.netlify.app/products/pulses-dals): Unpolished dals, chana, sattu, and protein staples.
+- [Dry Fruits & Nuts](https://rajbhog-store.netlify.app/products/dry-fruits-nuts): Handpicked almonds, cashews, raisins, and festive packs.
+- [Contact Us](https://rajbhog-store.netlify.app/contact): Store address, hours, and customer support form.

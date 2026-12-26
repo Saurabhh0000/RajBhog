@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { adminRoute } from "../routes/adminPath";
+import { clearAuthSession } from "../utils/forceLogout";
 import "../styles/Sidebar.css";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
@@ -321,7 +322,7 @@ export default function Sidebar({ expanded, setExpanded }) {
   };
 
   const logout = () => {
-    localStorage.clear();
+    clearAuthSession();
     toast.success("Logged out successfully");
     navigate("/login");
   };

@@ -40,6 +40,7 @@ import {
   subscribeVisitorLead,
   trackVisitorVisitOnce,
 } from "../api/public/visitorApi";
+import { usePageSeo } from "../utils/usePageSeo";
 import Navbar from "../components/Navbar";
 import PromoDiscountPopup from "../components/PromoDiscountPopup";
 import "../styles/Home.css";
@@ -347,6 +348,45 @@ export default function Home() {
   useEffect(() => {
     trackVisitorVisitOnce();
   }, []);
+
+  const homeJsonLd = useMemo(() => {
+    const graph = [
+      {
+        "@type": "FAQPage",
+        mainEntity: FAQS.map((f) => ({
+          "@type": "Question",
+          name: f.q,
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: f.a,
+          },
+        })),
+      },
+    ];
+    if (storeReviewSummary.totalReviews > 0) {
+      graph.push({
+        "@type": "GroceryStore",
+        name: "RAJBHOG",
+        url: "https://rajbhog-store.netlify.app/",
+        aggregateRating: {
+          "@type": "AggregateRating",
+          ratingValue: Number(storeReviewSummary.averageRating || 0).toFixed(1),
+          reviewCount: storeReviewSummary.totalReviews,
+          bestRating: "5",
+          worstRating: "1",
+        },
+      });
+    }
+    return { "@context": "https://schema.org", "@graph": graph };
+  }, [storeReviewSummary.averageRating, storeReviewSummary.totalReviews]);
+
+  usePageSeo({
+    title: "RAJBHOG — Pure Indian Groceries & Neighbourhood Kirana | Nokha, Bihar",
+    description:
+      "Shop quality-checked staples, pure desi ghee, cold-pressed oils, whole spices, pulses, and dry fruits at RAJBHOG. Same-day 10 km delivery in Nokha & Sasaram (7:00 AM–9:30 PM IST).",
+    path: "/",
+    jsonLd: homeJsonLd,
+  });
 
   /* Fetch live categories and silently enhance metadata when available */
   useEffect(() => {

@@ -15,9 +15,10 @@ import "../styles/BhogMitra.css";
 
 const QUICK_PROMPTS = [
   "Store timings?",
+  "Recent payments",
+  "Refund process",
   "Active offers & coupons",
   "Track my order",
-  "Return & refund policy",
   "Delivery area",
   "Ghee price",
 ];

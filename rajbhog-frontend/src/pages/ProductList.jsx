@@ -18,6 +18,7 @@ import {
   X,
 } from "lucide-react";
 import { getProductsByCategorySlug } from "../api/public/productApi";
+import { usePageSeo } from "../utils/usePageSeo";
 import Navbar from "../components/Navbar";
 import PageLoader from "../components/PageLoader";
 import "../styles/ProductList.css";
@@ -226,6 +227,31 @@ export default function ProductList() {
     meta?.tagline || "Carefully selected products for your everyday needs.";
   const bannerImg = meta?.banner || heroEssentialsImg;
   const hasFilter = search.trim() !== "" || sort !== "";
+
+  const categoryJsonLd = useMemo(
+    () => ({
+      "@context": "https://schema.org",
+      "@type": "CollectionPage",
+      name: `${title} — RAJBHOG`,
+      description: tagline,
+      url: `https://rajbhog-store.netlify.app/products/${slug}`,
+      breadcrumb: {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: "https://rajbhog-store.netlify.app/" },
+          { "@type": "ListItem", position: 2, name: title, item: `https://rajbhog-store.netlify.app/products/${slug}` },
+        ],
+      },
+    }),
+    [title, tagline, slug]
+  );
+
+  usePageSeo({
+    title: `${title} Online in Nokha | RAJBHOG`,
+    description: `${tagline} Same-day local delivery within 10 km of Nokha, Sasaram.`,
+    path: `/products/${slug}`,
+    jsonLd: categoryJsonLd,
+  });
 
   const clearFilters = () => {
     setSearch("");

@@ -30,6 +30,7 @@ import { getVariantsByProduct } from "../api/public/variantApi";
 import { addToCart } from "../api/user/cartApi";
 import PageLoader from "../components/PageLoader";
 import { getReviewsByVariant } from "../api/user/reviewApi";
+import { usePageSeo } from "../utils/usePageSeo";
 import Navbar from "../components/Navbar";
 import "../styles/PublicProductDetail.css";
 
@@ -97,6 +98,44 @@ export default function PublicProductDetail() {
   const activeVariantId = selectedVariant?.id ?? null;
   const reviewsLoading =
     Boolean(activeVariantId) && reviewsState.variantId !== activeVariantId;
+
+  const productJsonLd = useMemo(() => {
+    if (!product) return null;
+    const activeVariant = selectedVariant || variants[0] || null;
+    return {
+      "@context": "https://schema.org",
+      "@type": "Product",
+      name: product.name,
+      description:
+        product.description ||
+        `Buy ${product.name} online from RAJBHOG, Nokha's trusted neighbourhood kirana store.`,
+      image: product.imageUrl || "https://rajbhog-store.netlify.app/email/user-welcome-banner.jpg",
+      brand: { "@type": "Brand", name: "RAJBHOG" },
+      ...(activeVariant?.price != null
+        ? {
+            offers: {
+              "@type": "Offer",
+              priceCurrency: "INR",
+              price: String(activeVariant.price),
+              availability:
+                activeVariant.stock > 0
+                  ? "https://schema.org/InStock"
+                  : "https://schema.org/OutOfStock",
+              url: `https://rajbhog-store.netlify.app/product/${slug}`,
+            },
+          }
+        : {}),
+    };
+  }, [product, selectedVariant, variants, slug]);
+
+  usePageSeo({
+    title: product ? `${product.name} — Buy Online | RAJBHOG` : "Product Details | RAJBHOG",
+    description:
+      product?.description ||
+      "Quality-checked Indian groceries and kitchen staples delivered same-day in Nokha & Sasaram.",
+    path: `/product/${slug}`,
+    jsonLd: productJsonLd,
+  });
   const reviews = useMemo(
     () => (reviewsState.variantId === activeVariantId ? reviewsState.items : []),
     [reviewsState, activeVariantId]

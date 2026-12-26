@@ -19,6 +19,7 @@ import {
 } from "../api/admin/adminSettingsApi";
 import PageLoader from "../components/PageLoader";
 import { getErrorMessage } from "../utils/getErrorMessage";
+import { clearAuthSession } from "../utils/forceLogout";
 import {
   firstError,
   validateEmail,
@@ -195,7 +196,7 @@ export default function AdminSettings() {
   };
 
   const handleLogout = () => {
-    localStorage.clear();
+    clearAuthSession();
     toast.success("Logged out successfully");
     navigate("/login");
   };
