@@ -59,6 +59,19 @@ public class VisitorLead {
     @Column(length = 30)
     private String deviceType;
 
+    @Column(length = 120)
+    private String deviceName;
+
+    @Column(length = 64)
+    private String ipAddress;
+
+    @Column(length = 300)
+    private String userAgent;
+
+    @Builder.Default
+    @Column(nullable = false)
+    private boolean welcomePromoSent = false;
+
     @Builder.Default
     @Column(nullable = false)
     private boolean marketingConsent = true;

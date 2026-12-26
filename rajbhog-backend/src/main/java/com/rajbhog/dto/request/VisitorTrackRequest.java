@@ -28,4 +28,7 @@ public class VisitorTrackRequest {
 
     @Size(max = 30)
     private String deviceType;
+
+    @Size(max = 120)
+    private String deviceName;
 }

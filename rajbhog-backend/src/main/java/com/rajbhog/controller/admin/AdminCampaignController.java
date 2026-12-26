@@ -40,7 +40,8 @@ public class AdminCampaignController {
         return ResponseEntity.ok(Map.of(
                 "totalVisits", visitorVisitRepository.count(),
                 "subscribedLeadsCount", visitorLeadRepository.countBySubscribedTrue(),
-                "leads", visitorLeadRepository.findAllByOrderByCreatedAtDesc()
+                "leads", visitorLeadRepository.findAllByOrderByCreatedAtDesc(),
+                "recentVisits", visitorVisitRepository.findTop50ByOrderByVisitedAtDesc()
         ));
     }
 

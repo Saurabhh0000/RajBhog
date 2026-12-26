@@ -39,6 +39,7 @@ export default function AdminVisitorLeads() {
   const [totalVisits, setTotalVisits] = useState(0);
   const [subscribedCount, setSubscribedCount] = useState(0);
   const [leads, setLeads] = useState([]);
+  const [recentVisits, setRecentVisits] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [search, setSearch] = useState("");
@@ -53,6 +54,7 @@ export default function AdminVisitorLeads() {
       setTotalVisits(Number(data.totalVisits || 0));
       setSubscribedCount(Number(data.subscribedLeadsCount || 0));
       setLeads(Array.isArray(data.leads) ? data.leads : []);
+      setRecentVisits(Array.isArray(data.recentVisits) ? data.recentVisits : []);
     } catch (err) {
       toast.error(getErrorMessage(err, "Failed to load website visitor leads"));
     } finally {
@@ -81,6 +83,7 @@ export default function AdminVisitorLeads() {
   }, [totalVisits, subscribedCount]);
 
   const filteredLeads = useMemo(() => {
+    if (filter === "VISITS") return [];
     const q = search.trim().toLowerCase();
     return leads.filter((lead) => {
       if (filter === "SUBSCRIBED" && !lead.subscribed) return false;
@@ -91,13 +94,31 @@ export default function AdminVisitorLeads() {
         String(lead.email || "").toLowerCase().includes(q) ||
         String(lead.fullName || "").toLowerCase().includes(q) ||
         String(lead.phoneNumber || "").toLowerCase().includes(q) ||
+        String(lead.ipAddress || "").toLowerCase().includes(q) ||
+        String(lead.deviceName || "").toLowerCase().includes(q) ||
         String(lead.utmSource || "").toLowerCase().includes(q) ||
         String(lead.sourcePage || "").toLowerCase().includes(q)
       );
     });
   }, [leads, search, filter]);
 
-  const pagination = usePagination(filteredLeads, 6);
+  const filteredVisits = useMemo(() => {
+    if (filter !== "VISITS") return [];
+    const q = search.trim().toLowerCase();
+    return recentVisits.filter((v) => {
+      if (!q) return true;
+      return (
+        String(v.ipAddress || "").toLowerCase().includes(q) ||
+        String(v.deviceName || "").toLowerCase().includes(q) ||
+        String(v.deviceType || "").toLowerCase().includes(q) ||
+        String(v.landingPage || "").toLowerCase().includes(q) ||
+        String(v.referrer || "").toLowerCase().includes(q)
+      );
+    });
+  }, [recentVisits, search, filter]);
+
+  const activeRows = filter === "VISITS" ? filteredVisits : filteredLeads;
+  const pagination = usePagination(activeRows, 6);
 
   return (
     <div className="radx-page">
@@ -112,9 +133,9 @@ export default function AdminVisitorLeads() {
               Website Visitors &amp; <em>Leads</em>
             </h1>
             <p className="radx-sub">
-              Track storefront traffic and manage opted-in guest subscribers
-              automatically included in your promotional email and WhatsApp
-              campaigns.
+              Capture visitor device, IP address, and opted-in emails. New
+              subscribers receive an automatic welcome promo email and are
+              included in all campaigns.
             </p>
           </div>
           <div className="radx-hero-actions">
@@ -138,8 +159,8 @@ export default function AdminVisitorLeads() {
         <section className="radx-stats is-4">
           <button
             type="button"
-            className={`radx-stat ${filter === "ALL" ? "is-selected" : ""}`}
-            onClick={() => setFilter("ALL")}
+            className={`radx-stat ${filter === "VISITS" ? "is-selected" : ""}`}
+            onClick={() => setFilter("VISITS")}
           >
             <span className="radx-stat-icon tone-maroon">
               <Globe size={18} />
@@ -201,7 +222,7 @@ export default function AdminVisitorLeads() {
             <Search size={16} className="radx-search-icon" />
             <input
               type="text"
-              placeholder="Search name, email, phone, source…"
+              placeholder="Search name, email, IP, device, source…"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -219,10 +240,11 @@ export default function AdminVisitorLeads() {
 
           <div className="radx-pills">
             {[
-              { key: "ALL", label: "All", count: leads.length },
+              { key: "ALL", label: "All Leads", count: leads.length },
               { key: "SUBSCRIBED", label: "Subscribed", count: subscribedCount },
               { key: "WHATSAPP", label: "WhatsApp Ready", count: whatsappReadyCount },
               { key: "UNSUBSCRIBED", label: "Unsubscribed", count: unsubscribedCount },
+              { key: "VISITS", label: "Recent Visits", count: recentVisits.length },
             ].map((t) => (
               <button
                 key={t.key}
@@ -237,12 +259,86 @@ export default function AdminVisitorLeads() {
           </div>
         </section>
 
-        {/* LEADS TABLE */}
+        {/* TABLE */}
         <section className="radx-panel" style={{ padding: 0, overflow: "hidden" }}>
           {loading ? (
             <div style={{ padding: 28 }}>
               <PageLoader message="Loading website visitor leads…" />
             </div>
+          ) : filter === "VISITS" ? (
+            <>
+              <div style={{ width: "100%", overflowX: "auto" }}>
+                <table
+                  style={{
+                    width: "100%",
+                    borderCollapse: "collapse",
+                    fontSize: "0.86rem",
+                    minWidth: 760,
+                  }}
+                >
+                  <thead>
+                    <tr
+                      style={{
+                        background: "#fcf8f2",
+                        borderBottom: "1px solid #eadfce",
+                        textAlign: "left",
+                      }}
+                    >
+                      <th style={{ padding: "13px 16px", fontSize: "0.72rem", fontWeight: 800, color: "#766267", textTransform: "uppercase", letterSpacing: "0.06em" }}>#</th>
+                      <th style={{ padding: "13px 16px", fontSize: "0.72rem", fontWeight: 800, color: "#766267", textTransform: "uppercase", letterSpacing: "0.06em" }}>IP Address</th>
+                      <th style={{ padding: "13px 16px", fontSize: "0.72rem", fontWeight: 800, color: "#766267", textTransform: "uppercase", letterSpacing: "0.06em" }}>Device Name</th>
+                      <th style={{ padding: "13px 16px", fontSize: "0.72rem", fontWeight: 800, color: "#766267", textTransform: "uppercase", letterSpacing: "0.06em" }}>Type</th>
+                      <th style={{ padding: "13px 16px", fontSize: "0.72rem", fontWeight: 800, color: "#766267", textTransform: "uppercase", letterSpacing: "0.06em" }}>Landing Page</th>
+                      <th style={{ padding: "13px 16px", fontSize: "0.72rem", fontWeight: 800, color: "#766267", textTransform: "uppercase", letterSpacing: "0.06em" }}>Referrer / UTM</th>
+                      <th style={{ padding: "13px 16px", fontSize: "0.72rem", fontWeight: 800, color: "#766267", textTransform: "uppercase", letterSpacing: "0.06em" }}>Visited At</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {pagination.paginatedItems.length === 0 ? (
+                      <tr>
+                        <td colSpan={7} style={{ padding: "42px 18px", textAlign: "center", color: "#766267", fontSize: "0.9rem" }}>
+                          No website visits recorded yet.
+                        </td>
+                      </tr>
+                    ) : (
+                      pagination.paginatedItems.map((visit, idx) => (
+                        <tr key={visit.id} style={{ borderBottom: "1px solid #f3eadc", background: "#ffffff" }}>
+                          <td style={{ padding: "13px 16px", color: "#766267", fontWeight: 700 }}>
+                            {(pagination.page - 1) * pagination.pageSize + idx + 1}
+                          </td>
+                          <td style={{ padding: "13px 16px", color: "#1e0d12", fontWeight: 700, fontFamily: "monospace" }}>
+                            {visit.ipAddress || "—"}
+                          </td>
+                          <td style={{ padding: "13px 16px", color: "#4a3a3f", fontWeight: 600 }}>
+                            {visit.deviceName || "Unknown Device"}
+                          </td>
+                          <td style={{ padding: "13px 16px" }}>
+                            <span className="radx-badge tone-maroon">
+                              {visit.deviceType || "DESKTOP"}
+                            </span>
+                          </td>
+                          <td style={{ padding: "13px 16px", color: "#4a3a3f" }}>
+                            {visit.landingPage || "/"}
+                          </td>
+                          <td style={{ padding: "13px 16px", color: "#766267", fontSize: "0.8rem" }}>
+                            {visit.utmSource || visit.referrer || "Direct"}
+                          </td>
+                          <td style={{ padding: "13px 16px", color: "#766267", fontSize: "0.8rem", whiteSpace: "nowrap" }}>
+                            {fmtDate(visit.visitedAt)}
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+
+              {filteredVisits.length > 0 && (
+                <div style={{ padding: "14px 16px", borderTop: "1px solid #f3eadc" }}>
+                  <Pagination {...pagination} />
+                </div>
+              )}
+            </>
           ) : (
             <>
               <div style={{ width: "100%", overflowX: "auto" }}>
@@ -251,7 +347,7 @@ export default function AdminVisitorLeads() {
                     width: "100%",
                     borderCollapse: "collapse",
                     fontSize: "0.86rem",
-                    minWidth: 780,
+                    minWidth: 920,
                   }}
                 >
                   <thead>
@@ -266,7 +362,8 @@ export default function AdminVisitorLeads() {
                       <th style={{ padding: "13px 16px", fontSize: "0.72rem", fontWeight: 800, color: "#766267", textTransform: "uppercase", letterSpacing: "0.06em" }}>Visitor</th>
                       <th style={{ padding: "13px 16px", fontSize: "0.72rem", fontWeight: 800, color: "#766267", textTransform: "uppercase", letterSpacing: "0.06em" }}>Email Address</th>
                       <th style={{ padding: "13px 16px", fontSize: "0.72rem", fontWeight: 800, color: "#766267", textTransform: "uppercase", letterSpacing: "0.06em" }}>WhatsApp / Phone</th>
-                      <th style={{ padding: "13px 16px", fontSize: "0.72rem", fontWeight: 800, color: "#766267", textTransform: "uppercase", letterSpacing: "0.06em" }}>Source &amp; Device</th>
+                      <th style={{ padding: "13px 16px", fontSize: "0.72rem", fontWeight: 800, color: "#766267", textTransform: "uppercase", letterSpacing: "0.06em" }}>IP Address</th>
+                      <th style={{ padding: "13px 16px", fontSize: "0.72rem", fontWeight: 800, color: "#766267", textTransform: "uppercase", letterSpacing: "0.06em" }}>Device &amp; Source</th>
                       <th style={{ padding: "13px 16px", fontSize: "0.72rem", fontWeight: 800, color: "#766267", textTransform: "uppercase", letterSpacing: "0.06em" }}>Visits</th>
                       <th style={{ padding: "13px 16px", fontSize: "0.72rem", fontWeight: 800, color: "#766267", textTransform: "uppercase", letterSpacing: "0.06em" }}>Last Seen</th>
                       <th style={{ padding: "13px 16px", fontSize: "0.72rem", fontWeight: 800, color: "#766267", textTransform: "uppercase", letterSpacing: "0.06em" }}>Status</th>
@@ -276,7 +373,7 @@ export default function AdminVisitorLeads() {
                     {pagination.paginatedItems.length === 0 ? (
                       <tr>
                         <td
-                          colSpan={8}
+                          colSpan={9}
                           style={{
                             padding: "42px 18px",
                             textAlign: "center",
@@ -310,24 +407,14 @@ export default function AdminVisitorLeads() {
                           <td style={{ padding: "13px 16px", color: "#4a3a3f" }}>
                             {lead.phoneNumber || <span style={{ color: "#a19094" }}>—</span>}
                           </td>
+                          <td style={{ padding: "13px 16px", color: "#4a3a3f", fontFamily: "monospace", fontSize: "0.8rem" }}>
+                            {lead.ipAddress || "—"}
+                          </td>
                           <td style={{ padding: "13px 16px", color: "#766267", fontSize: "0.8rem" }}>
-                            <span>{lead.utmSource || lead.sourcePage || "/"}</span>
-                            {lead.deviceType ? (
-                              <span
-                                style={{
-                                  marginLeft: 6,
-                                  padding: "2px 7px",
-                                  borderRadius: 999,
-                                  background: "#fcf8f2",
-                                  border: "1px solid #eadfce",
-                                  fontSize: "0.7rem",
-                                  fontWeight: 700,
-                                  color: "#6d1431",
-                                }}
-                              >
-                                {lead.deviceType}
-                              </span>
-                            ) : null}
+                            <div>{lead.deviceName || lead.deviceType || "Unknown"}</div>
+                            <div style={{ fontSize: "0.74rem", color: "#8c787d" }}>
+                              {lead.utmSource || lead.sourcePage || "/"}
+                            </div>
                           </td>
                           <td style={{ padding: "13px 16px", color: "#1e0d12", fontWeight: 800 }}>
                             {lead.visitCount || 1}

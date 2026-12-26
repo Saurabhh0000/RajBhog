@@ -24,6 +24,28 @@ export function getOrCreateVisitorKey() {
   }
 }
 
+function detectDeviceName() {
+  if (typeof navigator === "undefined") return "Unknown Device";
+  const ua = navigator.userAgent || "";
+  const lower = ua.toLowerCase();
+  let os = "Desktop";
+  if (lower.includes("iphone")) os = "iPhone";
+  else if (lower.includes("ipad")) os = "iPad";
+  else if (lower.includes("android")) os = "Android";
+  else if (lower.includes("mac os") || lower.includes("macintosh")) os = "macOS";
+  else if (lower.includes("windows")) os = "Windows";
+  else if (lower.includes("linux")) os = "Linux";
+
+  let browser = "Browser";
+  if (lower.includes("edg/")) browser = "Edge";
+  else if (lower.includes("opr/") || lower.includes("opera")) browser = "Opera";
+  else if (lower.includes("chrome/") && !lower.includes("edg/")) browser = "Chrome";
+  else if (lower.includes("safari/") && !lower.includes("chrome/")) browser = "Safari";
+  else if (lower.includes("firefox/")) browser = "Firefox";
+
+  return `${os} · ${browser}`;
+}
+
 export function getVisitorContext() {
   const params = new URLSearchParams(window.location.search);
   const isMobile = typeof window !== "undefined" && window.innerWidth <= 768;
@@ -35,6 +57,7 @@ export function getVisitorContext() {
     utmMedium: params.get("utm_medium") || "",
     utmCampaign: params.get("utm_campaign") || "",
     deviceType: isMobile ? "MOBILE" : "DESKTOP",
+    deviceName: detectDeviceName(),
   };
 }
 
@@ -61,6 +84,7 @@ export async function subscribeVisitorLead({ email, fullName, phoneNumber }) {
     utmCampaign: ctx.utmCampaign,
     referrer: ctx.referrer,
     deviceType: ctx.deviceType,
+    deviceName: ctx.deviceName,
     marketingConsent: true,
   });
   return res.data;
