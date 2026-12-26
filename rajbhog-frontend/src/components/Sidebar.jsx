@@ -69,6 +69,10 @@ const ADMIN_ITEMS = [
     label: "Campaigns",
     shortLabel: "Campaigns",
     path: adminRoute("campaigns"),
+    children: [
+      { label: "Campaigns & Win-Back", path: adminRoute("campaigns"), exact: true },
+      { label: "Website Visitors & Leads", path: adminRoute("campaigns/visitors") },
+    ],
   },
   {
     icon: faStar,

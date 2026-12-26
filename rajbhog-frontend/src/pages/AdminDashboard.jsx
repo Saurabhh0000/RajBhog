@@ -10,12 +10,15 @@ import {
   CheckCircle2,
   Clock,
   CreditCard,
+  Globe,
   IndianRupee,
+  Mail,
   MailOpen,
   RefreshCw,
   RotateCcw,
   ShieldCheck,
   ShoppingBag,
+  Smartphone,
   Sparkles,
   Star,
   Store,
@@ -25,6 +28,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { fetchAdminDashboard } from "../api/admin/adminDashboardApi";
+import { fetchVisitorLeads } from "../api/admin/adminCampaignApi";
 import { fetchAllOrders } from "../api/admin/adminOrderApi";
 import { fetchAllPayments } from "../api/admin/adminPaymentApi";
 import {
@@ -346,6 +350,11 @@ export default function AdminDashboard() {
   const [stats, setStats] = useState(null);
   const [orders, setOrders] = useState([]);
   const [payments, setPayments] = useState([]);
+  const [visitorSummary, setVisitorSummary] = useState({
+    totalVisits: 0,
+    subscribedLeadsCount: 0,
+    leads: [],
+  });
   const [analyticsPartialError, setAnalyticsPartialError] = useState(false);
   const [period, setPeriod] = useState("month");
   const [loading, setLoading] = useState(true);
@@ -354,10 +363,11 @@ export default function AdminDashboard() {
   const [lastUpdated, setLastUpdated] = useState(null);
 
   const fetchDashboardBundle = useCallback(async () => {
-    const [statsRes, ordersRes, paymentsRes] = await Promise.allSettled([
+    const [statsRes, ordersRes, paymentsRes, visitorsRes] = await Promise.allSettled([
       fetchAdminDashboard(),
       fetchAllOrders(),
       fetchAllPayments(),
+      fetchVisitorLeads(),
     ]);
 
     if (statsRes.status !== "fulfilled") {
@@ -366,6 +376,8 @@ export default function AdminDashboard() {
 
     const ordersOk = ordersRes.status === "fulfilled";
     const paymentsOk = paymentsRes.status === "fulfilled";
+    const visitorsOk = visitorsRes.status === "fulfilled";
+    const vData = visitorsOk ? visitorsRes.value?.data : null;
 
     return {
       statsData: statsRes.value?.data || null,
@@ -377,6 +389,13 @@ export default function AdminDashboard() {
         paymentsOk && Array.isArray(paymentsRes.value?.data)
           ? paymentsRes.value.data
           : [],
+      visitorData: vData
+        ? {
+            totalVisits: Number(vData.totalVisits || 0),
+            subscribedLeadsCount: Number(vData.subscribedLeadsCount || 0),
+            leads: Array.isArray(vData.leads) ? vData.leads : [],
+          }
+        : { totalVisits: 0, subscribedLeadsCount: 0, leads: [] },
       partialError: !ordersOk || !paymentsOk,
     };
   }, []);
@@ -388,10 +407,11 @@ export default function AdminDashboard() {
       setError(false);
 
       fetchDashboardBundle()
-        .then(({ statsData, ordersData, paymentsData, partialError }) => {
+        .then(({ statsData, ordersData, paymentsData, visitorData, partialError }) => {
           setStats(statsData);
           setOrders(ordersData);
           setPayments(paymentsData);
+          setVisitorSummary(visitorData);
           setAnalyticsPartialError(partialError);
           setLastUpdated(new Date());
         })
@@ -410,11 +430,12 @@ export default function AdminDashboard() {
   useEffect(() => {
     let active = true;
     fetchDashboardBundle()
-      .then(({ statsData, ordersData, paymentsData, partialError }) => {
+      .then(({ statsData, ordersData, paymentsData, visitorData, partialError }) => {
         if (!active) return;
         setStats(statsData);
         setOrders(ordersData);
         setPayments(paymentsData);
+        setVisitorSummary(visitorData);
         setAnalyticsPartialError(partialError);
         setLastUpdated(new Date());
       })
@@ -433,10 +454,11 @@ export default function AdminDashboard() {
   // Silent real-time refresh when any order, payment, return, review, contact or rider changes
   useLiveUpdates(null, () => {
     fetchDashboardBundle()
-      .then(({ statsData, ordersData, paymentsData, partialError }) => {
+      .then(({ statsData, ordersData, paymentsData, visitorData, partialError }) => {
         setStats(statsData);
         setOrders(ordersData);
         setPayments(paymentsData);
+        setVisitorSummary(visitorData);
         setAnalyticsPartialError(partialError);
         setLastUpdated(new Date());
       })
@@ -1329,6 +1351,137 @@ export default function AdminDashboard() {
                   </Link>
                 </div>
               </div>
+            </section>
+
+            {/* ── WEBSITE VISITORS & MARKETING LEADS ── */}
+            <section className="rad-panel rad-visitors-panel" aria-label="Website Visitors and Marketing Leads">
+              <div className="rad-panel-head">
+                <div>
+                  <h3>Website Visitors &amp; Marketing Leads</h3>
+                  <p>
+                    Live storefront traffic &amp; opted-in guests automatically
+                    included in promotional email &amp; WhatsApp campaigns
+                  </p>
+                </div>
+                <Link to={adminRoute("campaigns")} className="rad-panel-link">
+                  <span>Send Campaign</span>
+                  <ArrowRight size={14} />
+                </Link>
+              </div>
+
+              <div className="rad-visitor-kpis">
+                <div className="rad-visitor-kpi">
+                  <span className="rad-visitor-kpi-ico rad-tone-ico--maroon">
+                    <Globe size={16} />
+                  </span>
+                  <div>
+                    <span className="rad-visitor-kpi-label">Total Website Visits</span>
+                    <strong className="rad-visitor-kpi-val">
+                      {formatNum(visitorSummary.totalVisits)}
+                    </strong>
+                  </div>
+                </div>
+
+                <div className="rad-visitor-kpi">
+                  <span className="rad-visitor-kpi-ico rad-tone-ico--green">
+                    <Mail size={16} />
+                  </span>
+                  <div>
+                    <span className="rad-visitor-kpi-label">Subscribed Email Leads</span>
+                    <strong className="rad-visitor-kpi-val">
+                      {formatNum(visitorSummary.subscribedLeadsCount)}
+                    </strong>
+                  </div>
+                </div>
+
+                <div className="rad-visitor-kpi">
+                  <span className="rad-visitor-kpi-ico rad-tone-ico--amber">
+                    <TrendingUp size={16} />
+                  </span>
+                  <div>
+                    <span className="rad-visitor-kpi-label">Lead Capture Rate</span>
+                    <strong className="rad-visitor-kpi-val">
+                      {visitorSummary.totalVisits > 0
+                        ? `${Math.min(
+                            100,
+                            Math.round(
+                              (visitorSummary.subscribedLeadsCount /
+                                visitorSummary.totalVisits) *
+                                100
+                            )
+                          )}%`
+                        : "0%"}
+                    </strong>
+                  </div>
+                </div>
+
+                <div className="rad-visitor-kpi">
+                  <span className="rad-visitor-kpi-ico rad-tone-ico--violet">
+                    <Smartphone size={16} />
+                  </span>
+                  <div>
+                    <span className="rad-visitor-kpi-label">WhatsApp-Ready Leads</span>
+                    <strong className="rad-visitor-kpi-val">
+                      {formatNum(
+                        visitorSummary.leads.filter(
+                          (l) => l.subscribed && l.phoneNumber
+                        ).length
+                      )}
+                    </strong>
+                  </div>
+                </div>
+              </div>
+
+              {visitorSummary.leads.length === 0 ? (
+                <div className="rad-visitor-empty">
+                  No visitor email leads captured yet. Guests who subscribe from
+                  the storefront offers banner will appear here automatically.
+                </div>
+              ) : (
+                <div className="rad-visitor-table-wrap">
+                  <table className="rad-visitor-table">
+                    <thead>
+                      <tr>
+                        <th>Visitor</th>
+                        <th>Email</th>
+                        <th>WhatsApp / Phone</th>
+                        <th>Source / Device</th>
+                        <th>Visits</th>
+                        <th>Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {visitorSummary.leads.slice(0, 8).map((lead) => (
+                        <tr key={lead.id}>
+                          <td data-label="Visitor">
+                            <strong>{lead.fullName || "Storefront Guest"}</strong>
+                          </td>
+                          <td data-label="Email">{lead.email}</td>
+                          <td data-label="Phone">
+                            {lead.phoneNumber || <span className="rad-muted">—</span>}
+                          </td>
+                          <td data-label="Source">
+                            <span className="rad-visitor-source">
+                              {lead.utmSource || lead.sourcePage || "/"}
+                              {lead.deviceType ? ` · ${lead.deviceType}` : ""}
+                            </span>
+                          </td>
+                          <td data-label="Visits">{lead.visitCount || 1}</td>
+                          <td data-label="Status">
+                            <span
+                              className={`rad-visitor-pill ${
+                                lead.subscribed ? "is-sub" : "is-unsub"
+                              }`}
+                            >
+                              {lead.subscribed ? "Subscribed" : "Unsubscribed"}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </section>
           </>
         )}

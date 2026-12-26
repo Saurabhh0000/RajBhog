@@ -13,6 +13,7 @@ const AdminOrders = lazy(() => import("../pages/AdminOrders"));
 const AdminPayments = lazy(() => import("../pages/AdminPayments"));
 const AdminCoupons = lazy(() => import("../pages/AdminCoupons"));
 const AdminCampaigns = lazy(() => import("../pages/AdminCampaigns"));
+const AdminVisitorLeads = lazy(() => import("../pages/AdminVisitorLeads"));
 const AdminReviews = lazy(() => import("../pages/AdminReviews"));
 const AdminContacts = lazy(() => import("../pages/AdminContacts"));
 const AdminSettings = lazy(() => import("../pages/AdminSettings"));
@@ -96,6 +97,7 @@ export default function AppRoutes() {
           <Route path="payments" element={<AdminPayments />} />
           <Route path="coupons" element={<AdminCoupons />} />
           <Route path="campaigns" element={<AdminCampaigns />} />
+          <Route path="campaigns/visitors" element={<AdminVisitorLeads />} />
           <Route path="reviews" element={<AdminReviews key="product" scope="PRODUCT" />} />
           <Route path="reviews/brand" element={<AdminReviews key="brand" scope="BRAND" />} />
           <Route path="contacts" element={<AdminContacts />} />
