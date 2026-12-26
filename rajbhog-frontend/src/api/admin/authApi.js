@@ -12,3 +12,6 @@ export const sendOtp = (email) =>
 
 export const verifyOtp = (email, otp) =>
   authApi.post("/verify-otp", { email, otp });
+
+export const googleLogin = (idToken) =>
+  authApi.post("/google", { idToken });

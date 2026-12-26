@@ -51,6 +51,9 @@ razorpay:
   keyId: ${RAZORPAY_KEY}
   keySecret: ${RAZORPAY_SECRET}
 
+google:
+  client-id: ${GOOGLE_CLIENT_ID:}
+
 management:
   endpoints:
     web:

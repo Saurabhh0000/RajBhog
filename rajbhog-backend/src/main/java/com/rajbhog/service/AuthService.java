@@ -14,4 +14,10 @@ public interface AuthService {
      * @return AuthResponse with safe user info
      */
     AuthResponse verifyOtpAndLogin(String email, String otp);
+
+    /**
+     * Verifies Google ID token and performs login / auto-registration.
+     * @return AuthResponse with safe user info
+     */
+    AuthResponse loginWithGoogle(String idToken);
 }

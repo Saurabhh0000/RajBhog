@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { Link } from "react-router-dom";
-import { sendOtp, verifyOtp } from "../api/admin/authApi";
+import { googleLogin, sendOtp, verifyOtp } from "../api/admin/authApi";
 import { addToCart } from "../api/user/cartApi";
 import { getErrorMessage } from "../utils/getErrorMessage";
 import { adminRoute } from "../routes/adminPath";
@@ -166,20 +166,48 @@ const QUICK_TRUST = [
   { Icon: Tag, label: "Fair Prices", sub: "Honest rates" },
 ];
 
+const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || "";
+const LAST_AUTH_METHOD_KEY = "rb_last_auth_method";
+const LAST_AUTH_EMAIL_KEY = "rb_last_auth_email";
+
 /* ══════════════════════════════════════════════════════════
    MAIN LOGIN COMPONENT
 ══════════════════════════════════════════════════════════ */
 export default function Login() {
-  const [email, setEmail] = useState("");
+  const [lastAuthMethod] = useState(() => {
+    try {
+      return localStorage.getItem(LAST_AUTH_METHOD_KEY) || "";
+    } catch {
+      return "";
+    }
+  });
+  const [lastAuthEmail] = useState(() => {
+    try {
+      return localStorage.getItem(LAST_AUTH_EMAIL_KEY) || "";
+    } catch {
+      return "";
+    }
+  });
+  const [email, setEmail] = useState(() => {
+    try {
+      const m = localStorage.getItem(LAST_AUTH_METHOD_KEY);
+      const saved = localStorage.getItem(LAST_AUTH_EMAIL_KEY);
+      return m === "EMAIL" && saved ? saved : "";
+    } catch {
+      return "";
+    }
+  });
   const [step, setStep] = useState("EMAIL");
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
+  const [googleReady, setGoogleReady] = useState(false);
   const [timer, setTimer] = useState(30);
   const [otp, setOtp] = useState(["", "", "", "", "", ""]);
   const [otpStatus, setOtpStatus] = useState("");
   const [alert, setAlert] = useState({ type: "", message: "" });
   const [fieldErrors, setFieldErrors] = useState({ email: "", otp: "" });
 
-  const firstOtpRef = useRef(null);
+  const googleBtnRef = useRef(null);
 
   /* Countdown timer */
   useEffect(() => {
@@ -251,6 +279,127 @@ export default function Login() {
     }
   };
 
+  const completeAuthSession = useCallback(async (res, method, userEmail) => {
+    const resolvedEmail = res?.data?.email || userEmail || "";
+    const name = resolvedEmail ? resolvedEmail.split("@")[0] : "there";
+    const welcomeMsg = res.data.isNewUser
+      ? `Welcome aboard, ${name}! Your account is ready.`
+      : `Great to see you again, ${name}!`;
+    showAlert("success", welcomeMsg);
+    toast.success(
+      res.data.isNewUser ? "Welcome to RAJBHOG" : "Welcome Back",
+      res.data.isNewUser
+        ? "Your neighbourhood kirana is ready."
+        : "Your cart and orders are waiting."
+    );
+
+    localStorage.setItem("token", res.data.token);
+    localStorage.setItem("role", res.data.role);
+    try {
+      localStorage.setItem(LAST_AUTH_METHOD_KEY, method);
+      if (resolvedEmail) {
+        localStorage.setItem(LAST_AUTH_EMAIL_KEY, resolvedEmail);
+      }
+    } catch {
+      // ignore storage errors
+    }
+
+    if (res.data.role === "CUSTOMER") {
+      sessionStorage.setItem("rb_just_logged_in", "1");
+    }
+
+    const pendingCart =
+      res.data.role === "CUSTOMER" ? localStorage.getItem("pendingCart") : null;
+    if (pendingCart) {
+      try {
+        await addToCart(JSON.parse(pendingCart));
+        localStorage.removeItem("pendingCart");
+        toast.info("Cart Restored", "We added your selected item back to cart.");
+        setTimeout(() => {
+          window.location.href = "/user/cart";
+        }, 900);
+        return;
+      } catch (err) {
+        console.error(err);
+        showAlert("error", "Failed to restore cart item.");
+      }
+    }
+
+    setTimeout(() => {
+      if (res.data.role === "ADMIN") {
+        window.location.href = adminRoute("dashboard");
+      } else if (res.data.role === "DELIVERY_BOY") {
+        window.location.href = "/delivery/dashboard";
+      } else {
+        window.location.href = "/user/dashboard";
+      }
+    }, 900);
+  }, []);
+
+  const handleGoogleCredential = useCallback(
+    async (response) => {
+      clearAlert();
+      if (!response?.credential) {
+        toast.error("Google Sign-In Failed", "No credential returned by Google.");
+        return;
+      }
+      try {
+        setGoogleLoading(true);
+        const res = await googleLogin(response.credential);
+        await completeAuthSession(res, "GOOGLE", res?.data?.email);
+      } catch (err) {
+        const msg = getErrorMessage(
+          err,
+          "Google sign-in failed. Please try again."
+        );
+        const isDeactivated = msg.toLowerCase().includes("deactivated");
+        showAlert("error", msg);
+        toast.error(
+          isDeactivated ? "Account Deactivated" : "Google Sign-In Failed",
+          msg
+        );
+      } finally {
+        setGoogleLoading(false);
+      }
+    },
+    [completeAuthSession]
+  );
+
+  /* Initialize Google Identity Services button on EMAIL step */
+  useEffect(() => {
+    if (step !== "EMAIL" || !GOOGLE_CLIENT_ID) return;
+
+    let attempts = 0;
+    const initGoogle = () => {
+      const gsi = window.google?.accounts?.id;
+      const container = googleBtnRef.current;
+      if (!gsi || !container) {
+        if (attempts < 20) {
+          attempts += 1;
+          setTimeout(initGoogle, 250);
+        }
+        return;
+      }
+      gsi.initialize({
+        client_id: GOOGLE_CLIENT_ID,
+        callback: handleGoogleCredential,
+        ux_mode: "popup",
+      });
+      container.innerHTML = "";
+      gsi.renderButton(container, {
+        theme: "outline",
+        size: "large",
+        shape: "pill",
+        text: "continue_with",
+        width: Math.min(360, container.offsetWidth || 320),
+        logo_alignment: "left",
+      });
+      setGoogleReady(true);
+    };
+
+    initGoogle();
+  }, [step, handleGoogleCredential]);
+
   /* ─── Verify OTP ───────────────────────────────────────── */
   const handleVerifyOtp = async () => {
     clearAlert();
@@ -268,48 +417,7 @@ export default function Login() {
       setLoading(true);
       const res = await verifyOtp(email.trim(), otpValue);
       setOtpStatus("success");
-      const name = email.trim().split("@")[0];
-      const welcomeMsg = res.data.isNewUser
-        ? `Welcome aboard, ${name}! Your account is ready.`
-        : `Great to see you again, ${name}!`;
-      showAlert("success", welcomeMsg);
-      toast.success(
-        res.data.isNewUser ? "Welcome to RAJBHOG" : "Welcome Back",
-        res.data.isNewUser
-          ? "Your neighbourhood kirana is ready."
-          : "Your cart and orders are waiting."
-      );
-      localStorage.setItem("token", res.data.token);
-      localStorage.setItem("role", res.data.role);
-      if (res.data.role === "CUSTOMER") {
-        sessionStorage.setItem("rb_just_logged_in", "1");
-      }
-
-      const pendingCart =
-        res.data.role === "CUSTOMER" ? localStorage.getItem("pendingCart") : null;
-      if (pendingCart) {
-        try {
-          await addToCart(JSON.parse(pendingCart));
-          localStorage.removeItem("pendingCart");
-          toast.info("Cart Restored", "We added your selected item back to cart.");
-          setTimeout(() => {
-            window.location.href = "/user/cart";
-          }, 900);
-          return;
-        } catch (err) {
-          console.error(err);
-          showAlert("error", "Failed to restore cart item.");
-        }
-      }
-      setTimeout(() => {
-        if (res.data.role === "ADMIN") {
-          window.location.href = adminRoute("dashboard");
-        } else if (res.data.role === "DELIVERY_BOY") {
-          window.location.href = "/delivery/dashboard";
-        } else {
-          window.location.href = "/user/dashboard";
-        }
-      }, 900);
+      await completeAuthSession(res, "EMAIL", email.trim());
     } catch (err) {
       const msg = getErrorMessage(err, "Invalid OTP. Please check and try again.");
       const isDeactivated = msg.toLowerCase().includes("deactivated");
@@ -505,9 +613,17 @@ export default function Login() {
                     noValidate
                   >
                     <div className="rbl-field">
-                      <label className="rbl-label" htmlFor="rb-email">
-                        Email address
-                      </label>
+                      <div className="rbl-label-row">
+                        <label className="rbl-label" htmlFor="rb-email">
+                          Email address
+                        </label>
+                        {lastAuthMethod === "EMAIL" && (
+                          <span className="rbl-last-used-badge" title={lastAuthEmail ? `Last signed in as ${lastAuthEmail}` : "Last used sign-in method"}>
+                            <Clock size={11} aria-hidden="true" />
+                            <span>Last used</span>
+                          </span>
+                        )}
+                      </div>
                       <div className={`rbl-input-box ${fieldErrors.email ? "rb-input-invalid" : ""}`}>
                         <Mail size={17} className="rbl-input-icon" aria-hidden="true" />
                         <input
@@ -533,7 +649,7 @@ export default function Login() {
                     <button
                       type="submit"
                       className="rbl-submit-btn"
-                      disabled={loading}
+                      disabled={loading || googleLoading}
                     >
                       {loading ? (
                         <>
@@ -548,6 +664,64 @@ export default function Login() {
                       )}
                     </button>
                   </form>
+
+                  <div className="rbl-or-divider" aria-hidden="true">
+                    <span>OR</span>
+                  </div>
+
+                  <div className={`rbl-google-wrap ${lastAuthMethod === "GOOGLE" ? "is-last-used" : ""}`}>
+                    {lastAuthMethod === "GOOGLE" && (
+                      <div className="rbl-google-last-row">
+                        <span className="rbl-last-used-badge" title={lastAuthEmail ? `Last signed in as ${lastAuthEmail}` : "Last used sign-in method"}>
+                          <Clock size={11} aria-hidden="true" />
+                          <span>
+                            Last used{lastAuthEmail ? ` · ${lastAuthEmail}` : ""}
+                          </span>
+                        </span>
+                      </div>
+                    )}
+
+                    {GOOGLE_CLIENT_ID ? (
+                      <>
+                        <div
+                          ref={googleBtnRef}
+                          className="rbl-google-slot"
+                          aria-label="Continue with Google"
+                        />
+                        {(!googleReady || googleLoading) && (
+                          <button
+                            type="button"
+                            className="rbl-google-fallback-btn"
+                            disabled
+                          >
+                            <span className="rbl-spinner rbl-spinner--dark" aria-hidden="true" />
+                            <span>
+                              {googleLoading ? "Signing in with Google…" : "Loading Google Sign-In…"}
+                            </span>
+                          </button>
+                        )}
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        className="rbl-google-fallback-btn"
+                        onClick={() =>
+                          toast.info(
+                            "Google Sign-In Setup",
+                            "Set VITE_GOOGLE_CLIENT_ID in frontend .env and GOOGLE_CLIENT_ID on backend to enable Google login."
+                          )
+                        }
+                      >
+                        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                          <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z" />
+                          <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z" />
+                          <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z" />
+                          <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z" />
+                        </svg>
+                        <span>Continue with Google</span>
+                      </button>
+                    )}
+                  </div>
 
                   <div className="rbl-divider">
                     <span>Secured by RAJBHOG</span>

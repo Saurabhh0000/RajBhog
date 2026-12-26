@@ -6,6 +6,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.rajbhog.dto.request.GoogleLoginRequest;
 import com.rajbhog.dto.request.SendOtpRequest;
 import com.rajbhog.dto.request.VerifyOtpRequest;
 import com.rajbhog.dto.response.ApiResponse;
@@ -56,5 +57,16 @@ public class AuthController {
                 );
 
         return ResponseEntity.ok(response);
+    }
+
+    /**
+     * Verify Google ID token and login / auto-register user
+     */
+    @Operation(summary = "Login or sign up with Google")
+    @PostMapping("/google")
+    public ResponseEntity<AuthResponse> loginWithGoogle(
+            @Valid @RequestBody GoogleLoginRequest request) {
+
+        return ResponseEntity.ok(authService.loginWithGoogle(request.getIdToken()));
     }
 }
