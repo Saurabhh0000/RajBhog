@@ -83,9 +83,7 @@ export default function AdminVisitorLeads() {
   const filteredLeads = useMemo(() => {
     const q = search.trim().toLowerCase();
     return leads.filter((lead) => {
-      if (filter === "SUBSCRED" || (filter === "SUBSCRIBED" && !lead.subscribed)) {
-        if (!lead.subscribed) return false;
-      }
+      if (filter === "SUBSCRIBED" && !lead.subscribed) return false;
       if (filter === "UNSUBSCRIBED" && lead.subscribed) return false;
       if (filter === "WHATSAPP" && (!lead.subscribed || !lead.phoneNumber)) return false;
       if (!q) return true;
@@ -275,7 +273,7 @@ export default function AdminVisitorLeads() {
                     </tr>
                   </thead>
                   <tbody>
-                    {pagination.pageItems.length === 0 ? (
+                    {pagination.paginatedItems.length === 0 ? (
                       <tr>
                         <td
                           colSpan={8}
@@ -292,7 +290,7 @@ export default function AdminVisitorLeads() {
                         </td>
                       </tr>
                     ) : (
-                      pagination.pageItems.map((lead, idx) => (
+                      pagination.paginatedItems.map((lead, idx) => (
                         <tr
                           key={lead.id}
                           style={{
@@ -301,7 +299,7 @@ export default function AdminVisitorLeads() {
                           }}
                         >
                           <td style={{ padding: "13px 16px", color: "#766267", fontWeight: 700 }}>
-                            {pagination.startIdx + idx + 1}
+                            {(pagination.page - 1) * pagination.pageSize + idx + 1}
                           </td>
                           <td style={{ padding: "13px 16px", color: "#1e0d12", fontWeight: 700 }}>
                             {lead.fullName || "Storefront Guest"}
