@@ -8,8 +8,8 @@ spring:
   # ================= DATABASE =================
   datasource:
     url: jdbc:mysql://localhost:3306/rajbhog_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
-    username: root
-    password: Ss@#1234
+    username: ${DEV_DB_USERNAME:root}
+    password: ${DEV_DB_PASSWORD:}
 
   # ================= JPA / HIBERNATE =================
   jpa:
@@ -25,8 +25,8 @@ spring:
   mail:
     host: smtp.gmail.com
     port: 587
-    username: rajbhogstore@gmail.com
-    password: dfsl ewbx kyyd uyjq
+    username: ${DEV_MAIL_USERNAME:rajbhogstore@gmail.com}
+    password: ${DEV_MAIL_PASSWORD:}
 
     properties:
       mail:
@@ -44,7 +44,7 @@ springdoc:
 
 # ================= ADMIN BOOTSTRAP =================
 admin:
-  email: saurabhkeshri074@gmail.com
+  email: ${ADMIN_EMAIL:saurabhkeshri074@gmail.com}
   name: Admin
 
 
@@ -55,7 +55,7 @@ rajbhog:
     delivery-radius-km: 10
 
 razorpay:
-  keyId: rzp_test_SdPjHhxR9DivA1
-  keySecret: wa4n68lw7qUduPV3ZS8K8cVI
+  keyId: ${RAZORPAY_KEY:}
+  keySecret: ${RAZORPAY_SECRET:}
 
 

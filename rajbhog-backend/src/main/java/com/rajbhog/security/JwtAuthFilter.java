@@ -76,13 +76,15 @@ public class JwtAuthFilter extends OncePerRequestFilter {
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String path = request.getServletPath();
+        boolean isGet = "GET".equalsIgnoreCase(request.getMethod());
 
         return path.startsWith("/api/auth/")
-            || path.startsWith("/api/categories")
-            || path.startsWith("/api/products")
-            || path.equals("/api/settings/public")
-            || path.equals("/api/coupons/public-banners")
-            || path.startsWith("/api/uploads/images/")
+            || (isGet && (path.startsWith("/api/categories")
+                || path.startsWith("/api/products")
+                || path.startsWith("/api/variants")
+                || path.equals("/api/settings/public")
+                || path.equals("/api/coupons/public-banners")
+                || path.startsWith("/api/uploads/images/")))
             || path.startsWith("/v3/api-docs")
             || path.startsWith("/swagger-ui");
     }

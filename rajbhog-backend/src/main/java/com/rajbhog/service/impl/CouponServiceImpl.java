@@ -93,7 +93,10 @@ public class CouponServiceImpl implements CouponService {
     @Override
     public void recordCouponUsage(User user, Coupon coupon) {
 
-        couponRepository.incrementUsage(coupon.getId());
+        int updated = couponRepository.incrementUsage(coupon.getId());
+        if (updated == 0) {
+            throw new CouponException("Coupon limit reached");
+        }
 
         CouponUsage usage = couponUsageRepository
                 .findByUserAndCoupon(user, coupon)
@@ -104,6 +107,10 @@ public class CouponServiceImpl implements CouponService {
                                 .usageCount(0)
                                 .build()
                 );
+
+        if (usage.getUsageCount() >= coupon.getPerUserLimit()) {
+            throw new CouponException("Coupon already used");
+        }
 
         usage.setUsageCount(usage.getUsageCount() + 1);
         couponUsageRepository.save(usage);

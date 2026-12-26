@@ -67,8 +67,19 @@ public class CartServiceImpl implements CartService {
                                 .build()
                 );
 
-        // 4️⃣ Update quantity
-        int newQty = item.getQuantity() + request.getQuantity();
+        // 4️⃣ Update quantity (guard against negative/overflow)
+        if (request.getQuantity() == null || request.getQuantity() < 1 || request.getQuantity() > 100) {
+            throw new IllegalArgumentException("Quantity must be between 1 and 100");
+        }
+        int newQty;
+        try {
+            newQty = Math.addExact(item.getQuantity(), request.getQuantity());
+        } catch (ArithmeticException ex) {
+            throw new IllegalArgumentException("Quantity exceeds maximum allowed limit");
+        }
+        if (newQty > 100) {
+            throw new IllegalArgumentException("Maximum 100 units allowed per item");
+        }
 
         if (variant.getStock() < newQty) {
             throw new IllegalArgumentException("Only " + variant.getStock() + " items available");
@@ -105,8 +116,8 @@ public class CartServiceImpl implements CartService {
     @Override
     public CartItemResponse updateQuantity(Long cartItemId, int quantity) {
 
-        if (quantity < 1) {
-            throw new IllegalArgumentException("Quantity must be at least 1");
+        if (quantity < 1 || quantity > 100) {
+            throw new IllegalArgumentException("Quantity must be between 1 and 100");
         }
 
         User user = getCurrentUser();

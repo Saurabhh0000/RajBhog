@@ -3,6 +3,7 @@ package com.rajbhog.controller;
 import java.util.List;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -39,6 +40,7 @@ public class ProductVariantController {
     }
 
     // 🔐 ADMIN
+    @PreAuthorize("hasRole('ADMIN')")
     @PostMapping
     public ResponseEntity<ProductVariantResponse> create(
             @Valid @RequestBody ProductVariantRequest request) {
@@ -48,6 +50,7 @@ public class ProductVariantController {
         );
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @PutMapping("/{id}")
     public ResponseEntity<ProductVariantResponse> update(
             @PathVariable Long id,
@@ -58,6 +61,7 @@ public class ProductVariantController {
         );
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @PatchMapping("/{id}/toggle")
     public ResponseEntity<Void> toggle(@PathVariable Long id) {
         variantService.toggleVariantStatus(id);

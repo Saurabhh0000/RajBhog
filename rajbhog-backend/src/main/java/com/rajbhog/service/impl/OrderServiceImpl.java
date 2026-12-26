@@ -258,6 +258,11 @@ public class OrderServiceImpl implements OrderService {
 	    	);
 
 
+	    // Record coupon usage immediately for COD / full-wallet orders (online orders record in verifyAndPlaceOrder)
+	    if (coupon != null && !isOnlineVerified) {
+	        couponService.recordCouponUsage(user, coupon);
+	    }
+
 	    cartItemRepository.deleteAll(cartItems);
 	 // 🔥 HANDLE FULL WALLET PAYMENT (NO ONLINE PAYMENT NEEDED)
 	    if (finalAmount.compareTo(BigDecimal.ZERO) == 0) {
@@ -406,8 +411,14 @@ public class OrderServiceImpl implements OrderService {
 	@Override
 	public OrderResponse getOrderByOrderNumber(String orderNumber) {
 
+		User user = getCurrentUser();
+
 		Order order = orderRepository.findByOrderNumber(orderNumber)
 				.orElseThrow(() -> new OrderException("Order not found"));
+
+		if (!order.getUser().getId().equals(user.getId())) {
+			throw new OrderException("Access denied");
+		}
 
 		return map(order);
 	}

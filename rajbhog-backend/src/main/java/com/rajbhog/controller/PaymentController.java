@@ -1,6 +1,7 @@
 package com.rajbhog.controller;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -50,6 +51,7 @@ public class PaymentController {
         );
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @PutMapping("/{orderNumber}/mark-paid")
     public ResponseEntity<Void> markPaid(@PathVariable String orderNumber) {
         paymentService.markPaymentAsPaid(orderNumber);

@@ -216,8 +216,14 @@ public class PaymentServiceImpl implements PaymentService {
     @Override
     public PaymentResponse createRazorpayOrder(String orderNumber) {
 
+        User user = getCurrentUser();
+
         Order order = orderRepository.findByOrderNumber(orderNumber)
                 .orElseThrow(() -> new OrderException("Order not found"));
+
+        if (!order.getUser().getId().equals(user.getId())) {
+            throw new OrderException("Access denied");
+        }
 
         Payment payment = paymentRepository.findByOrder(order)
                 .orElseThrow(() -> new OrderException("Payment not created"));

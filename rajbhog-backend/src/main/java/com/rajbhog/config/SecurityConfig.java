@@ -2,6 +2,7 @@ package com.rajbhog.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -41,20 +42,29 @@ public class SecurityConfig {
                         // Public APIs
                         .requestMatchers(
                                 "/api/auth/**",
+                                "/api/contact",
+                                "/v3/api-docs/**",
+                                "/swagger-ui/**",
+                                "/swagger-ui.html",
+                                "/actuator/health")
+                        .permitAll()
+
+                        // Public READ-ONLY catalog & storefront APIs
+                        .requestMatchers(
+                                HttpMethod.GET,
                                 "/api/categories/**",
                                 "/api/products/**",
                                 "/api/variants/**",
-                                "/api/contact",
                                 "/api/reviews/variant/**",
                                 "/api/store-reviews/public/**",
                                 "/api/settings/public",
                                 "/api/coupons/public-banners",
-                                "/api/uploads/images/**",
-                                "/v3/api-docs/**",
-                                "/swagger-ui/**",
-                                "/swagger-ui.html",
-                                "/actuator/**")
+                                "/api/uploads/images/**")
                         .permitAll()
+
+                        // Admin mutations on catalog endpoints
+                        .requestMatchers("/api/categories/**", "/api/products/**", "/api/variants/**")
+                        .hasRole("ADMIN")
 
                         // CUSTOMER APIs
                         .requestMatchers(

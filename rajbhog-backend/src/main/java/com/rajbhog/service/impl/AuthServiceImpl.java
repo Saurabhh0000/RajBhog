@@ -67,7 +67,7 @@ public class AuthServiceImpl implements AuthService {
         if (user == null) {
             user = userRepository.save(
                     User.builder()
-                            .email(email)
+                            .email(normalized)
                             .role(Role.CUSTOMER)
                             .isVerified(true)
                             .active(true)

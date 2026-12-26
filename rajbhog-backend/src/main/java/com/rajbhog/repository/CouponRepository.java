@@ -30,8 +30,8 @@ public interface CouponRepository extends JpaRepository<Coupon, Long> {
     		List<Coupon> findAllActiveValidCoupons();
     
     @Modifying
-    @Query("UPDATE Coupon c SET c.usedCount = c.usedCount + 1 WHERE c.id = :id")
-    void incrementUsage(Long id);
+    @Query("UPDATE Coupon c SET c.usedCount = c.usedCount + 1 WHERE c.id = :id AND c.usedCount < c.maxUsage")
+    int incrementUsage(Long id);
     
     
 

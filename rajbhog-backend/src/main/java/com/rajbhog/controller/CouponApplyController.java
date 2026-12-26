@@ -37,9 +37,13 @@ public class CouponApplyController {
 
     @PostMapping("/apply")
     public ResponseEntity<ApplyCouponResponse> applyCoupon(
-            @Valid @RequestBody ApplyCouponRequest request,
-            @AuthenticationPrincipal User user
+            @Valid @RequestBody ApplyCouponRequest request
     ) {
+        String email = SecurityContextHolder.getContext()
+                .getAuthentication()
+                .getName();
+        User user = userRepository.findByEmail(email)
+                .orElseThrow();
         return ResponseEntity.ok(
                 applyCouponService.applyCoupon(request, user)
         );

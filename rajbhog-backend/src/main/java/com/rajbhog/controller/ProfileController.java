@@ -9,6 +9,7 @@ import com.rajbhog.service.ProfileService;
 import org.springframework.validation.annotation.Validated;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 
@@ -29,7 +30,8 @@ public class ProfileController {
     @PutMapping("/name")
     public ResponseEntity<UserProfileResponse> updateFullName(
             @RequestParam @NotBlank(message = "Full name is required")
-            @Size(min = 2, max = 80, message = "Full name must be between 2 and 80 characters") String fullName) {
+            @Size(min = 2, max = 80, message = "Full name must be between 2 and 80 characters")
+            @Pattern(regexp = "^[^<>\"'`;]*$", message = "Full name contains invalid characters") String fullName) {
         return ResponseEntity.ok(profileService.updateFullName(fullName));
     }
 }
