@@ -26,10 +26,10 @@ import { getBannerCoupons } from "../api/user/couponApi";
 import { getMyOrders } from "../api/user/orderApi";
 import PageLoader from "../components/PageLoader";
 import { useLiveUpdates } from "../hooks/useLiveUpdates";
-import harvestBanner from "../assets/dashboard/carousel-fresh-harvest.jpg";
-import dryFruitsBanner from "../assets/dashboard/carousel-dry-fruits.jpg";
-import pantryBanner from "../assets/dashboard/carousel-healthy-pantry.jpg";
-import wellnessBanner from "../assets/dashboard/carousel-wellness-morning.jpg";
+import harvestBanner from "../assets/dashboard/carousel-fresh-harvest.webp";
+import dryFruitsBanner from "../assets/dashboard/carousel-dry-fruits.webp";
+import pantryBanner from "../assets/dashboard/carousel-healthy-pantry.webp";
+import wellnessBanner from "../assets/dashboard/carousel-wellness-morning.webp";
 import "../styles/UserPortal.css";
 
 const CAROUSEL_SLIDES = [

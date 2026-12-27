@@ -30,6 +30,14 @@
   border-color: rgba(139, 30, 63, 0.32);
 }
 
+@media (max-width: 600px) {
+  .rnb-trigger {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+  }
+}
+
 .rnb-badge {
   position: absolute;
   top: -6px;

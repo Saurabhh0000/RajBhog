@@ -333,9 +333,16 @@ export default function AdminVisitorLeads() {
                 </table>
               </div>
 
-              {filteredVisits.length > 0 && (
+              {pagination.showPagination && (
                 <div style={{ padding: "14px 16px", borderTop: "1px solid #f3eadc" }}>
-                  <Pagination {...pagination} />
+                  <Pagination
+                    page={pagination.page}
+                    pageSize={pagination.pageSize}
+                    totalItems={pagination.totalItems}
+                    totalPages={pagination.totalPages}
+                    onPageChange={pagination.setPage}
+                    onPageSizeChange={pagination.setPageSize}
+                  />
                 </div>
               )}
             </>
@@ -445,9 +452,16 @@ export default function AdminVisitorLeads() {
                 </table>
               </div>
 
-              {filteredLeads.length > 0 && (
+              {pagination.showPagination && (
                 <div style={{ padding: "14px 16px", borderTop: "1px solid #f3eadc" }}>
-                  <Pagination {...pagination} />
+                  <Pagination
+                    page={pagination.page}
+                    pageSize={pagination.pageSize}
+                    totalItems={pagination.totalItems}
+                    totalPages={pagination.totalPages}
+                    onPageChange={pagination.setPage}
+                    onPageSizeChange={pagination.setPageSize}
+                  />
                 </div>
               )}
             </>

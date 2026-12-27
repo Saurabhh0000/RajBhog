@@ -1096,7 +1096,7 @@
     max-width: 38px;
     padding: 0;
     justify-content: center;
-    border-radius: 50%;
+    border-radius: 12px;
   }
 
   .rb-loc-desktop .rb-loc-text,
@@ -1505,8 +1505,41 @@
 }
 
 @media (max-width: 600px) {
+  .rb-navbar-inner {
+    padding: 0 10px;
+    gap: 6px;
+  }
+
+  .rb-navbar-left {
+    flex: 1;
+    min-width: 0;
+    gap: 6px;
+  }
+
+  .rb-navbar-right {
+    gap: 5px;
+  }
+
+  .rb-mobile-menu-btn,
+  .rb-loc-desktop .rb-loc-pill,
+  .rb-logout-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+  }
+
   .rb-brand-logo {
-    width: 40px;
-    height: 40px;
+    width: 32px;
+    height: 32px;
+  }
+
+  .rb-brand-word {
+    font-size: 1.06rem;
+    letter-spacing: 0.08em;
+  }
+
+  .rb-brand-tagline {
+    font-size: 8px;
+    margin-top: 2px;
   }
 }
