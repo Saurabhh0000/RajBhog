@@ -64,6 +64,12 @@ export default function DeliveryFooter({ riderProfile }) {
             <ShieldAlert size={13} />
             <span>Emergency SOS: 112</span>
           </a>
+          <Link to="/privacy-policy" className="df-support-chip">
+            <span>Privacy Policy</span>
+          </Link>
+          <Link to="/terms" className="df-support-chip">
+            <span>Terms &amp; Conditions</span>
+          </Link>
         </div>
 
         <div className="df-bottom">

@@ -748,6 +748,26 @@ export default function Login() {
                       <CheckCircle2 size={12} /> Verified Store
                     </span>
                   </div>
+
+                  <p
+                    style={{
+                      margin: "12px 0 0",
+                      fontSize: "0.74rem",
+                      color: "#7b7266",
+                      textAlign: "center",
+                      lineHeight: 1.5,
+                    }}
+                  >
+                    By signing in, you agree to our{" "}
+                    <Link to="/terms" style={{ color: "#6d1431", fontWeight: 600 }}>
+                      Terms &amp; Conditions
+                    </Link>{" "}
+                    and{" "}
+                    <Link to="/privacy-policy" style={{ color: "#6d1431", fontWeight: 600 }}>
+                      Privacy Policy
+                    </Link>
+                    .
+                  </p>
                 </div>
               )}
 

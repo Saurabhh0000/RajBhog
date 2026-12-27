@@ -1,6 +1,6 @@
 // src/pages/UserCheckout.jsx
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import {
   AlertTriangle,
@@ -926,6 +926,26 @@ export default function Checkout() {
               >
                 <ShieldCheck size={14} color="#15803d" />
                 100% secure &amp; encrypted checkout
+              </p>
+
+              <p
+                style={{
+                  margin: "6px 0 0",
+                  textAlign: "center",
+                  fontSize: "0.72rem",
+                  color: "#7b7266",
+                  lineHeight: 1.5,
+                }}
+              >
+                By placing your order, you agree to our{" "}
+                <Link to="/terms" style={{ color: "#6d1431", fontWeight: 600 }}>
+                  Terms &amp; Conditions
+                </Link>{" "}
+                and{" "}
+                <Link to="/privacy-policy" style={{ color: "#6d1431", fontWeight: 600 }}>
+                  Privacy Policy
+                </Link>
+                .
               </p>
             </div>
           </div>

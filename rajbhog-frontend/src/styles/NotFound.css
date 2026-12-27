@@ -10,25 +10,30 @@
 .rb404-main {
   flex: 1;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: calc(96px + var(--rb-banner-h, 0px)) 24px 48px;
+  padding-top: calc(74px + var(--rb-banner-h, 0px));
+  min-height: 100svh;
 }
 
-.rb404-card {
+.rb404-shell {
   width: 100%;
-  max-width: 620px;
-  padding: 40px 32px;
-  border-radius: 24px;
-  background: #ffffff;
-  border: 1px solid rgba(31, 27, 22, 0.08);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.05);
-  text-align: center;
+  display: grid;
+  grid-template-columns: 1.02fr 0.98fr;
+  min-height: calc(100svh - 74px - var(--rb-banner-h, 0px));
+}
+
+/* ─── Left Editorial Column ─────────────────────────────── */
+.rb404-left {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 48px clamp(28px, 6vw, 80px);
+  background: #f6f0e6;
 }
 
 .rb404-badge {
   display: inline-flex;
   align-items: center;
+  align-self: flex-start;
   gap: 8px;
   padding: 6px 14px;
   border-radius: 999px;
@@ -37,26 +42,18 @@
   color: #6d1431;
   font-size: 0.76rem;
   font-weight: 700;
-  margin-bottom: 16px;
-}
-
-.rb404-code {
-  font-family: "Cormorant Garamond", Georgia, serif;
-  font-size: clamp(4.2rem, 11vw, 6.2rem);
-  font-weight: 700;
-  line-height: 0.92;
-  letter-spacing: -0.02em;
-  color: #4c0d21;
-  margin-bottom: 12px;
+  margin-bottom: 20px;
 }
 
 .rb404-title {
-  margin: 0 0 12px;
+  margin: 0 0 16px;
   font-family: "Cormorant Garamond", Georgia, serif;
-  font-size: clamp(1.85rem, 3.6vw, 2.5rem);
+  font-size: clamp(2.6rem, 4.6vw, 3.85rem);
   font-weight: 700;
-  line-height: 1.15;
+  line-height: 1.04;
+  letter-spacing: -0.02em;
   color: #1f1b16;
+  max-width: 520px;
 }
 
 .rb404-title em {
@@ -65,37 +62,48 @@
 }
 
 .rb404-desc {
-  margin: 0 auto 18px;
-  max-width: 460px;
-  font-size: 0.94rem;
-  line-height: 1.62;
+  margin: 0 0 24px;
+  max-width: 480px;
+  font-size: 0.98rem;
+  line-height: 1.66;
   color: #5e554a;
 }
 
-.rb404-path {
-  display: inline-block;
+.rb404-path-wrap {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 10px;
   max-width: 100%;
-  padding: 6px 14px;
-  margin-bottom: 24px;
-  border-radius: 10px;
-  background: #faf7f2;
+  padding: 8px 14px;
+  margin-bottom: 28px;
+  border-radius: 12px;
+  background: #ffffff;
   border: 1px solid rgba(31, 27, 22, 0.08);
-  overflow-x: auto;
 }
 
-.rb404-path code {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.8rem;
+.rb404-path-label {
+  font-size: 0.74rem;
+  font-weight: 700;
   color: #7b7266;
+  white-space: nowrap;
+}
+
+.rb404-path-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.82rem;
+  color: #6d1431;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .rb404-actions {
   display: flex;
   align-items: center;
-  justify-content: center;
   flex-wrap: wrap;
   gap: 12px;
-  margin-bottom: 28px;
+  margin-bottom: 36px;
 }
 
 .rb404-btn {
@@ -103,11 +111,11 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 44px;
-  padding: 0 20px;
+  min-height: 46px;
+  padding: 0 22px;
   border-radius: 999px;
   font-family: inherit;
-  font-size: 0.86rem;
+  font-size: 0.88rem;
   font-weight: 700;
   text-decoration: none;
   cursor: pointer;
@@ -126,13 +134,13 @@
 }
 
 .rb404-btn--secondary {
-  background: #faf7f2;
+  background: #ffffff;
   border-color: rgba(31, 27, 22, 0.12);
   color: #1f1b16;
 }
 
 .rb404-btn--secondary:hover {
-  background: #efe9df;
+  background: #ede3d3;
 }
 
 .rb404-btn--ghost {
@@ -144,61 +152,165 @@
   background: #f9edf1;
 }
 
-.rb404-aisles {
+.rb404-foot-note {
+  display: flex;
+  align-items: center;
+  gap: 20px;
   padding-top: 20px;
   border-top: 1px solid rgba(31, 27, 22, 0.08);
-}
-
-.rb404-aisles-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0 0 12px;
-  font-size: 0.78rem;
-  font-weight: 700;
+  font-size: 0.8rem;
+  font-weight: 600;
   color: #7b7266;
 }
 
-.rb404-aisles-list {
+/* ─── Right Full-Height Maroon Showcase ─────────────────── */
+.rb404-right {
+  position: relative;
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
-  flex-wrap: wrap;
-  gap: 8px;
+  padding: 48px clamp(24px, 4vw, 56px);
+  background: linear-gradient(165deg, #3a0919 0%, #240510 100%);
+  color: #fff8eb;
 }
 
-.rb404-aisle-chip {
-  padding: 8px 14px;
+.rb404-watermark {
+  position: absolute;
+  bottom: -24px;
+  right: -12px;
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: clamp(9rem, 18vw, 15rem);
+  font-weight: 700;
+  line-height: 0.8;
+  color: transparent;
+  -webkit-text-stroke: 1.5px rgba(244, 196, 48, 0.12);
+  pointer-events: none;
+  user-select: none;
+}
+
+.rb404-panel {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 500px;
+  padding: 32px;
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(253, 230, 138, 0.18);
+  backdrop-filter: blur(12px);
+}
+
+.rb404-panel-head {
+  margin-bottom: 24px;
+}
+
+.rb404-panel-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
   border-radius: 999px;
-  background: #faf7f2;
-  border: 1px solid rgba(31, 27, 22, 0.08);
-  color: #1f1b16;
-  font-size: 0.8rem;
-  font-weight: 600;
+  background: rgba(244, 196, 48, 0.14);
+  border: 1px solid rgba(244, 196, 48, 0.28);
+  color: #fde68a;
+  font-size: 0.74rem;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+
+.rb404-num-display {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 3.4rem;
+  font-weight: 700;
+  line-height: 1;
+  color: #fde68a;
+  margin-bottom: 8px;
+}
+
+.rb404-panel-sub {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.58;
+  color: rgba(255, 248, 235, 0.78);
+}
+
+.rb404-aisle-grid {
+  display: grid;
+  gap: 10px;
+}
+
+.rb404-aisle-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #fff8eb;
   text-decoration: none;
-  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+  transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
 }
 
-.rb404-aisle-chip:hover {
-  background: #f9edf1;
-  border-color: rgba(139, 30, 63, 0.22);
-  color: #6d1431;
+.rb404-aisle-card:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(244, 196, 48, 0.42);
+  transform: translateX(3px);
 }
 
-.rb404-meta {
-  margin: 20px 0 0;
-  font-size: 0.75rem;
-  color: #7b7266;
+.rb404-aisle-ico {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: rgba(244, 196, 48, 0.16);
+  color: #fde68a;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
-@media (max-width: 600px) {
-  .rb404-card {
-    padding: 28px 20px;
-    border-radius: 20px;
+.rb404-aisle-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rb404-aisle-copy strong {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.rb404-aisle-copy span {
+  font-size: 0.76rem;
+  color: rgba(255, 248, 235, 0.7);
+}
+
+.rb404-aisle-arrow {
+  flex-shrink: 0;
+  color: #fde68a;
+  opacity: 0.8;
+}
+
+@media (max-width: 960px) {
+  .rb404-shell {
+    grid-template-columns: 1fr;
+    min-height: auto;
   }
 
-  .rb404-actions {
-    flex-direction: column;
-    align-items: stretch;
+  .rb404-left {
+    padding: 36px 20px 32px;
+  }
+
+  .rb404-right {
+    padding: 32px 20px 44px;
+  }
+
+  .rb404-panel {
+    padding: 24px 20px;
   }
 }
