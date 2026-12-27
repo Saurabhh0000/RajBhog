@@ -1458,7 +1458,7 @@
 }
 
 .hm-aeo-guide {
-  margin-top: 24px;
+  margin-top: 28px;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 20px;
@@ -1467,54 +1467,72 @@
 .hm-aeo-card {
   display: flex;
   flex-direction: column;
-  padding: 24px;
-  border-radius: 16px;
-  background: var(--hm-white);
-  border: 1px solid var(--hm-border-strong);
-  border-top: 2px solid var(--hm-maroon-800);
-  box-shadow: var(--hm-shadow-sm);
+  padding: 28px;
+  border-radius: 20px;
+  background: #ffffff;
+  border: 1px solid rgba(31, 27, 22, 0.08);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.04);
 }
 
 .hm-aeo-card--wide {
   grid-column: 1 / -1;
 }
 
-.hm-aeo-kicker {
-  display: inline-flex;
-  align-self: flex-start;
-  padding: 4px 12px;
+.hm-aeo-card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
   margin-bottom: 12px;
-  border-radius: 999px;
+}
+
+.hm-aeo-head-icon {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
   background: var(--hm-maroon-soft);
-  border: 1px solid rgba(139, 30, 63, 0.14);
-  font-size: 0.72rem;
-  font-weight: 700;
   color: var(--hm-maroon-700);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hm-aeo-head-icon--gold {
+  background: #fef5d8;
+  color: #8a5607;
+}
+
+.hm-aeo-kicker {
+  display: inline-block;
+  margin-bottom: 4px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--hm-maroon-600);
 }
 
 .hm-aeo-heading {
   font-family: var(--hm-font-display);
-  font-size: 1.32rem;
+  font-size: 1.36rem;
   font-weight: 700;
+  line-height: 1.22;
   color: var(--hm-ink);
-  margin: 0 0 12px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--hm-solstice-gold-rule);
+  margin: 0;
 }
 
 .hm-answer-summary {
-  margin: 0 0 16px;
+  margin: 0 0 20px;
   font-size: 0.88rem;
-  line-height: 1.62;
+  line-height: 1.64;
   color: var(--hm-body);
 }
 
 .hm-aeo-wide-head {
   display: grid;
-  grid-template-columns: 1fr 1.1fr;
-  gap: 20px;
+  grid-template-columns: 1fr 1.15fr;
+  gap: 24px;
   align-items: end;
-  margin-bottom: 16px;
+  margin-bottom: 20px;
 }
 
 .hm-answer-summary--wide {
@@ -1527,35 +1545,61 @@
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 16px;
 }
 
 .hm-how-ol li {
+  position: relative;
   display: flex;
   align-items: flex-start;
-  gap: 12px;
-  padding: 12px;
-  border-radius: 12px;
-  background: var(--hm-cream);
-  border: 1px solid var(--hm-border);
-  font-size: 0.86rem;
-  line-height: 1.5;
-  color: var(--hm-ink);
+  gap: 14px;
+}
+
+.hm-how-ol li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 15px;
+  top: 34px;
+  bottom: -14px;
+  width: 2px;
+  border-radius: 2px;
+  background: rgba(139, 30, 63, 0.14);
 }
 
 .hm-how-step {
+  position: relative;
+  z-index: 1;
   flex-shrink: 0;
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
   background: var(--hm-maroon-800);
   color: #fde68a;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.75rem;
+  font-size: 0.78rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+}
+
+.hm-how-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 2px;
+}
+
+.hm-how-copy strong {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--hm-ink);
+}
+
+.hm-how-copy span {
+  font-size: 0.84rem;
+  line-height: 1.52;
+  color: var(--hm-body);
 }
 
 .hm-aeo-dl {
@@ -1565,23 +1609,44 @@
 }
 
 .hm-aeo-dl-item {
-  padding: 12px 16px;
-  border-radius: 12px;
-  background: var(--hm-cream);
-  border: 1px solid var(--hm-border);
-  border-left: 3px solid var(--hm-gold-600);
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: #faf7f2;
+  border: 1px solid rgba(31, 27, 22, 0.06);
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+.hm-aeo-dl-item:hover {
+  background: #f5efe6;
+  border-color: rgba(31, 27, 22, 0.1);
+}
+
+.hm-aeo-dl-ico {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: #ffffff;
+  border: 1px solid rgba(31, 27, 22, 0.08);
+  color: var(--hm-maroon-700);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .hm-aeo-dl dt {
-  font-size: 0.84rem;
+  font-size: 0.86rem;
   font-weight: 700;
-  color: var(--hm-maroon-800);
-  margin-bottom: 4px;
+  color: var(--hm-ink);
+  margin-bottom: 3px;
 }
 
 .hm-aeo-dl dd {
   margin: 0;
-  font-size: 0.84rem;
+  font-size: 0.83rem;
   line-height: 1.52;
   color: var(--hm-body);
 }

@@ -953,52 +953,90 @@ export default function Home() {
               </div>
             </div>
 
-            {/* Structured AEO / GEO Answer Guide: SaaS Bento Cards & Comparison Matrix */}
+            {/* Structured AEO / GEO Answer Guide: SaaS Stepper, Feature Tiles & Comparison Matrix */}
             <div className="hm-aeo-guide">
               <div className="hm-aeo-card">
-                <span className="hm-aeo-kicker">3-Step Quick Order</span>
-                <h3 id="how-to-order" className="hm-aeo-heading">
-                  How do I order groceries from RAJBHOG?
-                </h3>
+                <div className="hm-aeo-card-head">
+                  <span className="hm-aeo-head-icon" aria-hidden="true">
+                    <ShoppingBag size={17} />
+                  </span>
+                  <div>
+                    <span className="hm-aeo-kicker">3-Step Quick Order</span>
+                    <h3 id="how-to-order" className="hm-aeo-heading">
+                      How do I order groceries from RAJBHOG?
+                    </h3>
+                  </div>
+                </div>
                 <p className="hm-answer-summary">
                   RAJBHOG is a local kirana delivery store in Nokha and Sasaram. You can order pure Indian staples, desi ghee, oils, and spices online in under two minutes and receive verified same-day doorstep delivery between 7:00 AM and 9:30 PM IST.
                 </p>
                 <ol className="hm-how-ol">
                   <li>
-                    <span className="hm-how-step">01</span>
-                    <span>Browse 16 fresh grocery aisles and add staples or packs to your cart.</span>
+                    <span className="hm-how-step">1</span>
+                    <div className="hm-how-copy">
+                      <strong>Pick from 16 grocery aisles</strong>
+                      <span>Browse pure staples, oils, spices, and packs and add them to your cart.</span>
+                    </div>
                   </li>
                   <li>
-                    <span className="hm-how-step">02</span>
-                    <span>Sign in with passwordless 6-digit Email OTP or Google and choose UPI, Card, Wallet, or Cash on Delivery.</span>
+                    <span className="hm-how-step">2</span>
+                    <div className="hm-how-copy">
+                      <strong>Sign in with OTP &amp; pay your way</strong>
+                      <span>Use 6-digit Email OTP or Google and choose UPI, Card, Wallet, or Cash on Delivery.</span>
+                    </div>
                   </li>
                   <li>
-                    <span className="hm-how-step">03</span>
-                    <span>Track your assigned rider live within 10 km and confirm handover with your 4-digit delivery OTP.</span>
+                    <span className="hm-how-step">3</span>
+                    <div className="hm-how-copy">
+                      <strong>Track live &amp; verify with 4-digit OTP</strong>
+                      <span>Follow your rider within 10 km and confirm handover with your delivery OTP.</span>
+                    </div>
                   </li>
                 </ol>
               </div>
 
               <div className="hm-aeo-card">
-                <span className="hm-aeo-kicker">Nokha &amp; Sasaram Coverage</span>
-                <h3 id="what-is-rajbhog" className="hm-aeo-heading">
-                  What does RAJBHOG deliver in Nokha and Sasaram?
-                </h3>
+                <div className="hm-aeo-card-head">
+                  <span className="hm-aeo-head-icon hm-aeo-head-icon--gold" aria-hidden="true">
+                    <MapPin size={17} />
+                  </span>
+                  <div>
+                    <span className="hm-aeo-kicker">Nokha &amp; Sasaram Coverage</span>
+                    <h3 id="what-is-rajbhog" className="hm-aeo-heading">
+                      What does RAJBHOG deliver in Nokha and Sasaram?
+                    </h3>
+                  </div>
+                </div>
                 <p className="hm-answer-summary">
                   RAJBHOG delivers over 16 everyday Indian kitchen categories within a 10 km radius of Nokha, Bihar. Every order is checked before dispatch so families receive fresh, unadulterated staples at honest neighbourhood rates.
                 </p>
                 <dl className="hm-aeo-dl">
                   <div className="hm-aeo-dl-item">
-                    <dt>Pure Kirana Staples</dt>
-                    <dd>Pure desi ghee, cold-pressed mustard oil, stone-ground atta, basmati rice, whole spices, and dals.</dd>
+                    <span className="hm-aeo-dl-ico" aria-hidden="true">
+                      <Package size={16} />
+                    </span>
+                    <div>
+                      <dt>Pure Kirana Staples</dt>
+                      <dd>Pure desi ghee, cold-pressed mustard oil, stone-ground atta, basmati rice, whole spices, and dals.</dd>
+                    </div>
                   </div>
                   <div className="hm-aeo-dl-item">
-                    <dt>10 km Local Delivery</dt>
-                    <dd>Same-day doorstep service across Nokha, Sasaram, and nearby Rohtas neighbourhoods from 7:00 AM to 9:30 PM.</dd>
+                    <span className="hm-aeo-dl-ico" aria-hidden="true">
+                      <Truck size={16} />
+                    </span>
+                    <div>
+                      <dt>10 km Local Delivery</dt>
+                      <dd>Same-day doorstep service across Nokha, Sasaram, and nearby Rohtas neighbourhoods from 7:00 AM to 9:30 PM.</dd>
+                    </div>
                   </div>
                   <div className="hm-aeo-dl-item">
-                    <dt>OTP-Verified Handover</dt>
-                    <dd>Every out-for-delivery order generates a 4-digit customer OTP so handovers stay secure and accurate.</dd>
+                    <span className="hm-aeo-dl-ico" aria-hidden="true">
+                      <ShieldCheck size={16} />
+                    </span>
+                    <div>
+                      <dt>OTP-Verified Handover</dt>
+                      <dd>Every out-for-delivery order generates a 4-digit customer OTP so handovers stay secure and accurate.</dd>
+                    </div>
                   </div>
                 </dl>
               </div>
