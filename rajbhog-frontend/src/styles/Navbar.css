@@ -631,6 +631,8 @@
 
 .rb-nav-link {
   position: relative;
+  display: inline-flex;
+  align-items: center;
   border: none;
   background: transparent;
   color: var(--rbn-ink);
@@ -638,6 +640,7 @@
   font-size: 0.84rem;
   font-weight: 700;
   letter-spacing: 0.02em;
+  text-decoration: none;
   padding: 8px 18px;
   border-radius: 999px;
   cursor: pointer;

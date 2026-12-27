@@ -19,7 +19,23 @@ function resolveGitCommit() {
   }
 }
 
-const appVersion = pkg.version || "1.0.0";
+function resolveGitCommitCount() {
+  try {
+    const raw = execSync("git rev-list --count HEAD", {
+      stdio: ["ignore", "pipe", "ignore"],
+    })
+      .toString()
+      .trim();
+    const count = Number.parseInt(raw, 10);
+    return Number.isFinite(count) && count > 1 ? count : null;
+  } catch {
+    return null;
+  }
+}
+
+const [major = "2", minor = "4", patch = "0"] = (pkg.version || "2.4.0").split(".");
+const commitCount = resolveGitCommitCount();
+const appVersion = `${major}.${minor}.${commitCount ?? patch}`;
 const appCommit = resolveGitCommit();
 const appBuildTime = new Date().toISOString();
 

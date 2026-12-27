@@ -1431,11 +1431,16 @@ export default function Home() {
                 toolname="subscribeNewsletter"
                 tooldescription="Subscribe to RAJBHOG festival offers and grocery updates"
                 className="hm-footer-subscribe-form"
+                noValidate
                 onSubmit={async (e) => {
                   e.preventDefault();
                   const email = leadEmail.trim();
-                  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-                    toast.error("Please enter a valid email address");
+                  if (!email) {
+                    toast.error("Please enter your email address.");
+                    return;
+                  }
+                  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+                    toast.error("Please enter a valid email address (e.g. name@example.com).");
                     return;
                   }
                   try {
@@ -1467,7 +1472,6 @@ export default function Home() {
                     id="newsletter-email"
                     name="email"
                     type="email"
-                    required
                     placeholder="Enter your email"
                     aria-label="Email address for offers"
                     toolparamdescription="Customer email address"

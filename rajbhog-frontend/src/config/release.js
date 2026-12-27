@@ -12,10 +12,7 @@ export const APP_BUILD_TIME =
     : new Date().toISOString();
 
 export const APP_VERSION = `v${APP_SEMVER}`;
-export const APP_VERSION_FULL =
-  APP_COMMIT && APP_COMMIT !== "local"
-    ? `v${APP_SEMVER} (${APP_COMMIT})`
-    : `v${APP_SEMVER}`;
+export const APP_VERSION_FULL = `v${APP_SEMVER}`;
 
 export const APP_BUILD_TITLE = (() => {
   try {
