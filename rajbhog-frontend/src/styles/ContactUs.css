@@ -15,10 +15,10 @@
   --rbc-gold-500: #d99a18;
   --rbc-gold-400: #f4c430;
   --rbc-gold-200: #fde68a;
-  --rbc-cream: #fcf8f2;
-  --rbc-border: #eadcca;
-  --rbc-ink: #1f0e13;
-  --rbc-body: #47373c;
+  --rbc-cream: #f7f4ee;
+  --rbc-border: rgba(31, 27, 22, 0.08);
+  --rbc-ink: #1f1b16;
+  --rbc-body: #5e554a;
   --rbc-muted: #725e63;
   --rbc-green: #15803d;
   --rbc-green-soft: #ecfdf3;
@@ -44,10 +44,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 90px 24px 24px; /* fits cleanly beneath 74px navbar */
+  padding: 88px 24px 24px; /* fits cleanly beneath 74px navbar */
   background:
-    radial-gradient(ellipse 68% 54% at 4% 12%, rgba(139, 30, 63, 0.08) 0%, transparent 56%),
-    radial-gradient(ellipse 56% 50% at 96% 88%, rgba(217, 154, 24, 0.08) 0%, transparent 55%),
     var(--rbc-cream);
   overflow: hidden;
 }
@@ -114,7 +112,6 @@
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(ellipse 80% 55% at 10% 0%, rgba(244, 196, 48, 0.15) 0%, transparent 55%),
     linear-gradient(
       165deg,
       rgba(27, 4, 12, 0.9) 0%,

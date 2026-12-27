@@ -1,7 +1,7 @@
 /* ============================================================
    RAJBHOG — Luxury Heritage Navbar  |  rb-* scope
    Palette: Royal Maroon (#8B1E3F / #4A0D20) + Antique Gold (#C88F19 / #F4C430)
-            + Warm Alabaster Ivory (#FCF8F2)
+            + Warm Alabaster Ivory (#f7f4ee)
    Fonts: Cormorant Garamond (brand display) + Manrope (UI)
    ============================================================ */
 
@@ -11,7 +11,7 @@
   --rbn-gold: #c18514;
   --rbn-gold-bright: #f4c430;
   --rbn-ivory: rgba(252, 248, 242, 0.92);
-  --rbn-ink: #1f0e13;
+  --rbn-ink: #1f1b16;
   --rbn-muted: #6c575e;
   --rbn-border: rgba(139, 30, 63, 0.11);
 
@@ -107,7 +107,7 @@
 
 .rb-maintenance-banner {
   background: linear-gradient(90deg, #4a0d20 0%, #6d1431 55%, #4a0d20 100%);
-  color: #fcf8f2;
+  color: #f7f4ee;
   border-bottom: 1.5px solid rgba(244, 196, 48, 0.45);
   box-shadow: 0 6px 18px rgba(38, 7, 17, 0.16);
   padding: 8px 16px;
@@ -140,7 +140,7 @@
 
 .rb-hours-banner.is-closed {
   background: linear-gradient(90deg, #5b1027 0%, #7a1836 55%, #5b1027 100%);
-  color: #fcf8f2;
+  color: #f7f4ee;
   border-bottom-color: rgba(244, 196, 48, 0.4);
 }
 
@@ -198,7 +198,7 @@
 .rb-maintenance-close {
   background: rgba(255, 255, 255, 0.1);
   border: 1px solid rgba(255, 255, 255, 0.18);
-  color: #fcf8f2;
+  color: #f7f4ee;
   border-radius: 999px;
   width: 24px;
   height: 24px;
@@ -302,7 +302,7 @@
 .rb-promo-modal {
   width: 100%;
   max-width: 500px;
-  background: #fcf8f2;
+  background: #f7f4ee;
   border-radius: 22px;
   overflow: hidden;
   border: 1.5px solid rgba(200, 143, 25, 0.45);
@@ -313,7 +313,7 @@
   position: relative;
   padding: 24px 24px 20px;
   background: linear-gradient(135deg, #4a0d20 0%, #7a1836 60%, #5b1027 100%);
-  color: #fcf8f2;
+  color: #f7f4ee;
   border-bottom: 2px solid #c88f19;
 }
 
@@ -341,7 +341,7 @@
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.24);
   background: rgba(255, 255, 255, 0.12);
-  color: #fcf8f2;
+  color: #f7f4ee;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -887,7 +887,7 @@
   right: 12px;
   z-index: 999;
   border-radius: 22px;
-  background: #fcf8f2;
+  background: #f7f4ee;
   border: 1px solid rgba(139, 30, 63, 0.16);
   box-shadow: 0 24px 60px rgba(31, 6, 15, 0.28);
   padding: 16px;
@@ -920,7 +920,7 @@
   border-radius: 14px;
   border: 1px solid rgba(139, 30, 63, 0.08);
   background: #ffffff;
-  color: #1f0e13;
+  color: #1f1b16;
   font-size: 0.9rem;
   font-weight: 700;
   display: flex;
@@ -1136,7 +1136,7 @@
   border-radius: 999px;
   border: 1px solid rgba(139, 30, 63, 0.22);
   background: #ffffff;
-  color: #1f0e13;
+  color: #1f1b16;
   cursor: pointer;
   font-family: inherit;
   transition: border-color 0.15s ease, background-color 0.15s ease;

@@ -12,7 +12,7 @@
   --dl-gold-600: #b87b0e;
   --dl-gold-400: #f4c430;
   --dl-gold-100: #fef5d8;
-  --dl-cream: #fcf8f2;
+  --dl-cream: #f7f4ee;
   --dl-white: #ffffff;
   --dl-border: #eadfce;
   --dl-ink: #1e0d12;
@@ -57,7 +57,6 @@
   border-radius: 24px;
   padding: 26px 30px;
   background:
-    radial-gradient(ellipse 65% 100% at 96% 0%, rgba(244, 196, 48, 0.2) 0%, transparent 56%),
     linear-gradient(135deg, #1b040c 0%, #3d0a1a 52%, #6d1431 100%);
   border: 1px solid rgba(244, 196, 48, 0.28);
   box-shadow: 0 18px 40px -18px rgba(27, 4, 12, 0.45);

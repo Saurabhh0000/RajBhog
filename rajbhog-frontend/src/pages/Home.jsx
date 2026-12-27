@@ -43,6 +43,7 @@ import {
 import { usePageSeo } from "../utils/usePageSeo";
 import Navbar from "../components/Navbar";
 import PromoDiscountPopup from "../components/PromoDiscountPopup";
+import { APP_VERSION } from "../config/release";
 import "../styles/Home.css";
 
 /* ── Editorial feature images ── */
@@ -1563,14 +1564,15 @@ export default function Home() {
         <div className="hm-footer-bottom">
           <div className="hm-container hm-footer-bottom-inner">
             <span className="hm-footer-copy">
-              © {new Date().getFullYear()} RAJBHOG Stores · Curated by Rohit Kumar ·{" "}
-              <time dateTime="2026-12-27">Updated 27 Dec 2026</time>
+              © {new Date().getFullYear()} RAJBHOG Stores. All rights reserved.
             </span>
             <span className="hm-footer-strip">
               Pure <span className="hm-diamond">◆</span> Trusted{" "}
               <span className="hm-diamond">◆</span> Honest
             </span>
-            <span className="hm-footer-origin">Made with care in Bihar</span>
+            <span className="hm-footer-origin">
+              App {APP_VERSION} · Secured
+            </span>
           </div>
         </div>
       </footer>

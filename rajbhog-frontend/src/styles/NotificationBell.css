@@ -47,7 +47,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 2px solid #fcf8f2;
+  border: 2px solid #f7f4ee;
   box-shadow: 0 2px 6px rgba(139, 30, 63, 0.35);
   box-sizing: border-box;
 }
@@ -198,7 +198,7 @@
 }
 
 .rnb-item:hover {
-  background: #fcf8f2;
+  background: #f7f4ee;
 }
 
 .rnb-item.is-unread {

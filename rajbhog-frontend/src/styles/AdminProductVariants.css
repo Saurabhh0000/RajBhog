@@ -18,7 +18,7 @@
   width: min(440px, 100vw);
   height: 100vh;
   height: 100dvh;
-  background: #fcf8f2;
+  background: #f7f4ee;
   border-left: 1px solid #eadfce;
   box-shadow: -20px 0 50px rgba(27, 4, 12, 0.25);
   display: flex;
@@ -35,7 +35,6 @@
 .rvd-header {
   padding: 18px 20px;
   background:
-    radial-gradient(ellipse 65% 100% at 95% 0%, rgba(244, 196, 48, 0.2) 0%, transparent 60%),
     linear-gradient(135deg, #1b040c 0%, #4c0d21 100%);
   color: #fffaf0;
   display: flex;

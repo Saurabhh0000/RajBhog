@@ -2,7 +2,7 @@
    RAJBHOG — Guest Category Products Page  |  rbpl-* scope
    Palette: Royal Maroon (#8B1E3F / #4C0D21 / #1B040C)
             + Antique Gold (#C18514 / #F4C430)
-            + Warm Sandalwood Cream (#FCF8F2 / #F5EDE2)
+            + Warm Sandalwood Cream (#f7f4ee / #F5EDE2)
             + Cardamom Green (#15803D)
    Fonts: Cormorant Garamond (editorial display) + Manrope (UI)
    ============================================================ */
@@ -17,12 +17,12 @@
   --pl-gold-600: #b87b0e;
   --pl-gold-400: #f4c430;
   --pl-gold-200: #fde68a;
-  --pl-cream: #fcf8f2;
+  --pl-cream: #f7f4ee;
   --pl-cream-alt: #f5ede2;
   --pl-white: #ffffff;
-  --pl-border: #eadcca;
-  --pl-ink: #1f0e13;
-  --pl-body: #47373c;
+  --pl-border: rgba(31, 27, 22, 0.08);
+  --pl-ink: #1f1b16;
+  --pl-body: #5e554a;
   --pl-muted: #725e63;
   --pl-green: #15803d;
   --pl-green-soft: #ecfdf3;
@@ -83,7 +83,6 @@
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(ellipse 65% 65% at 10% 10%, rgba(244, 196, 48, 0.16) 0%, transparent 56%),
     linear-gradient(
       115deg,
       rgba(25, 4, 11, 0.94) 0%,
@@ -332,7 +331,7 @@
   height: 26px;
   border-radius: 50%;
   border: none;
-  background: #eadcca;
+  background: rgba(31, 27, 22, 0.08);
   color: var(--pl-ink);
   display: flex;
   align-items: center;

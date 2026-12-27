@@ -2,7 +2,7 @@
    RAJBHOG — Luxury Editorial Home Page  |  hm-* scope
    Palette: Royal Maroon (#8B1E3F / #4A0D20 / #1E050D)
             + Antique Gold (#C18514 / #F4C430)
-            + Warm Sandalwood Cream (#FCF8F2 / #F5EDE2)
+            + Warm Sandalwood Cream (#f7f4ee / #F5EDE2)
             + Cardamom Green (#15803D) trust accent
    Fonts: Cormorant Garamond (editorial serif display)
           + Manrope (sleek modern geometric-humanist sans)
@@ -1123,7 +1123,7 @@
 
 /* Ordering steps strip */
 .hm-steps-wrap {
-  background: linear-gradient(135deg, #fcf8f2 0%, #f6ede0 100%);
+  background: linear-gradient(135deg, #f7f4ee 0%, #f6ede0 100%);
   border: 1px solid var(--hm-border-strong);
   border-radius: 24px;
   padding: 32px;
@@ -1647,8 +1647,6 @@
   position: relative;
   overflow: hidden;
   background:
-    radial-gradient(ellipse 68% 48% at 8% 0%, rgba(139, 30, 63, 0.58) 0%, transparent 56%),
-    radial-gradient(ellipse 50% 45% at 96% 100%, rgba(201, 138, 22, 0.14) 0%, transparent 55%),
     linear-gradient(155deg, #160309 0%, #2c0814 48%, #4a0e21 100%);
   color: rgba(255, 244, 224, 0.86);
   padding-top: 64px;
@@ -2686,7 +2684,7 @@
   align-items: center;
   padding: 40px 44px;
   border-radius: 26px;
-  background: linear-gradient(135deg, #fcf8f2 0%, #f5ece0 100%);
+  background: linear-gradient(135deg, #f7f4ee 0%, #f5ece0 100%);
   border: 1px solid var(--hm-border-strong);
   box-shadow: var(--hm-shadow-sm);
 }
@@ -2982,7 +2980,7 @@
 /* Reviews section (moved from inline styles + mobile fix) */
 .hm-reviews {
   padding: 56px 0;
-  background: linear-gradient(180deg, #fcf8f2 0%, #f7efe4 100%);
+  background: linear-gradient(180deg, #f7f4ee 0%, #f7efe4 100%);
   border-top: 1px solid #eadfce;
   border-bottom: 1px solid #eadfce;
 }

@@ -92,8 +92,6 @@
 .ucart__page {
   min-height: 100vh;
   background:
-    radial-gradient(ellipse 55% 40% at 5%  5%,  rgba(255,140,40,0.07) 0%, transparent 60%),
-    radial-gradient(ellipse 45% 35% at 95% 95%, rgba(180,80,0,0.05)   0%, transparent 60%),
     var(--uc-bg);
   font-family: var(--uc-font);
   color: var(--uc-t1);

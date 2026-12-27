@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { APP_VERSION } from "../config/release";
 import { ArrowUp, Mail, MapPin, Phone, ShieldCheck, Truck, Wallet } from "lucide-react";
 import "../styles/UserFooter.css";
 
@@ -77,7 +78,7 @@ export default function UserFooter() {
 
         <div className="uf-bottom">
           <p className="uf-copy">
-            © <strong>{year}</strong> RAJBHOG. All rights reserved.
+            © <strong>{year}</strong> RAJBHOG. All rights reserved. · <span>{APP_VERSION}</span>
           </p>
           <button
             type="button"

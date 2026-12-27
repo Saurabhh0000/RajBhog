@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { APP_VERSION } from "../config/release";
 import { ArrowUp, PhoneCall, ShieldAlert, Truck } from "lucide-react";
 import "../styles/DeliveryFooter.css";
 
@@ -67,7 +68,7 @@ export default function DeliveryFooter({ riderProfile }) {
 
         <div className="df-bottom">
           <p className="df-copy">
-            © <strong>{year}</strong> RAJBHOG Fleet Portal
+            © <strong>{year}</strong> RAJBHOG Fleet Portal · <span>{APP_VERSION}</span>
           </p>
 
           <div className="df-meta">

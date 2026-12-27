@@ -80,9 +80,6 @@
 .acm__wrapper {
   min-height: 100vh;
   background:
-    radial-gradient(ellipse 60% 50% at 0% 0%,   rgba(224,123,46,0.07) 0%, transparent 55%),
-    radial-gradient(ellipse 50% 40% at 100% 90%, rgba(26,92,58,0.06)   0%, transparent 55%),
-    radial-gradient(ellipse 40% 30% at 50% 50%,  rgba(200,147,10,0.03) 0%, transparent 60%),
     var(--acm-bg);
   padding: 82px 16px 60px;
   font-family: var(--acm-font);

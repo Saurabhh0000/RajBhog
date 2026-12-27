@@ -16,7 +16,7 @@
   --up-gold-600: #b87b0e;
   --up-gold-400: #f4c430;
   --up-gold-100: #fef5d8;
-  --up-cream: #fcf8f2;
+  --up-cream: #f7f4ee;
   --up-white: #ffffff;
   --up-border: #eadfce;
   --up-ink: #1e0d12;
@@ -52,7 +52,6 @@
   border-radius: 24px;
   padding: 28px 32px;
   background:
-    radial-gradient(ellipse 60% 100% at 96% 0%, rgba(244, 196, 48, 0.22) 0%, transparent 56%),
     linear-gradient(135deg, #1b040c 0%, #3d0a1a 48%, #6d1431 100%);
   border: 1px solid rgba(244, 196, 48, 0.24);
   box-shadow: 0 18px 40px -18px rgba(27, 4, 12, 0.42);
@@ -619,7 +618,6 @@
   overflow: hidden;
   border: 1px solid rgba(244, 196, 48, 0.34);
   background:
-    radial-gradient(ellipse 80% 100% at 100% 0%, rgba(244, 196, 48, 0.24) 0%, transparent 56%),
     linear-gradient(135deg, #1b040c 0%, #4c0d21 55%, #7c1737 100%);
   color: #fffaf0;
   box-shadow: 0 14px 30px -18px rgba(27, 4, 12, 0.52);
@@ -1184,7 +1182,7 @@
 
 .rup-modal-head {
   padding: 16px 20px;
-  background: #fcf8f2;
+  background: #f7f4ee;
   border-bottom: 1px solid var(--up-border);
   display: flex;
   align-items: center;
@@ -1208,7 +1206,7 @@
 
 .rup-modal-foot {
   padding: 14px 20px;
-  background: #fcf8f2;
+  background: #f7f4ee;
   border-top: 1px solid var(--up-border);
   display: flex;
   justify-content: flex-end;
@@ -2353,7 +2351,7 @@
 .rmd-stars-box {
   padding: 18px 14px;
   border-radius: 18px;
-  background: #fcf8f2;
+  background: #f7f4ee;
   border: 1px solid #eadfce;
   text-align: center;
   display: flex;
@@ -2483,7 +2481,7 @@
 
 .rmd-foot {
   padding: 14px 20px;
-  background: #fcf8f2;
+  background: #f7f4ee;
   border-top: 1px solid #eadfce;
   display: flex;
   justify-content: flex-end;
@@ -2629,8 +2627,6 @@
   border-radius: 26px;
   padding: 28px 30px;
   background:
-    radial-gradient(ellipse 55% 110% at 95% 0%, rgba(244, 196, 48, 0.24) 0%, transparent 56%),
-    radial-gradient(ellipse 40% 80% at 0% 100%, rgba(139, 30, 63, 0.42) 0%, transparent 60%),
     linear-gradient(135deg, #1b040c 0%, #3d0a1a 52%, #6d1431 100%);
   border: 1px solid rgba(244, 196, 48, 0.28);
   box-shadow: 0 20px 44px -20px rgba(27, 4, 12, 0.5);
@@ -2870,7 +2866,7 @@
   justify-content: center;
   gap: 8px;
   padding: 16px 20px;
-  background: #fcf8f2;
+  background: #f7f4ee;
   border-bottom: 1px solid #eadfce;
 }
 

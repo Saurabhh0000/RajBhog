@@ -2,7 +2,7 @@
    RAJBHOG — Modern Royal Login Page & Toaster  |  rbl-* scope
    Palette: Royal Maroon (#8B1E3F / #4A0D20 / #1B040C)
             + Antique Gold (#C18514 / #F4C430)
-            + Warm Sandalwood Cream (#FCF8F2 / #F5EDE2)
+            + Warm Sandalwood Cream (#f7f4ee / #F5EDE2)
             + Cardamom Green (#15803D)
    Fonts: Cinzel (brand) + Cormorant Garamond (display) + Manrope (UI)
    ============================================================ */
@@ -19,10 +19,10 @@
   --rbl-gold-400: #f4c430;
   --rbl-gold-200: #fde68a;
   --rbl-gold-100: #fef5d8;
-  --rbl-cream: #fcf8f2;
-  --rbl-border: #eadcca;
-  --rbl-ink: #1f0e13;
-  --rbl-body: #47373c;
+  --rbl-cream: #f7f4ee;
+  --rbl-border: rgba(31, 27, 22, 0.08);
+  --rbl-ink: #1f1b16;
+  --rbl-body: #5e554a;
   --rbl-muted: #725e63;
   --rbl-green: #15803d;
   --rbl-green-soft: #ecfdf3;
@@ -34,11 +34,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: calc(108px + var(--rb-banner-h, 0px)) 24px 44px;
+  padding: calc(108px + var(--rb-banner-h, 0px)) 24px 48px;
   font-family: "Manrope", system-ui, -apple-system, sans-serif;
   background:
-    radial-gradient(ellipse 68% 58% at 8% 18%, rgba(139, 30, 63, 0.08) 0%, transparent 56%),
-    radial-gradient(ellipse 56% 52% at 92% 85%, rgba(217, 154, 24, 0.09) 0%, transparent 55%),
     var(--rbl-cream);
   overflow-x: clip;
 }
@@ -113,7 +111,6 @@
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(ellipse 80% 55% at 10% 10%, rgba(244, 196, 48, 0.15) 0%, transparent 55%),
     linear-gradient(
       165deg,
       rgba(27, 4, 12, 0.88) 0%,
@@ -1043,7 +1040,7 @@
   margin: 0;
   font-size: 0.86rem;
   font-weight: 800;
-  color: #1f0e13;
+  color: #1f1b16;
   line-height: 1.25;
 }
 
@@ -1073,7 +1070,7 @@
 
 .rbl-toast-close:hover {
   background: rgba(31, 14, 19, 0.06);
-  color: #1f0e13;
+  color: #1f1b16;
 }
 
 /* Compatibility button */

@@ -17,7 +17,7 @@
   --pdp-gold-400: #f4c430;
   --pdp-gold-200: #fde68a;
   --pdp-sand: #f4ece0;
-  --pdp-cream: #fcf8f2;
+  --pdp-cream: #f7f4ee;
   --pdp-white: #ffffff;
   --pdp-rule: #eadfce;
   --pdp-ink: #1e0d12;
@@ -71,8 +71,6 @@
   position: relative;
   overflow: hidden;
   background:
-    radial-gradient(ellipse 75% 60% at 22% 18%, rgba(255, 255, 255, 0.85) 0%, transparent 60%),
-    radial-gradient(ellipse 65% 55% at 88% 85%, rgba(217, 154, 24, 0.08) 0%, transparent 60%),
     var(--pdp-sand);
   display: flex;
   flex-direction: column;
@@ -753,7 +751,6 @@
 ══════════════════════════════════════════════════════════ */
 .pdp-promise {
   background:
-    radial-gradient(ellipse 60% 90% at 50% 0%, rgba(244, 196, 48, 0.12) 0%, transparent 65%),
     linear-gradient(135deg, #1b040c 0%, #3a0918 52%, #520d22 100%);
   padding: 40px 0;
   color: #fff8ec;
