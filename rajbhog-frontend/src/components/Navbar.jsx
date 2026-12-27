@@ -236,7 +236,11 @@ export default function Navbar({
 
             {role && (
               <>
-                {role === "CUSTOMER" && <CustomerLocationPicker />}
+                {role === "CUSTOMER" && (
+                  <div className="rb-loc-desktop">
+                    <CustomerLocationPicker />
+                  </div>
+                )}
 
                 {role === "DELIVERY_BOY" && typeof onToggleDuty === "function" && (
                   <button
@@ -309,6 +313,11 @@ export default function Navbar({
           role && expanded ? "is-expanded" : ""
         }`}
       >
+        {role === "CUSTOMER" && (
+          <div className="rb-loc-mobile-bar">
+            <CustomerLocationPicker />
+          </div>
+        )}
         <MaintenanceBanner />
         <ServiceHoursBanner />
         <PromoBannerBar />

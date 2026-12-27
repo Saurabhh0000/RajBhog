@@ -1073,7 +1073,56 @@
   }
 
   .rb-navbar-inner {
-    padding: 0 16px;
+    padding: 0 12px;
+    gap: 8px;
+  }
+
+  .rb-navbar-right {
+    gap: 6px;
+  }
+
+  .rb-brand-btn {
+    gap: 6px;
+  }
+
+  .rb-loc-desktop {
+    display: none;
+  }
+
+  .rb-loc-mobile-bar {
+    display: block;
+    width: 100%;
+    padding: 6px 12px;
+    background: #faf7f2;
+    border-bottom: 1px solid rgba(31, 27, 22, 0.08);
+  }
+
+  .rb-loc-mobile-bar .rb-loc-pill {
+    width: 100%;
+    max-width: 100%;
+    height: 36px;
+    padding: 0 12px;
+    justify-content: space-between;
+    border-radius: 12px;
+    background: #ffffff;
+  }
+
+  .rb-loc-mobile-bar .rb-loc-text {
+    flex: 1;
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .rb-loc-mobile-bar .rb-loc-kicker {
+    display: inline;
+    font-size: 0.66rem;
+    white-space: nowrap;
+  }
+
+  .rb-loc-mobile-bar .rb-loc-val {
+    max-width: none;
+    font-size: 0.78rem;
   }
 
   .rb-mobile-menu-btn {
@@ -1452,6 +1501,15 @@
     font-size: 0.72rem;
     max-width: 82px;
   }
+}
+
+.rb-loc-desktop {
+  display: inline-flex;
+  align-items: center;
+}
+
+.rb-loc-mobile-bar {
+  display: none;
 }
 
 /* Brand Logo Image in Navbar */

@@ -33,7 +33,7 @@
   .user-main,
   .user-main.expanded {
     margin-left: 0 !important;
-    margin-top: 64px; /* matches mobile Navbar */
+    margin-top: calc(64px + var(--rb-banner-h, 0px)); /* matches mobile Navbar + location bar + banners */
   }
 
   .main-content {
