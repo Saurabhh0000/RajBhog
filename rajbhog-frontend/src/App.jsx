@@ -1,6 +1,9 @@
+import { lazy, Suspense } from "react";
 import toastLib, { Toaster, resolveValue } from "react-hot-toast";
 import { AlertCircle, CheckCircle2, Info, X } from "lucide-react";
 import AppRoutes from "./routes/AppRoutes";
+
+const CookieConsent = lazy(() => import("./components/CookieConsent"));
 
 function ToastGlyph({ type }) {
   if (type === "success") {
@@ -66,6 +69,9 @@ export default function App() {
         )}
       </Toaster>
       <AppRoutes />
+      <Suspense fallback={null}>
+        <CookieConsent />
+      </Suspense>
     </>
   );
 }

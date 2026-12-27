@@ -265,7 +265,7 @@ export default function ProductList() {
       <main className="rbpl-page">
         {/* ══════════ EDITORIAL CATEGORY HERO ══════════ */}
         <section className="rbpl-hero">
-          <img src={bannerImg} alt="" className="rbpl-hero-bg" aria-hidden="true" />
+          <img src={bannerImg} alt={`${title} — RAJBHOG grocery aisle banner`} className="rbpl-hero-bg" />
           <div className="rbpl-hero-scrim" aria-hidden="true" />
           <span className="rbpl-hero-watermark" aria-hidden="true">
             {title.split(" ")[0].toUpperCase()}

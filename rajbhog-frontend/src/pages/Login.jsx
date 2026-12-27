@@ -500,9 +500,8 @@ export default function Login() {
           <section className="rbl-showcase" aria-label="About RAJBHOG">
             <img
               src={heroEssentialsImg}
-              alt=""
+              alt="RAJBHOG pure mustard oil, spices, and Indian pantry showcase"
               className="rbl-showcase-bg"
-              aria-hidden="true"
             />
             <div className="rbl-showcase-scrim" aria-hidden="true" />
 

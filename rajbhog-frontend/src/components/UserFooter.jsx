@@ -20,7 +20,7 @@ export default function UserFooter() {
           <div className="uf-col uf-col--brand">
             <Link to="/user/dashboard" className="uf-brand">
               <span className="uf-brand-row">
-                <img src="/rajbhog-brand-logo.png" alt="" className="uf-brand-logo" aria-hidden="true" />
+                <img src="/rajbhog-brand-logo.png" alt="RAJBHOG brand logo" className="uf-brand-logo" />
                 <span className="uf-brand-lockup">
                   <span className="uf-brand-word">
                     <span className="uf-word-raj">RAJ</span>

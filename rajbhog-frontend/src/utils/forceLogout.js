@@ -5,11 +5,26 @@ let redirecting = false;
 export const DEACTIVATED_MSG =
   "Your delivery partner account has been deactivated. Please contact the store admin.";
 
+function notifyServerLogout() {
+  try {
+    const base = import.meta.env.VITE_API_BASE_URL || "";
+    if (base) {
+      fetch(`${base}/api/auth/logout`, {
+        method: "POST",
+        credentials: "include",
+      }).catch(() => {});
+    }
+  } catch {
+    // Ignore network errors during logout cleanup
+  }
+}
+
 /**
  * Clears active login session keys while preserving device preferences
  * such as last-used sign-in method and visitor tracking key.
  */
 export function clearAuthSession() {
+  notifyServerLogout();
   try {
     localStorage.removeItem("token");
     localStorage.removeItem("role");
@@ -30,6 +45,7 @@ export function forceLogoutDeactivated(message = DEACTIVATED_MSG) {
   if (redirecting) return;
   redirecting = true;
 
+  notifyServerLogout();
   try {
     localStorage.removeItem("token");
     localStorage.removeItem("role");
@@ -44,7 +60,7 @@ export function forceLogoutDeactivated(message = DEACTIVATED_MSG) {
     duration: 5000,
   });
 
-  window.setTimeout(() => {
-    window.location.replace("/login?reason=deactivated");
-  }, 400);
+  setTimeout(() => {
+    window.location.href = "/login";
+  }, 300);
 }

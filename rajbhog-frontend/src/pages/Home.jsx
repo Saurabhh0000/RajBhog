@@ -45,6 +45,7 @@ import { usePageSeo } from "../utils/usePageSeo";
 import Navbar from "../components/Navbar";
 import PromoDiscountPopup from "../components/PromoDiscountPopup";
 import { APP_BUILD_TITLE, APP_VERSION_FULL } from "../config/release";
+import { openCookieSettingsModal } from "../utils/cookieManager";
 import "../styles/Home.css";
 
 /* ── Editorial feature images ── */
@@ -745,7 +746,7 @@ export default function Home() {
                   >
                     <img
                       src={cat.image}
-                      alt=""
+                      alt={`${cat.title} grocery essentials`}
                       width={160}
                       height={160}
                       loading="lazy"
@@ -877,7 +878,7 @@ export default function Home() {
                 >
                   <img
                     src={item.image}
-                    alt=""
+                    alt={`${item.title} — ${item.offer}`}
                     className="hm-promo-img"
                     width={480}
                     height={320}
@@ -1572,6 +1573,22 @@ export default function Home() {
                   </li>
                   <li>
                     <Link to="/terms">Terms &amp; Conditions</Link>
+                  </li>
+                  <li>
+                    <button
+                      type="button"
+                      onClick={openCookieSettingsModal}
+                      style={{
+                        background: "none",
+                        border: "none",
+                        padding: 0,
+                        color: "inherit",
+                        font: "inherit",
+                        cursor: "pointer",
+                      }}
+                    >
+                      Cookie Settings
+                    </button>
                   </li>
                   <li>
                     <a href="/sitemap.xml">Sitemap</a>

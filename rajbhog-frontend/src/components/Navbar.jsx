@@ -155,11 +155,10 @@ export default function Navbar({
             >
               <img
                 src="/rajbhog-brand-logo.png"
-                alt=""
+                alt="RAJBHOG brand logo"
                 width={48}
                 height={48}
                 className="rb-brand-logo"
-                aria-hidden="true"
               />
               <span className="rb-brand-text">
                 <span className="rb-brand-word">
@@ -313,11 +312,6 @@ export default function Navbar({
           role && expanded ? "is-expanded" : ""
         }`}
       >
-        {role === "CUSTOMER" && (
-          <div className="rb-loc-mobile-bar">
-            <CustomerLocationPicker />
-          </div>
-        )}
         <MaintenanceBanner />
         <ServiceHoursBanner />
         <PromoBannerBar />

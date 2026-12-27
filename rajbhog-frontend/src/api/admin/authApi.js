@@ -2,6 +2,7 @@ import axios from "axios";
 
 const authApi = axios.create({
   baseURL: `${import.meta.env.VITE_API_BASE_URL}/api/auth`,
+  withCredentials: true,
   headers: {
     "Content-Type": "application/json",
   },
@@ -15,3 +16,9 @@ export const verifyOtp = (email, otp) =>
 
 export const googleLogin = (idToken) =>
   authApi.post("/google", { idToken });
+
+export const getCookieSession = () =>
+  authApi.get("/session");
+
+export const logoutSession = () =>
+  authApi.post("/logout");

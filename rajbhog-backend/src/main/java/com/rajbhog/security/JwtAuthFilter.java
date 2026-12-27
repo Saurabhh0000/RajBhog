@@ -27,6 +27,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
     private final UserRepository userRepository;
+    private final CookieService cookieService;
 
     @Override
     protected void doFilterInternal(
@@ -36,10 +37,15 @@ public class JwtAuthFilter extends OncePerRequestFilter {
     ) throws ServletException, IOException {
 
         String header = request.getHeader("Authorization");
+        String token = null;
 
         if (header != null && header.startsWith("Bearer ")) {
+            token = header.substring(7);
+        } else {
+            token = cookieService.extractAuthCookie(request);
+        }
 
-            String token = header.substring(7);
+        if (token != null) {
 
             if (jwtService.isValid(token)) {
 

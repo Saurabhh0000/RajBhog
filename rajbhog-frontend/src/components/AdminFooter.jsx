@@ -29,7 +29,7 @@ export default function AdminFooter() {
         <div className="af-top">
           <div className="af-brand-col">
             <Link to={adminRoute("dashboard")} className="af-brand" aria-label="RAJBHOG Admin Dashboard">
-              <img src="/rajbhog-brand-logo.png" alt="" className="af-brand-logo" aria-hidden="true" />
+              <img src="/rajbhog-brand-logo.png" alt="RAJBHOG brand logo" className="af-brand-logo" />
               <span className="af-brand-lockup">
                 <span className="af-brand-word">
                   <span className="af-word-raj">RAJ</span>

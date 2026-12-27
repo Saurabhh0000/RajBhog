@@ -1086,43 +1086,26 @@
   }
 
   .rb-loc-desktop {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .rb-loc-desktop .rb-loc-pill {
+    width: 38px;
+    height: 38px;
+    max-width: 38px;
+    padding: 0;
+    justify-content: center;
+    border-radius: 50%;
+  }
+
+  .rb-loc-desktop .rb-loc-text,
+  .rb-loc-desktop .rb-loc-caret {
     display: none;
   }
 
   .rb-loc-mobile-bar {
-    display: block;
-    width: 100%;
-    padding: 6px 12px;
-    background: #faf7f2;
-    border-bottom: 1px solid rgba(31, 27, 22, 0.08);
-  }
-
-  .rb-loc-mobile-bar .rb-loc-pill {
-    width: 100%;
-    max-width: 100%;
-    height: 36px;
-    padding: 0 12px;
-    justify-content: space-between;
-    border-radius: 12px;
-    background: #ffffff;
-  }
-
-  .rb-loc-mobile-bar .rb-loc-text {
-    flex: 1;
-    flex-direction: row;
-    align-items: center;
-    gap: 6px;
-  }
-
-  .rb-loc-mobile-bar .rb-loc-kicker {
-    display: inline;
-    font-size: 0.66rem;
-    white-space: nowrap;
-  }
-
-  .rb-loc-mobile-bar .rb-loc-val {
-    max-width: none;
-    font-size: 0.78rem;
+    display: none;
   }
 
   .rb-mobile-menu-btn {
@@ -1140,14 +1123,6 @@
   }
 
   .rb-profile {
-    width: 38px;
-    height: 38px;
-    padding: 0;
-    justify-content: center;
-  }
-
-  .rb-profile-name,
-  .rb-role-badge {
     display: none;
   }
 

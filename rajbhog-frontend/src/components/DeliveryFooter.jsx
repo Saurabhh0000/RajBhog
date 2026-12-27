@@ -28,7 +28,7 @@ export default function DeliveryFooter({ riderProfile }) {
         <div className="df-top">
           <div className="df-brand-col">
             <Link to="/delivery/dashboard" className="df-brand">
-              <img src="/rajbhog-brand-logo.png" alt="" className="df-brand-logo" aria-hidden="true" />
+              <img src="/rajbhog-brand-logo.png" alt="RAJBHOG brand logo" className="df-brand-logo" />
               <span className="df-brand-lockup">
                 <span className="df-brand-word">
                   <span className="df-word-raj">RAJ</span>

@@ -157,9 +157,8 @@ export default function ContactUs() {
             <aside className="rbc-info-card">
               <img
                 src={ctaKitchenBannerImg}
-                alt=""
+                alt="RAJBHOG kitchen staples and pantry essentials banner"
                 className="rbc-info-bg"
-                aria-hidden="true"
               />
               <div className="rbc-info-scrim" aria-hidden="true" />
 
