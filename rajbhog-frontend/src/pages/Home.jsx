@@ -7,6 +7,7 @@ import {
   ArrowUp,
   Award,
   BadgeCheck,
+  CheckCircle2,
   Clock,
   CreditCard,
   Flame,
