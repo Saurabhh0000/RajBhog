@@ -1,5 +1,5 @@
 // src/pages/Home.jsx
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import {
@@ -23,6 +23,7 @@ import {
   Minus,
   Package,
   Phone,
+  Play,
   Plus,
   ShieldCheck,
   ShoppingBag,
@@ -32,6 +33,8 @@ import {
   Truck,
   Zap,
 } from "lucide-react";
+
+const CinematicIntro = lazy(() => import("../components/CinematicIntro"));
 import { getCategories } from "../api/public/categoryApi";
 import { getProductsByCategorySlug } from "../api/public/productApi";
 import { getVariantsByProduct } from "../api/public/variantApi";
@@ -235,50 +238,62 @@ const PROMO_HIGHLIGHTS = [
 /* ── Why Rajbhog pillars ── */
 const WHY_PILLARS = [
   {
-    Icon: ShieldCheck,
-    title: "Pure & Authentic",
-    desc: "Edible oils, ghee and grains sourced with strict purity checks before reaching your shelf.",
+    Icon: BadgeCheck,
+    title: "Quality Products",
+    desc: "Hand-selected grains, cold-pressed oils, and whole spices checked for everyday purity.",
     tone: "amber",
   },
   {
-    Icon: BadgeCheck,
-    title: "Quality Assured",
-    desc: "Fresh stock checked carefully so every pack you open meets family standards.",
+    Icon: ShoppingBag,
+    title: "Everyday Essentials",
+    desc: "16+ curated kitchen and household categories stocked fresh for Indian family cooking.",
     tone: "green",
   },
   {
-    Icon: Store,
-    title: "Neighbourhood Trust",
-    desc: "The warmth and accountability of your local kirana with modern online ease.",
+    Icon: Zap,
+    title: "Convenient Ordering",
+    desc: "Sign in with passwordless OTP or Google and check out with UPI, Cards, Wallet, or COD.",
     tone: "blue",
   },
   {
-    Icon: IndianRupee,
-    title: "Fair Honest Pricing",
-    desc: "Transparent everyday rates with seasonal coupons and zero hidden charges.",
+    Icon: Truck,
+    title: "Reliable Local Delivery",
+    desc: "Same-day 10 km doorstep delivery across Nokha & Sasaram from 7:00 AM to 9:30 PM.",
     tone: "rose",
+  },
+  {
+    Icon: Heart,
+    title: "Customer-first Service",
+    desc: "4-digit OTP handover security, live rider tracking, and instant wallet refunds.",
+    tone: "amber",
   },
 ];
 
-/* ── How ordering works ── */
+/* ── How ordering works (4-step Delivery Journey) ── */
 const ORDER_STEPS = [
   {
     step: "01",
     Icon: ShoppingBag,
-    title: "Browse Essentials",
-    desc: "Explore 16+ categories and add daily kitchen needs to your cart.",
+    title: "Browse products",
+    desc: "Explore 16+ grocery aisles from pure desi ghee to whole spices.",
   },
   {
     step: "02",
-    Icon: CreditCard,
-    title: "Simple Checkout",
-    desc: "Apply coupons and pay securely via UPI, card, net banking or COD.",
+    Icon: Plus,
+    title: "Add products to cart",
+    desc: "Pick pack sizes and quantities with live stock availability.",
   },
   {
     step: "03",
+    Icon: CreditCard,
+    title: "Place your order",
+    desc: "Apply coupons and pay securely via UPI, Card, Wallet, or COD.",
+  },
+  {
+    step: "04",
     Icon: Truck,
-    title: "Doorstep Delivery",
-    desc: "Track your order live from packing straight to your kitchen door.",
+    title: "Receive your delivery",
+    desc: "Track your rider live within 10 km and verify with your 4-digit OTP.",
   },
 ];
 
@@ -334,6 +349,18 @@ export default function Home() {
   const [activeGroup, setActiveGroup] = useState("all");
   const [showAllCats, setShowAllCats] = useState(false);
   const [addingProductId, setAddingProductId] = useState(null);
+  const [addedProductId, setAddedProductId] = useState(null);
+  const [featuredQty, setFeaturedQty] = useState({});
+  const [showIntro, setShowIntro] = useState(() => {
+    try {
+      const reduced =
+        typeof window !== "undefined" &&
+        window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      return !reduced && !sessionStorage.getItem("rb_intro_seen");
+    } catch {
+      return false;
+    }
+  });
   const [openFaq, setOpenFaq] = useState(0);
   const [showTopBtn, setShowTopBtn] = useState(false);
   const [leadEmail, setLeadEmail] = useState("");
@@ -345,7 +372,61 @@ export default function Home() {
       return false;
     }
   });
+  const pageRef = useRef(null);
   const navigate = useNavigate();
+
+  /* Scroll-triggered GSAP cinematic motion (lazy-loaded, reduced-motion safe) */
+  useEffect(() => {
+    const reduced =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) return undefined;
+
+    let ctx;
+    let cancelled = false;
+
+    Promise.all([import("gsap"), import("gsap/ScrollTrigger")]).then(
+      ([{ default: gsap }, { ScrollTrigger }]) => {
+        if (cancelled || !pageRef.current) return;
+        gsap.registerPlugin(ScrollTrigger);
+        ctx = gsap.context(() => {
+          gsap.utils.toArray(".hm-reveal").forEach((el) => {
+            gsap.fromTo(
+              el,
+              { y: 28, opacity: 0 },
+              {
+                y: 0,
+                opacity: 1,
+                duration: 0.72,
+                ease: "power3.out",
+                scrollTrigger: {
+                  trigger: el,
+                  start: "top 86%",
+                  once: true,
+                },
+              }
+            );
+          });
+
+          gsap.to(".hm-parallax-img", {
+            yPercent: -8,
+            ease: "none",
+            scrollTrigger: {
+              trigger: ".hm-commercial",
+              start: "top bottom",
+              end: "bottom top",
+              scrub: true,
+            },
+          });
+        }, pageRef);
+      }
+    );
+
+    return () => {
+      cancelled = true;
+      ctx?.revert();
+    };
+  }, []);
 
   /* Track anonymous website visit once per session for marketing analytics */
   useEffect(() => {
@@ -520,6 +601,7 @@ export default function Home() {
     e.stopPropagation();
     const variant = product.defaultVariant;
     if (!variant || Number(variant.stock || 0) <= 0) return;
+    const qty = Math.max(1, Math.min(10, Number(featuredQty[product.id] || 1)));
 
     const token = localStorage.getItem("token");
     const isLoggedIn = token && token !== "undefined" && token !== "null";
@@ -527,7 +609,7 @@ export default function Home() {
     if (!isLoggedIn) {
       localStorage.setItem(
         "pendingCart",
-        JSON.stringify({ productVariantId: variant.id, quantity: 1 }),
+        JSON.stringify({ productVariantId: variant.id, quantity: qty }),
       );
       toast.error("Please sign in to add items to your cart");
       navigate("/login", { state: { redirectTo: "/" } });
@@ -539,14 +621,25 @@ export default function Home() {
       await addToCart({
         productId: product.id,
         variantId: variant.id,
-        quantity: 1,
+        quantity: qty,
       });
-      toast.success("Added to cart");
+      setAddedProductId(product.id);
+      setTimeout(() => setAddedProductId((prev) => (prev === product.id ? null : prev)), 1600);
+      toast.success(`Added ${qty} × ${product.name} to cart`);
     } catch {
       toast.error("Failed to add item to cart");
     } finally {
       setAddingProductId(null);
     }
+  };
+
+  const updateFeaturedQty = (e, productId, delta, maxStock) => {
+    e.stopPropagation();
+    setFeaturedQty((prev) => {
+      const cur = Number(prev[productId] || 1);
+      const next = Math.max(1, Math.min(Math.min(10, maxStock || 10), cur + delta));
+      return { ...prev, [productId]: next };
+    });
   };
 
   const scrollToCategories = () => {
@@ -560,14 +653,19 @@ export default function Home() {
   };
 
   return (
-    <div className="hm-page">
+    <div ref={pageRef} className="hm-page">
+      {showIntro && (
+        <Suspense fallback={null}>
+          <CinematicIntro onComplete={() => setShowIntro(false)} />
+        </Suspense>
+      )}
       <a href="#main-content" className="hm-skip-link">
         Skip to main content
       </a>
       <Navbar />
 
       <main id="main-content" className="hm-main">
-        {/* ═══════════════ 1. COMPACT HERO ═══════════════ */}
+        {/* ═══════════════ 1. CINEMATIC HERO ═══════════════ */}
         <section className="hm-hero hm-hero--compact">
           <div className="hm-hero-glow hm-hero-glow--1" aria-hidden="true" />
           <div className="hm-hero-glow hm-hero-glow--2" aria-hidden="true" />
@@ -581,18 +679,18 @@ export default function Home() {
             <div className="hm-hero-copy">
               <div className="hm-eyebrow hm-eyebrow--dark">
                 <Sparkles size={13} />
-                <span>Pure · Trusted · Honest</span>
+                <span>Everyday Kirana, Delivered with Care</span>
               </div>
 
               <h1 id="hero-heading" className="hm-hero-title">
-                Your trusted{" "}
-                <em className="hm-hero-accent">Kirana Store</em> for daily
-                essentials
+                Bringing the{" "}
+                <em className="hm-hero-accent">Goodness</em> of Every Day.
               </h1>
 
               <p className="hm-hero-sub">
-                Cold-pressed oils, aged grains, aromatic spices and everyday
-                household essentials — delivered fresh from Nokha to your door.
+                Your everyday essentials, carefully selected and delivered with
+                care — pure desi ghee, cold-pressed oils, grains, and whole
+                spices from Nokha to your kitchen.
               </p>
 
               <div className="hm-hero-actions">
@@ -601,8 +699,24 @@ export default function Home() {
                   className="hm-btn hm-btn--gold"
                   onClick={scrollToCategories}
                 >
-                  <span>Shop Essentials</span>
+                  <span>Explore Products</span>
                   <ArrowRight size={17} />
+                </button>
+                <button
+                  type="button"
+                  className="hm-btn hm-btn--outline-gold"
+                  onClick={() => navigate("/products/edible-oils-ghee")}
+                >
+                  <span>Shop Now</span>
+                </button>
+                <button
+                  type="button"
+                  className="hm-btn hm-btn--ghost-light"
+                  onClick={() => setShowIntro(true)}
+                  aria-label="Replay cinematic brand introduction"
+                >
+                  <Play size={14} />
+                  <span>Brand Film</span>
                 </button>
               </div>
 
@@ -663,7 +777,64 @@ export default function Home() {
           </div>
         </section>
 
-        {/* ═══════════════ 2. CATEGORIES (COMPACT) ═══════════════ */}
+        {/* ═══════════════ 2. BRAND STORY ═══════════════ */}
+        <section className="hm-story hm-reveal" aria-labelledby="story-heading">
+          <div className="hm-container hm-story-grid">
+            <div className="hm-story-copy">
+              <div className="hm-eyebrow">
+                <Heart size={12} />
+                <span>Our Heritage</span>
+              </div>
+              <h2 id="story-heading" className="hm-section-title">
+                More Than Groceries. A Promise of <em>Goodness.</em>
+              </h2>
+              <p className="hm-story-lead">
+                Every Indian kitchen deserves ingredients that smell of harvest,
+                purity, and care. At RAJBHOG, we hand-check staples each morning
+                so your family receives the exact quality you would pick
+                yourself.
+              </p>
+              <div className="hm-story-points">
+                <div>
+                  <strong>Quality &amp; Freshness</strong>
+                  <span>Verified stocks rotated daily — never stale.</span>
+                </div>
+                <div>
+                  <strong>Family Convenience</strong>
+                  <span>16+ aisles ordered in under two minutes.</span>
+                </div>
+                <div>
+                  <strong>Care in Every Delivery</strong>
+                  <span>4-digit OTP handover within 10 km of Nokha.</span>
+                </div>
+              </div>
+            </div>
+            <div className="hm-story-visual">
+              <div className="hm-story-frame hm-story-frame--main">
+                <img
+                  src={kitchenPantryImg}
+                  alt="RAJBHOG handpicked Indian pantry staples and pulses"
+                  width={540}
+                  height={400}
+                  loading="lazy"
+                  decoding="async"
+                />
+              </div>
+              <div className="hm-story-frame hm-story-frame--inset">
+                <img
+                  src={kitchenSpicesImg}
+                  alt="Freshly ground Indian spices and whole masalas"
+                  width={320}
+                  height={240}
+                  loading="lazy"
+                  decoding="async"
+                />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════ 3. CATEGORIES (COMPACT) ═══════════════ */}
         <section id="categories" className="hm-categories">
           <span className="hm-bg-word hm-bg-word--categories" aria-hidden="true">
             ESSENTIALS
@@ -792,12 +963,22 @@ export default function Home() {
               <div className="hm-prod-grid">
                 {featuredProducts.map((product) => {
                   const v = product.defaultVariant;
-                  const outOfStock = !v || Number(v.stock || 0) <= 0;
+                  const stockNum = Number(v?.stock || 0);
+                  const outOfStock = !v || stockNum <= 0;
                   const busy = addingProductId === product.id;
+                  const justAdded = addedProductId === product.id;
+                  const qty = Number(featuredQty[product.id] || 1);
+                  const origPrice = Number(v?.mrp || v?.originalPrice || 0);
+                  const salePrice = Number(v?.price || 0);
+                  const discountPct =
+                    origPrice > salePrice && salePrice > 0
+                      ? Math.round(((origPrice - salePrice) / origPrice) * 100)
+                      : 0;
+
                   return (
                     <article
                       key={product.id ?? product.slug}
-                      className="hm-prod-card"
+                      className="hm-prod-card hm-reveal"
                       onClick={() => navigate(`/product/${product.slug}`)}
                     >
                       <div className="hm-prod-media">
@@ -815,39 +996,86 @@ export default function Home() {
                             <Package size={32} />
                           </div>
                         )}
-                        <span className="hm-prod-pill">
-                          {outOfStock ? "Out of stock" : "Available"}
+                        <span className={`hm-prod-pill ${outOfStock ? "is-out" : ""}`}>
+                          {outOfStock ? "Out of stock" : "In Stock"}
                         </span>
+                        {discountPct > 0 && (
+                          <span className="hm-prod-discount">
+                            {discountPct}% OFF
+                          </span>
+                        )}
                       </div>
                       <div className="hm-prod-body">
                         <h3>{product.name}</h3>
                         {v ? (
                           <div className="hm-prod-meta">
                             <span className="hm-prod-size">{v.unit}</span>
-                            <strong className="hm-prod-price">
-                              ₹{Number(v.price).toLocaleString("en-IN")}
-                            </strong>
+                            <div className="hm-prod-pricing">
+                              {origPrice > salePrice && (
+                                <span className="hm-prod-mrp">
+                                  ₹{origPrice.toLocaleString("en-IN")}
+                                </span>
+                              )}
+                              <strong className="hm-prod-price">
+                                ₹{salePrice.toLocaleString("en-IN")}
+                              </strong>
+                            </div>
                           </div>
                         ) : (
                           product.description && <p>{product.description}</p>
                         )}
                         <div className="hm-prod-actions">
                           {v ? (
-                            <button
-                              type="button"
-                              className="hm-prod-add-btn"
-                              disabled={outOfStock || busy}
-                              onClick={(e) => handleAddFeaturedToCart(e, product)}
-                            >
-                              <ShoppingBag size={14} />
-                              <span>
-                                {busy
-                                  ? "Adding…"
-                                  : outOfStock
-                                    ? "Out of stock"
-                                    : "Add"}
-                              </span>
-                            </button>
+                            <div className="hm-prod-action-row">
+                              {!outOfStock && (
+                                <div
+                                  className="hm-prod-qty"
+                                  onClick={(e) => e.stopPropagation()}
+                                >
+                                  <button
+                                    type="button"
+                                    aria-label="Decrease quantity"
+                                    onClick={(e) => updateFeaturedQty(e, product.id, -1, stockNum)}
+                                    disabled={qty <= 1}
+                                  >
+                                    <Minus size={12} />
+                                  </button>
+                                  <span>{qty}</span>
+                                  <button
+                                    type="button"
+                                    aria-label="Increase quantity"
+                                    onClick={(e) => updateFeaturedQty(e, product.id, 1, stockNum)}
+                                    disabled={qty >= Math.min(10, stockNum)}
+                                  >
+                                    <Plus size={12} />
+                                  </button>
+                                </div>
+                              )}
+                              <button
+                                type="button"
+                                className={`hm-prod-add-btn ${justAdded ? "is-added" : ""}`}
+                                disabled={outOfStock || busy}
+                                onClick={(e) => handleAddFeaturedToCart(e, product)}
+                              >
+                                {justAdded ? (
+                                  <>
+                                    <CheckCircle2 size={14} />
+                                    <span>Added</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <ShoppingBag size={14} />
+                                    <span>
+                                      {busy
+                                        ? "Adding…"
+                                        : outOfStock
+                                          ? "Out of stock"
+                                          : "Add to Cart"}
+                                    </span>
+                                  </>
+                                )}
+                              </button>
+                            </div>
                           ) : (
                             <span className="hm-prod-cta">
                               View options <ArrowRight size={13} />
@@ -862,6 +1090,65 @@ export default function Home() {
             </div>
           </section>
         )}
+
+        {/* ═══════════════ 4B. CINEMATIC PRODUCT ADVERTISEMENT ═══════════════ */}
+        <section className="hm-commercial" aria-labelledby="commercial-heading">
+          <div className="hm-container hm-commercial-grid">
+            <div className="hm-commercial-copy hm-reveal">
+              <div className="hm-eyebrow hm-eyebrow--dark">
+                <Flame size={12} />
+                <span>Macro Craft &amp; Purity</span>
+              </div>
+              <h2 id="commercial-heading" className="hm-commercial-title">
+                Quality You Can Taste. <em>Care You Can Trust.</em>
+              </h2>
+              <p className="hm-commercial-sub">
+                From golden cold-pressed mustard oil and sun-dried whole red
+                chillies to aged aromatic basmati — every pack is sealed fresh
+                and verified before it leaves our Nokha store.
+              </p>
+              <div className="hm-commercial-tags">
+                <span>Golden Mustard Oil</span>
+                <span>Whole Spices &amp; Turmeric</span>
+                <span>Aged Basmati Grains</span>
+                <span>Stone-Ground Atta</span>
+              </div>
+            </div>
+            <div className="hm-commercial-stage">
+              <div className="hm-commercial-photo hm-commercial-photo--tall">
+                <img
+                  src={kitchenGrainsImg}
+                  alt="Falling basmati rice grains and everyday pulses"
+                  className="hm-parallax-img"
+                  width={420}
+                  height={500}
+                  loading="lazy"
+                  decoding="async"
+                />
+              </div>
+              <div className="hm-commercial-photo hm-commercial-photo--top">
+                <img
+                  src={kitchenOilsImg}
+                  alt="Golden cold-pressed mustard oil and pure desi ghee"
+                  width={360}
+                  height={240}
+                  loading="lazy"
+                  decoding="async"
+                />
+              </div>
+              <div className="hm-commercial-photo hm-commercial-photo--bot">
+                <img
+                  src={kitchenSpicesImg}
+                  alt="Red chilli, turmeric, and coriander spices"
+                  width={360}
+                  height={240}
+                  loading="lazy"
+                  decoding="async"
+                />
+              </div>
+            </div>
+          </div>
+        </section>
 
         {/* ═══════════════ 4. ONE OFFERS ROW ═══════════════ */}
         <section className="hm-highlights">
@@ -935,7 +1222,13 @@ export default function Home() {
             </div>
 
             <div className="hm-steps-wrap">
-              <div className="hm-steps-grid">
+              <div className="hm-steps-head hm-reveal">
+                <h3>
+                  Your Daily Essentials, <em>Just a Few Clicks Away.</em>
+                </h3>
+                <p>4 simple steps from our shelves to your kitchen door.</p>
+              </div>
+              <div className="hm-steps-grid hm-steps-grid--4">
                 {ORDER_STEPS.map((item) => {
                   const Icon = item.Icon;
                   return (

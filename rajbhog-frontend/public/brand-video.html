@@ -1,0 +1,663 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>RAJBHOG — Cinematic Brand Film Studio</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600;1,700&family=Manrope:wght@500;600;700;800&family=Noto+Sans+Devanagari:wght@600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #120308;
+        --panel: #1c070f;
+        --border: rgba(244, 196, 48, 0.18);
+        --gold: #f4c430;
+        --gold-soft: #fde68a;
+        --maroon: #8b1e3f;
+        --text: #fff8eb;
+        --muted: rgba(255, 248, 235, 0.68);
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100svh;
+        background: radial-gradient(circle at 50% 0%, #2a0714 0%, var(--bg) 65%);
+        color: var(--text);
+        font-family: "Manrope", system-ui, sans-serif;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 24px 16px 40px;
+      }
+      .studio-head {
+        width: 100%;
+        max-width: 1080px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 14px;
+        margin-bottom: 18px;
+      }
+      .studio-title {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .studio-title img {
+        width: 42px;
+        height: 42px;
+        object-fit: contain;
+      }
+      .studio-title h1 {
+        margin: 0;
+        font-family: "Cormorant Garamond", Georgia, serif;
+        font-size: 1.65rem;
+        font-weight: 700;
+        color: var(--gold-soft);
+      }
+      .studio-title p {
+        margin: 2px 0 0;
+        font-size: 0.78rem;
+        color: var(--muted);
+      }
+      .controls {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        height: 40px;
+        padding: 0 18px;
+        border-radius: 999px;
+        font-family: inherit;
+        font-size: 0.82rem;
+        font-weight: 700;
+        cursor: pointer;
+        border: 1px solid var(--border);
+        background: rgba(255, 255, 255, 0.06);
+        color: var(--text);
+        transition: transform 0.15s ease, background 0.15s ease;
+      }
+      .btn:hover:not(:disabled) {
+        background: rgba(255, 255, 255, 0.12);
+        transform: translateY(-1px);
+      }
+      .btn.active {
+        background: rgba(244, 196, 48, 0.16);
+        border-color: var(--gold);
+        color: var(--gold-soft);
+      }
+      .btn-gold {
+        background: linear-gradient(135deg, #fde68a 0%, #d4961a 100%);
+        color: #21050f;
+        border: none;
+      }
+      .btn-gold:hover:not(:disabled) {
+        background: linear-gradient(135deg, #fff1b8 0%, #e6a924 100%);
+      }
+      .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+      .stage-wrap {
+        width: 100%;
+        max-width: 1080px;
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        padding: 16px;
+        box-shadow: 0 28px 70px rgba(0, 0, 0, 0.55);
+      }
+      .canvas-holder {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        background: #0a0205;
+        border-radius: 14px;
+        overflow: hidden;
+      }
+      canvas {
+        display: block;
+        max-width: 100%;
+        max-height: 70vh;
+        width: auto;
+        height: auto;
+      }
+      .timeline {
+        margin-top: 14px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .progress-track {
+        flex: 1;
+        height: 6px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.1);
+        overflow: hidden;
+        cursor: pointer;
+      }
+      .progress-fill {
+        height: 100%;
+        width: 0%;
+        background: linear-gradient(90deg, #8b1e3f, #f4c430);
+      }
+      .time-label {
+        font-size: 0.78rem;
+        font-variant-numeric: tabular-nums;
+        color: var(--muted);
+        min-width: 92px;
+        text-align: right;
+      }
+      .status-note {
+        margin-top: 10px;
+        font-size: 0.78rem;
+        color: var(--gold-soft);
+        min-height: 18px;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="studio-head">
+      <div class="studio-title">
+        <img src="/rajbhog-brand-logo.png" alt="RAJBHOG brand logo" />
+        <div>
+          <h1>RAJBHOG Cinematic Brand Film</h1>
+          <p>15-second 60fps animated showcase · 16:9 Widescreen &amp; 9:16 Reels</p>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button type="button" class="btn active" id="ratio169">16:9 HD (1920×1080)</button>
+        <button type="button" class="btn" id="ratio916">9:16 Reels (1080×1920)</button>
+        <button type="button" class="btn" id="playPauseBtn">Pause</button>
+        <button type="button" class="btn" id="restartBtn">Restart</button>
+        <button type="button" class="btn btn-gold" id="exportBtn">
+          Download Video (.webm)
+        </button>
+      </div>
+    </header>
+
+    <main class="stage-wrap">
+      <div class="canvas-holder">
+        <canvas id="filmCanvas" width="1920" height="1080"></canvas>
+      </div>
+
+      <div class="timeline">
+        <div class="progress-track" id="progressTrack">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+        <span class="time-label" id="timeLabel">00.0s / 15.0s</span>
+      </div>
+      <div class="status-note" id="statusNote"></div>
+    </main>
+
+    <script>
+      const DURATION = 15.0;
+      const canvas = document.getElementById("filmCanvas");
+      const ctx = canvas.getContext("2d");
+      const progressFill = document.getElementById("progressFill");
+      const progressTrack = document.getElementById("progressTrack");
+      const timeLabel = document.getElementById("timeLabel");
+      const statusNote = document.getElementById("statusNote");
+      const playPauseBtn = document.getElementById("playPauseBtn");
+      const restartBtn = document.getElementById("restartBtn");
+      const exportBtn = document.getElementById("exportBtn");
+      const ratio169 = document.getElementById("ratio169");
+      const ratio916 = document.getElementById("ratio916");
+
+      let playing = true;
+      let currentTime = 0;
+      let lastTs = null;
+      let exporting = false;
+
+      const clamp = (v, min = 0, max = 1) => Math.min(max, Math.max(min, v));
+      const lerp = (a, b, t) => a + (b - a) * t;
+      const easeOutCubic = (t) => 1 - Math.pow(1 - clamp(t), 3);
+      const easeInOutCubic = (t) => {
+        const x = clamp(t);
+        return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+      };
+      const seg = (t, start, end) => clamp((t - start) / (end - start));
+
+      // Floating gold spice particles
+      const particles = Array.from({ length: 48 }, (_, i) => ({
+        x: (i * 73) % 100 / 100,
+        y: (i * 41) % 100 / 100,
+        r: 1.5 + (i % 4) * 1.1,
+        speed: 0.015 + (i % 5) * 0.006,
+        phase: i * 0.8,
+      }));
+
+      // Load brand assets
+      const assets = {};
+      function loadImg(key, src) {
+        return new Promise((resolve) => {
+          const img = new Image();
+          img.crossOrigin = "anonymous";
+          img.onload = () => {
+            assets[key] = img;
+            resolve(img);
+          };
+          img.onerror = () => resolve(null);
+          img.src = src;
+        });
+      }
+
+      function drawCover(img, x, y, w, h, zoom = 1, panX = 0, panY = 0) {
+        if (!img) return;
+        const ir = img.width / img.height;
+        const cr = w / h;
+        let dw, dh;
+        if (ir > cr) {
+          dh = h * zoom;
+          dw = dh * ir;
+        } else {
+          dw = w * zoom;
+          dh = dw / ir;
+        }
+        const dx = x + (w - dw) / 2 + panX;
+        const dy = y + (h - dh) / 2 + panY;
+        ctx.drawImage(img, dx, dy, dw, dh);
+      }
+
+      function drawParticles(W, H, t, alpha = 1) {
+        ctx.save();
+        for (const p of particles) {
+          const px = ((p.x + Math.sin(t * 0.4 + p.phase) * 0.03) * W + W) % W;
+          const py = ((p.y - t * p.speed) % 1 + 1) % 1 * H;
+          const glow = 0.25 + 0.55 * Math.abs(Math.sin(t * 1.5 + p.phase));
+          ctx.fillStyle = `rgba(244, 196, 48, ${glow * alpha * 0.55})`;
+          ctx.beginPath();
+          ctx.arc(px, py, p.r * (W / 1400), 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function drawCinematicBars(W, H, ratio = 0.065) {
+        const barH = Math.round(H * ratio);
+        ctx.fillStyle = "#090104";
+        ctx.fillRect(0, 0, W, barH);
+        ctx.fillRect(0, H - barH, W, barH);
+      }
+
+      function drawGoldSweep(W, H, progress, alpha = 0.28) {
+        const x = lerp(-W * 0.3, W * 1.3, easeInOutCubic(progress));
+        const grad = ctx.createLinearGradient(x - 160, 0, x + 160, H);
+        grad.addColorStop(0, "rgba(244, 196, 48, 0)");
+        grad.addColorStop(0.5, `rgba(253, 230, 138, ${alpha})`);
+        grad.addColorStop(1, "rgba(244, 196, 48, 0)");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, H);
+      }
+
+      function drawPill(cx, cy, text, bg, fg, border, fontSize) {
+        ctx.save();
+        ctx.font = `700 ${fontSize}px "Manrope", sans-serif`;
+        const padX = fontSize * 1.4;
+        const w = ctx.measureText(text).width + padX * 2;
+        const h = fontSize * 2.2;
+        ctx.beginPath();
+        ctx.roundRect(cx - w / 2, cy - h / 2, w, h, h / 2);
+        ctx.fillStyle = bg;
+        ctx.fill();
+        if (border) {
+          ctx.strokeStyle = border;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+        ctx.fillStyle = fg;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(text, cx, cy + 1);
+        ctx.restore();
+      }
+
+      function renderFrame(t) {
+        const W = canvas.width;
+        const H = canvas.height;
+        const portrait = H > W;
+        const s = portrait ? W / 1080 : W / 1920;
+
+        // Base royal maroon backdrop
+        const bgGrad = ctx.createRadialGradient(W * 0.5, H * 0.45, 40, W * 0.5, H * 0.5, Math.max(W, H) * 0.78);
+        bgGrad.addColorStop(0, "#4a0d21");
+        bgGrad.addColorStop(0.55, "#260510");
+        bgGrad.addColorStop(1, "#120207");
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, W, H);
+
+        // ── SCENE 1 (0.0s - 3.3s): Heritage Awakening ──
+        if (t < 3.6) {
+          const fadeIn = easeOutCubic(seg(t, 0, 0.7));
+          const fadeOut = 1 - easeInOutCubic(seg(t, 2.9, 3.5));
+          const a = fadeIn * fadeOut;
+
+          ctx.save();
+          ctx.globalAlpha = a;
+          drawParticles(W, H, t, 1);
+
+          const rise = (1 - easeOutCubic(seg(t, 0.15, 1.0))) * 46 * s;
+          drawPill(
+            W / 2,
+            H * 0.37 + rise,
+            "NOKHA  ·  SASARAM  ·  BIHAR",
+            "rgba(244, 196, 48, 0.12)",
+            "#fde68a",
+            "rgba(244, 196, 48, 0.45)",
+            20 * s
+          );
+
+          ctx.textAlign = "center";
+          ctx.fillStyle = "#ffffff";
+          ctx.font = `700 ${(portrait ? 82 : 104) * s}px "Cormorant Garamond", Georgia, serif`;
+          ctx.fillText("Purity Has a Home.", W / 2, H * 0.49 + rise * 0.8);
+
+          ctx.fillStyle = "rgba(255, 248, 235, 0.78)";
+          ctx.font = `500 ${28 * s}px "Manrope", sans-serif`;
+          ctx.fillText("Your trusted neighbourhood kirana, reimagined.", W / 2, H * 0.56 + rise * 0.6);
+
+          drawGoldSweep(W, H, seg(t, 0.6, 2.2), 0.16);
+          ctx.restore();
+        }
+
+        // ── SCENE 2 (3.0s - 6.6s): Pantry Craft (Ken Burns) ──
+        if (t >= 2.9 && t < 6.8) {
+          const p = seg(t, 3.0, 6.6);
+          const fadeIn = easeOutCubic(seg(t, 2.9, 3.6));
+          const fadeOut = 1 - easeInOutCubic(seg(t, 6.1, 6.7));
+          const a = fadeIn * fadeOut;
+
+          ctx.save();
+          ctx.globalAlpha = a;
+          drawCover(
+            assets.pantry,
+            0,
+            0,
+            W,
+            H,
+            1.06 + p * 0.12,
+            lerp(-25 * s, 25 * s, p),
+            lerp(10 * s, -10 * s, p)
+          );
+
+          // Cinematic dark scrim
+          const scrim = ctx.createLinearGradient(0, 0, W, H);
+          scrim.addColorStop(0, "rgba(18, 2, 7, 0.82)");
+          scrim.addColorStop(0.55, "rgba(38, 5, 16, 0.58)");
+          scrim.addColorStop(1, "rgba(18, 2, 7, 0.84)");
+          ctx.fillStyle = scrim;
+          ctx.fillRect(0, 0, W, H);
+
+          const slideX = (1 - easeOutCubic(seg(t, 3.1, 4.0))) * -60 * s;
+          ctx.textAlign = portrait ? "center" : "left";
+          const tx = portrait ? W / 2 : W * 0.1;
+
+          ctx.fillStyle = "#fde68a";
+          ctx.font = `700 ${22 * s}px "Manrope", sans-serif`;
+          ctx.fillText("16+ CURATED GROCERY AISLES", tx + slideX, H * 0.36);
+
+          ctx.fillStyle = "#ffffff";
+          ctx.font = `700 ${(portrait ? 68 : 86) * s}px "Cormorant Garamond", Georgia, serif`;
+          ctx.fillText("Pure Desi Ghee,", tx + slideX, H * 0.45);
+          ctx.fillStyle = "#fde68a";
+          ctx.font = `italic 700 ${(portrait ? 68 : 86) * s}px "Cormorant Garamond", Georgia, serif`;
+          ctx.fillText("Spices & Daily Staples.", tx + slideX, H * 0.54);
+
+          ctx.fillStyle = "rgba(255, 248, 235, 0.85)";
+          ctx.font = `500 ${25 * s}px "Manrope", sans-serif`;
+          ctx.fillText("100% quality checked before every dispatch.", tx + slideX, H * 0.62);
+          ctx.restore();
+        }
+
+        // ── SCENE 3 (6.2s - 9.8s): 10 km Speed & OTP Trust ──
+        if (t >= 6.1 && t < 10.0) {
+          const p = seg(t, 6.2, 9.8);
+          const fadeIn = easeOutCubic(seg(t, 6.1, 6.8));
+          const fadeOut = 1 - easeInOutCubic(seg(t, 9.3, 9.9));
+          const a = fadeIn * fadeOut;
+
+          ctx.save();
+          ctx.globalAlpha = a;
+          drawCover(assets.delivery, 0, 0, W, H, 1.16 - p * 0.1, 0, lerp(-18 * s, 18 * s, p));
+
+          const scrim = ctx.createRadialGradient(W * 0.5, H * 0.5, 80, W * 0.5, H * 0.5, Math.max(W, H) * 0.75);
+          scrim.addColorStop(0, "rgba(27, 4, 12, 0.72)");
+          scrim.addColorStop(1, "rgba(15, 2, 7, 0.92)");
+          ctx.fillStyle = scrim;
+          ctx.fillRect(0, 0, W, H);
+
+          const pop = easeOutCubic(seg(t, 6.3, 7.1));
+          ctx.textAlign = "center";
+
+          drawPill(
+            W / 2,
+            H * 0.34,
+            "7:00 AM – 9:30 PM DAILY",
+            "rgba(22, 163, 74, 0.22)",
+            "#bbf7d0",
+            "rgba(134, 239, 172, 0.55)",
+            20 * s
+          );
+
+          ctx.fillStyle = "#ffffff";
+          ctx.font = `700 ${(portrait ? 68 : 92) * s}px "Cormorant Garamond", Georgia, serif`;
+          ctx.fillText("Same-Day 10 km Delivery", W / 2, H * 0.47 + (1 - pop) * 30 * s);
+
+          ctx.fillStyle = "#fde68a";
+          ctx.font = `600 ${28 * s}px "Manrope", sans-serif`;
+          ctx.fillText("Live Rider Tracking  ·  4-Digit OTP Handover  ·  UPI & COD", W / 2, H * 0.56 + (1 - pop) * 20 * s);
+          ctx.restore();
+        }
+
+        // ── SCENE 4 (9.4s - 13.0s): Royal Brand Reveal ──
+        if (t >= 9.3 && t < 13.2) {
+          const fadeIn = easeOutCubic(seg(t, 9.3, 10.1));
+          const fadeOut = 1 - easeInOutCubic(seg(t, 12.6, 13.1));
+          const a = fadeIn * fadeOut;
+
+          ctx.save();
+          ctx.globalAlpha = a;
+          drawParticles(W, H, t, 1);
+
+          const scale = 0.72 + 0.28 * easeOutCubic(seg(t, 9.4, 10.3));
+          const logoSize = (portrait ? 240 : 250) * s * scale;
+
+          // Subtle radial gold halo behind logo
+          const halo = ctx.createRadialGradient(W / 2, H * 0.38, 10, W / 2, H * 0.38, logoSize * 0.9);
+          halo.addColorStop(0, "rgba(244, 196, 48, 0.28)");
+          halo.addColorStop(1, "rgba(244, 196, 48, 0)");
+          ctx.fillStyle = halo;
+          ctx.beginPath();
+          ctx.arc(W / 2, H * 0.38, logoSize * 0.9, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (assets.logo) {
+            ctx.drawImage(assets.logo, W / 2 - logoSize / 2, H * 0.38 - logoSize / 2, logoSize, logoSize);
+          }
+
+          const textReveal = easeOutCubic(seg(t, 9.9, 10.8));
+          ctx.globalAlpha = a * textReveal;
+          ctx.textAlign = "center";
+
+          // RAJ + BHOG
+          ctx.font = `800 ${(portrait ? 86 : 108) * s}px "Cinzel", Georgia, serif`;
+          const rajW = ctx.measureText("RAJ").width;
+          const bhogW = ctx.measureText("BHOG").width;
+          const totalW = rajW + bhogW;
+          const startX = W / 2 - totalW / 2;
+
+          ctx.textAlign = "left";
+          ctx.fillStyle = "#ffffff";
+          ctx.fillText("RAJ", startX, H * 0.62);
+          ctx.fillStyle = "#f4c430";
+          ctx.fillText("BHOG", startX + rajW, H * 0.62);
+
+          // Hindi Tagline
+          ctx.textAlign = "center";
+          ctx.fillStyle = "#fde68a";
+          ctx.font = `600 ${(portrait ? 30 : 34) * s}px "Noto Sans Devanagari", "Manrope", sans-serif`;
+          ctx.fillText("जो भी खाए, दोस्त बन जाए", W / 2, H * 0.69);
+
+          drawGoldSweep(W, H, seg(t, 10.1, 11.7), 0.22);
+          ctx.restore();
+        }
+
+        // ── SCENE 5 (12.6s - 15.0s): End Card & CTA ──
+        if (t >= 12.6) {
+          const fadeIn = easeOutCubic(seg(t, 12.6, 13.3));
+          ctx.save();
+          ctx.globalAlpha = fadeIn;
+          drawParticles(W, H, t, 0.9);
+
+          if (assets.logo) {
+            const sz = (portrait ? 150 : 140) * s;
+            ctx.drawImage(assets.logo, W / 2 - sz / 2, H * 0.24, sz, sz);
+          }
+
+          ctx.textAlign = "center";
+          ctx.fillStyle = "#ffffff";
+          ctx.font = `700 ${(portrait ? 62 : 76) * s}px "Cormorant Garamond", Georgia, serif`;
+          ctx.fillText("Order Fresh Today.", W / 2, H * 0.52);
+
+          drawPill(
+            W / 2,
+            H * 0.63,
+            "rajbhog-store.netlify.app",
+            "#f4c430",
+            "#21050f",
+            "#fde68a",
+            26 * s
+          );
+
+          ctx.fillStyle = "rgba(255, 248, 235, 0.75)";
+          ctx.font = `600 ${21 * s}px "Manrope", sans-serif`;
+          ctx.fillText("Pure  ◆  Trusted  ◆  Honest  ·  Nokha, Sasaram, Bihar", W / 2, H * 0.74);
+          ctx.restore();
+        }
+
+        drawCinematicBars(W, H, portrait ? 0.045 : 0.065);
+      }
+
+      function tick(ts) {
+        if (lastTs == null) lastTs = ts;
+        const dt = (ts - lastTs) / 1000;
+        lastTs = ts;
+
+        if (playing && !exporting) {
+          currentTime = (currentTime + dt) % DURATION;
+        }
+
+        renderFrame(currentTime);
+        progressFill.style.width = `${(currentTime / DURATION) * 100}%`;
+        timeLabel.textContent = `${currentTime.toFixed(1).padStart(4, "0")}s / ${DURATION.toFixed(1)}s`;
+        requestAnimationFrame(tick);
+      }
+
+      playPauseBtn.addEventListener("click", () => {
+        playing = !playing;
+        playPauseBtn.textContent = playing ? "Pause" : "Play";
+      });
+
+      restartBtn.addEventListener("click", () => {
+        currentTime = 0;
+        playing = true;
+        playPauseBtn.textContent = "Pause";
+      });
+
+      progressTrack.addEventListener("click", (e) => {
+        const rect = progressTrack.getBoundingClientRect();
+        currentTime = clamp((e.clientX - rect.left) / rect.width) * DURATION;
+      });
+
+      ratio169.addEventListener("click", () => {
+        canvas.width = 1920;
+        canvas.height = 1080;
+        ratio169.classList.add("active");
+        ratio916.classList.remove("active");
+      });
+
+      ratio916.addEventListener("click", () => {
+        canvas.width = 1080;
+        canvas.height = 1920;
+        ratio916.classList.add("active");
+        ratio169.classList.remove("active");
+      });
+
+      exportBtn.addEventListener("click", async () => {
+        if (exporting) return;
+        if (typeof canvas.captureStream !== "function" || typeof MediaRecorder === "undefined") {
+          statusNote.textContent = "Video export requires Chrome, Edge, or Firefox desktop.";
+          return;
+        }
+
+        exporting = true;
+        playing = false;
+        exportBtn.disabled = true;
+        exportBtn.textContent = "Rendering Video…";
+        statusNote.textContent = "Recording 15s 60fps cinematic brand film… please keep this tab open.";
+
+        const stream = canvas.captureStream(60);
+        const mime = MediaRecorder.isTypeSupported("video/webm;codecs=vp9")
+          ? "video/webm;codecs=vp9"
+          : "video/webm";
+        const recorder = new MediaRecorder(stream, {
+          mimeType: mime,
+          videoBitsPerSecond: 8_000_000,
+        });
+        const chunks = [];
+        recorder.ondataavailable = (ev) => {
+          if (ev.data.size > 0) chunks.push(ev.data);
+        };
+        recorder.onstop = () => {
+          const blob = new Blob(chunks, { type: mime });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `rajbhog-brand-film-${canvas.width}x${canvas.height}.webm`;
+          a.click();
+          URL.revokeObjectURL(url);
+          exporting = false;
+          playing = true;
+          playPauseBtn.textContent = "Pause";
+          exportBtn.disabled = false;
+          exportBtn.textContent = "Download Video (.webm)";
+          statusNote.textContent = "Download ready! Share on Instagram Reels, YouTube, or WhatsApp.";
+        };
+
+        currentTime = 0;
+        recorder.start();
+        const startPerf = performance.now();
+        function recordLoop(now) {
+          const elapsed = (now - startPerf) / 1000;
+          currentTime = Math.min(elapsed, DURATION);
+          renderFrame(currentTime);
+          progressFill.style.width = `${(currentTime / DURATION) * 100}%`;
+          timeLabel.textContent = `${currentTime.toFixed(1).padStart(4, "0")}s / ${DURATION.toFixed(1)}s`;
+          if (elapsed < DURATION) {
+            requestAnimationFrame(recordLoop);
+          } else {
+            recorder.stop();
+          }
+        }
+        requestAnimationFrame(recordLoop);
+      });
+
+      Promise.all([
+        loadImg("logo", "/rajbhog-brand-logo.png"),
+        loadImg("pantry", "/email/user-welcome-banner.jpg"),
+        loadImg("delivery", "/email/order-confirmed-banner.jpg"),
+        document.fonts.ready,
+      ]).then(() => {
+        requestAnimationFrame(tick);
+      });
+    </script>
+  </body>
+</html>

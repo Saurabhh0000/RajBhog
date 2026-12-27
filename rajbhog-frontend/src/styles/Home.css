@@ -3572,3 +3572,304 @@
     max-width: 100%;
   }
 }
+
+
+/* ─── Hero Extra Buttons ─────────────────────────────────── */
+.hm-btn--outline-gold {
+  background: transparent;
+  border-color: rgba(244, 196, 48, 0.55);
+  color: #fde68a;
+}
+
+.hm-btn--outline-gold:hover {
+  background: rgba(244, 196, 48, 0.14);
+}
+
+.hm-btn--ghost-light {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.18);
+  color: #fff8ea;
+}
+
+.hm-btn--ghost-light:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+/* ─── Brand Story Section ────────────────────────────────── */
+.hm-story {
+  padding: 64px 0;
+  background: var(--hm-white);
+  border-bottom: 1px solid var(--hm-border);
+}
+
+.hm-story-grid {
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  gap: 40px;
+  align-items: center;
+}
+
+.hm-story-lead {
+  margin: 0 0 24px;
+  font-size: 0.98rem;
+  line-height: 1.68;
+  color: var(--hm-body);
+}
+
+.hm-story-points {
+  display: grid;
+  gap: 14px;
+}
+
+.hm-story-points > div {
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--hm-cream);
+  border: 1px solid var(--hm-border);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.hm-story-points strong {
+  font-size: 0.9rem;
+  color: var(--hm-maroon-800);
+}
+
+.hm-story-points span {
+  font-size: 0.84rem;
+  color: var(--hm-body);
+}
+
+.hm-story-visual {
+  position: relative;
+  padding-bottom: 32px;
+}
+
+.hm-story-frame {
+  border-radius: 20px;
+  overflow: hidden;
+  border: 1px solid var(--hm-border-strong);
+  box-shadow: var(--hm-shadow-md);
+}
+
+.hm-story-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.hm-story-frame--main {
+  aspect-ratio: 4 / 3;
+}
+
+.hm-story-frame--inset {
+  position: absolute;
+  right: 16px;
+  bottom: 0;
+  width: 46%;
+  aspect-ratio: 4 / 3;
+  border: 3px solid #ffffff;
+}
+
+/* ─── Product Card Quantity, MRP & Added State ───────────── */
+.hm-prod-discount {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #8b1e3f;
+  color: #fde68a;
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+
+.hm-prod-pricing {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.hm-prod-mrp {
+  font-size: 0.78rem;
+  color: var(--hm-muted);
+  text-decoration: line-through;
+}
+
+.hm-prod-action-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.hm-prod-qty {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--hm-cream);
+  border: 1px solid var(--hm-border-strong);
+}
+
+.hm-prod-qty button {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: none;
+  background: #ffffff;
+  color: var(--hm-maroon-800);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.hm-prod-qty button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.hm-prod-qty span {
+  font-size: 0.82rem;
+  font-weight: 700;
+  min-width: 14px;
+  text-align: center;
+}
+
+.hm-prod-add-btn.is-added {
+  background: #16a34a;
+  color: #ffffff;
+}
+
+/* ─── Cinematic Product Advertisement ────────────────────── */
+.hm-commercial {
+  padding: 72px 0;
+  background: linear-gradient(165deg, #3a0919 0%, #21050e 100%);
+  color: #fff8ea;
+  overflow: hidden;
+}
+
+.hm-commercial-grid {
+  display: grid;
+  grid-template-columns: 0.95fr 1.05fr;
+  gap: 40px;
+  align-items: center;
+}
+
+.hm-commercial-title {
+  margin: 0 0 14px;
+  font-family: var(--hm-font-display);
+  font-size: clamp(2.1rem, 4vw, 3.1rem);
+  font-weight: 700;
+  line-height: 1.08;
+  color: #ffffff;
+}
+
+.hm-commercial-title em {
+  font-style: italic;
+  color: #f4c430;
+}
+
+.hm-commercial-sub {
+  margin: 0 0 24px;
+  font-size: 0.96rem;
+  line-height: 1.66;
+  color: rgba(255, 248, 234, 0.82);
+}
+
+.hm-commercial-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.hm-commercial-tags span {
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(244, 196, 48, 0.14);
+  border: 1px solid rgba(244, 196, 48, 0.34);
+  color: #fde68a;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.hm-commercial-stage {
+  display: grid;
+  grid-template-columns: 1.1fr 0.9fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 14px;
+}
+
+.hm-commercial-photo {
+  border-radius: 18px;
+  overflow: hidden;
+  border: 1px solid rgba(244, 196, 48, 0.28);
+}
+
+.hm-commercial-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.hm-commercial-photo--tall {
+  grid-row: 1 / 3;
+  min-height: 340px;
+}
+
+/* ─── 4-Step Delivery Journey ────────────────────────────── */
+.hm-steps-head {
+  text-align: center;
+  margin-bottom: 24px;
+}
+
+.hm-steps-head h3 {
+  margin: 0 0 6px;
+  font-family: var(--hm-font-display);
+  font-size: clamp(1.65rem, 3vw, 2.25rem);
+  font-weight: 700;
+  color: var(--hm-ink);
+}
+
+.hm-steps-head h3 em {
+  font-style: italic;
+  color: var(--hm-maroon-600);
+}
+
+.hm-steps-head p {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--hm-body);
+}
+
+.hm-steps-grid--4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+@media (max-width: 960px) {
+  .hm-story-grid,
+  .hm-commercial-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .hm-steps-grid--4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .hm-story,
+  .hm-commercial {
+    padding: 44px 0;
+  }
+
+  .hm-steps-grid--4 {
+    grid-template-columns: 1fr;
+  }
+}
