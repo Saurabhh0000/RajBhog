@@ -952,9 +952,10 @@ export default function Home() {
               </div>
             </div>
 
-            {/* Structured AEO / GEO Answer Guide: How-To, Definitions & Comparison */}
+            {/* Structured AEO / GEO Answer Guide: SaaS Bento Cards & Comparison Matrix */}
             <div className="hm-aeo-guide">
-              <div className="hm-aeo-col">
+              <div className="hm-aeo-card">
+                <span className="hm-aeo-kicker">3-Step Quick Order</span>
                 <h3 id="how-to-order" className="hm-aeo-heading">
                   How do I order groceries from RAJBHOG?
                 </h3>
@@ -962,11 +963,23 @@ export default function Home() {
                   RAJBHOG is a local kirana delivery store in Nokha and Sasaram. You can order pure Indian staples, desi ghee, oils, and spices online in under two minutes and receive verified same-day doorstep delivery between 7:00 AM and 9:30 PM IST.
                 </p>
                 <ol className="hm-how-ol">
-                  <li>Browse 16 fresh grocery aisles and add staples or packs to your cart.</li>
-                  <li>Sign in with passwordless 6-digit Email OTP or Google and choose UPI, Card, Wallet, or Cash on Delivery.</li>
-                  <li>Track your assigned rider live within 10 km and confirm handover with your 4-digit delivery OTP.</li>
+                  <li>
+                    <span className="hm-how-step">01</span>
+                    <span>Browse 16 fresh grocery aisles and add staples or packs to your cart.</span>
+                  </li>
+                  <li>
+                    <span className="hm-how-step">02</span>
+                    <span>Sign in with passwordless 6-digit Email OTP or Google and choose UPI, Card, Wallet, or Cash on Delivery.</span>
+                  </li>
+                  <li>
+                    <span className="hm-how-step">03</span>
+                    <span>Track your assigned rider live within 10 km and confirm handover with your 4-digit delivery OTP.</span>
+                  </li>
                 </ol>
+              </div>
 
+              <div className="hm-aeo-card">
+                <span className="hm-aeo-kicker">Nokha &amp; Sasaram Coverage</span>
                 <h3 id="what-is-rajbhog" className="hm-aeo-heading">
                   What does RAJBHOG deliver in Nokha and Sasaram?
                 </h3>
@@ -974,51 +987,72 @@ export default function Home() {
                   RAJBHOG delivers over 16 everyday Indian kitchen categories within a 10 km radius of Nokha, Bihar. Every order is checked before dispatch so families receive fresh, unadulterated staples at honest neighbourhood rates.
                 </p>
                 <dl className="hm-aeo-dl">
-                  <dt>Pure Kirana Staples</dt>
-                  <dd>Pure desi ghee, cold-pressed mustard oil, stone-ground atta, basmati rice, whole spices, and dals.</dd>
-                  <dt>10 km Local Delivery</dt>
-                  <dd>Same-day doorstep service across Nokha, Sasaram, and nearby Rohtas neighbourhoods from 7:00 AM to 9:30 PM.</dd>
-                  <dt>OTP-Verified Handover</dt>
-                  <dd>Every out-for-delivery order generates a 4-digit customer OTP so handovers stay secure and accurate.</dd>
+                  <div className="hm-aeo-dl-item">
+                    <dt>Pure Kirana Staples</dt>
+                    <dd>Pure desi ghee, cold-pressed mustard oil, stone-ground atta, basmati rice, whole spices, and dals.</dd>
+                  </div>
+                  <div className="hm-aeo-dl-item">
+                    <dt>10 km Local Delivery</dt>
+                    <dd>Same-day doorstep service across Nokha, Sasaram, and nearby Rohtas neighbourhoods from 7:00 AM to 9:30 PM.</dd>
+                  </div>
+                  <div className="hm-aeo-dl-item">
+                    <dt>OTP-Verified Handover</dt>
+                    <dd>Every out-for-delivery order generates a 4-digit customer OTP so handovers stay secure and accurate.</dd>
+                  </div>
                 </dl>
               </div>
 
-              <div className="hm-aeo-col">
-                <h3 id="delivery-comparison" className="hm-aeo-heading">
-                  How does RAJBHOG compare for daily kirana delivery?
-                </h3>
-                <p className="hm-answer-summary">
-                  Unlike unverified walk-in listings or out-of-town apps, RAJBHOG pairs local Nokha shelf freshness with live rider tracking, flexible UPI or Cash on Delivery payments, and instant wallet refunds on cancellations.
-                </p>
+              <div className="hm-aeo-card hm-aeo-card--wide">
+                <div className="hm-aeo-wide-head">
+                  <div>
+                    <span className="hm-aeo-kicker">Store Comparison</span>
+                    <h3 id="delivery-comparison" className="hm-aeo-heading">
+                      How does RAJBHOG compare for daily kirana delivery?
+                    </h3>
+                  </div>
+                  <p className="hm-answer-summary hm-answer-summary--wide">
+                    Unlike unverified walk-in listings or out-of-town apps, RAJBHOG pairs local Nokha shelf freshness with live rider tracking, flexible UPI or Cash on Delivery payments, and instant wallet refunds on cancellations.
+                  </p>
+                </div>
                 <div className="hm-aeo-table-wrap">
                   <table className="hm-aeo-table">
                     <thead>
                       <tr>
                         <th scope="col">Service Feature</th>
-                        <th scope="col">RAJBHOG Local Store</th>
+                        <th scope="col" className="hm-aeo-col-brand">
+                          <span className="hm-aeo-brand-pill">RAJBHOG Local Store</span>
+                        </th>
                         <th scope="col">Standard Walk-In</th>
                       </tr>
                     </thead>
                     <tbody>
                       <tr>
-                        <td>Service Hours</td>
-                        <td>7:00 AM – 9:30 PM daily</td>
-                        <td>Irregular shop timings</td>
+                        <td className="hm-aeo-feat">Service Hours</td>
+                        <td className="hm-aeo-col-brand">
+                          <span className="hm-aeo-check"><CheckCircle2 size={14} /> 7:00 AM – 9:30 PM daily</span>
+                        </td>
+                        <td className="hm-aeo-muted">Irregular shop timings</td>
                       </tr>
                       <tr>
-                        <td>Delivery Radius</td>
-                        <td>Live GPS check within 10 km</td>
-                        <td>Self-pickup only</td>
+                        <td className="hm-aeo-feat">Delivery Radius</td>
+                        <td className="hm-aeo-col-brand">
+                          <span className="hm-aeo-check"><CheckCircle2 size={14} /> Live GPS check within 10 km</span>
+                        </td>
+                        <td className="hm-aeo-muted">Self-pickup only</td>
                       </tr>
                       <tr>
-                        <td>Payment Modes</td>
-                        <td>UPI, Cards, Wallet &amp; COD</td>
-                        <td>Cash only at counter</td>
+                        <td className="hm-aeo-feat">Payment Modes</td>
+                        <td className="hm-aeo-col-brand">
+                          <span className="hm-aeo-check"><CheckCircle2 size={14} /> UPI, Cards, Wallet &amp; COD</span>
+                        </td>
+                        <td className="hm-aeo-muted">Cash only at counter</td>
                       </tr>
                       <tr>
-                        <td>Handover Security</td>
-                        <td>4-digit OTP &amp; live rider map</td>
-                        <td>No order tracking</td>
+                        <td className="hm-aeo-feat">Handover Security</td>
+                        <td className="hm-aeo-col-brand">
+                          <span className="hm-aeo-check"><CheckCircle2 size={14} /> 4-digit OTP &amp; live rider map</span>
+                        </td>
+                        <td className="hm-aeo-muted">No order tracking</td>
                       </tr>
                     </tbody>
                   </table>
