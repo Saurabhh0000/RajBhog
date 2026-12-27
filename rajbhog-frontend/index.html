@@ -8,10 +8,12 @@
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=3" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
-    <meta name="description" content="RAJBHOG is Nokha & Sasaram's trusted kirana & Indian grocery store for pure desi ghee, cold-pressed oils, staples, spices, pulses & dry fruits — same-day delivery within 10 km (7:00 AM–9:30 PM IST)." />
+    <meta name="description" content="Shop pure desi ghee, cold-pressed oils, spices, pulses &amp; dry fruits at RAJBHOG. Same-day 10 km grocery delivery in Nokha &amp; Sasaram (7 AM–9:30 PM)." />
     <meta name="keywords" content="RAJBHOG, kirana store Nokha, grocery delivery Sasaram, pure desi ghee Bihar, online grocery Nokha, Indian spices, atta, basmati rice, dry fruits" />
+    <meta name="author" content="Rohit Kumar, RAJBHOG Store" />
     <meta name="theme-color" content="#5E142B" />
     <link rel="canonical" href="https://rajbhog-store.netlify.app/" />
+    <link rel="sitemap" type="application/xml" title="Sitemap" href="/sitemap.xml" />
     <link rel="alternate" type="text/plain" href="/llms.txt" title="RAJBHOG AI & LLM Store Guide" />
 
     <!-- Open Graph (WhatsApp, Facebook, LinkedIn) -->
@@ -50,6 +52,14 @@
             "logo": "https://rajbhog-store.netlify.app/rajbhog-logo-120x120.png",
             "image": "https://rajbhog-store.netlify.app/email/user-welcome-banner.jpg",
             "email": "rajbhogstore@gmail.com",
+            "founder": {
+              "@type": "Person",
+              "name": "Rohit Kumar"
+            },
+            "sameAs": [
+              "https://www.instagram.com/",
+              "https://www.facebook.com/"
+            ],
             "priceRange": "₹",
             "currenciesAccepted": "INR",
             "paymentAccepted": "Cash, UPI, Credit Card, Debit Card, NetBanking, RAJBHOG Wallet",
@@ -89,7 +99,49 @@
             "@id": "https://rajbhog-store.netlify.app/#website",
             "url": "https://rajbhog-store.netlify.app/",
             "name": "RAJBHOG",
-            "publisher": { "@id": "https://rajbhog-store.netlify.app/#store" }
+            "datePublished": "2026-01-01",
+            "dateModified": "2026-12-27",
+            "publisher": { "@id": "https://rajbhog-store.netlify.app/#store" },
+            "speakable": {
+              "@type": "SpeakableSpecification",
+              "cssSelector": ["#hero-heading", "#how-to-order", "#what-is-rajbhog", "#faq-heading", ".hm-answer-summary"]
+            }
+          },
+          {
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+              {
+                "@type": "ListItem",
+                "position": 1,
+                "name": "Home",
+                "item": "https://rajbhog-store.netlify.app/"
+              }
+            ]
+          },
+          {
+            "@type": "HowTo",
+            "name": "How to order groceries from RAJBHOG",
+            "description": "Order pure Indian groceries and daily kirana essentials from RAJBHOG in Nokha and Sasaram in 3 simple steps.",
+            "step": [
+              {
+                "@type": "HowToStep",
+                "position": 1,
+                "name": "Browse & pick",
+                "text": "Explore 16 grocery aisles including pure desi ghee, oils, grains, whole spices, and dry fruits."
+              },
+              {
+                "@type": "HowToStep",
+                "position": 2,
+                "name": "Order with OTP",
+                "text": "Sign in quickly with email OTP or Google and pay via UPI, Card, Wallet, or Cash on Delivery."
+              },
+              {
+                "@type": "HowToStep",
+                "position": 3,
+                "name": "Doorstep drop",
+                "text": "Track your delivery partner live within 10 km and confirm handover using your 4-digit delivery OTP."
+              }
+            ]
           }
         ]
       }

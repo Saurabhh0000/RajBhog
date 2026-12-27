@@ -558,9 +558,12 @@ export default function Home() {
 
   return (
     <div className="hm-page">
+      <a href="#main-content" className="hm-skip-link">
+        Skip to main content
+      </a>
       <Navbar />
 
-      <main className="hm-main">
+      <main id="main-content" className="hm-main">
         {/* ═══════════════ 1. COMPACT HERO ═══════════════ */}
         <section className="hm-hero hm-hero--compact">
           <div className="hm-hero-glow hm-hero-glow--1" aria-hidden="true" />
@@ -578,7 +581,7 @@ export default function Home() {
                 <span>Pure · Trusted · Honest</span>
               </div>
 
-              <h1 className="hm-hero-title">
+              <h1 id="hero-heading" className="hm-hero-title">
                 Your trusted{" "}
                 <em className="hm-hero-accent">Kirana Store</em> for daily
                 essentials
@@ -669,7 +672,7 @@ export default function Home() {
                   <Store size={12} />
                   <span>Our Categories</span>
                 </div>
-                <h2 className="hm-section-title">
+                <h2 id="categories-heading" className="hm-section-title">
                   Fresh from <em>RAJBHOG</em>
                 </h2>
               </div>
@@ -766,7 +769,7 @@ export default function Home() {
                     <ShoppingBag size={12} />
                     <span>In Stock Now</span>
                   </div>
-                  <h2 className="hm-section-title">
+                  <h2 id="featured-heading" className="hm-section-title">
                     Featured from <em>our shelves</em>
                   </h2>
                   <p className="hm-section-sub">
@@ -895,7 +898,7 @@ export default function Home() {
         </section>
 
         {/* ═══════════════ 5. WHY RAJBHOG + HOW ORDERING WORKS ═══════════════ */}
-        <section className="hm-why">
+        <section id="why-rajbhog" className="hm-why">
           <span className="hm-bg-word hm-bg-word--why" aria-hidden="true">
             PURITY &amp; TRUST
           </span>
@@ -905,7 +908,7 @@ export default function Home() {
                 <Award size={12} />
                 <span>Our Promise</span>
               </div>
-              <h2 className="hm-section-title">
+              <h2 id="why-heading" className="hm-section-title">
                 Why families choose <em>RAJBHOG</em>
               </h2>
               <p className="hm-section-sub">
@@ -940,11 +943,85 @@ export default function Home() {
                           <Icon size={16} />
                         </span>
                       </div>
-                      <h4>{item.title}</h4>
+                      <h3 id={`step-${item.step}`}>{item.title}</h3>
                       <p>{item.desc}</p>
                     </div>
                   );
                 })}
+              </div>
+            </div>
+
+            {/* Structured AEO / GEO Answer Guide: How-To, Definitions & Comparison */}
+            <div className="hm-aeo-guide">
+              <div className="hm-aeo-col">
+                <h3 id="how-to-order" className="hm-aeo-heading">
+                  How do I order groceries from RAJBHOG?
+                </h3>
+                <p className="hm-answer-summary">
+                  RAJBHOG is a local kirana delivery store in Nokha and Sasaram. You can order pure Indian staples, desi ghee, oils, and spices online in under two minutes and receive verified same-day doorstep delivery between 7:00 AM and 9:30 PM IST.
+                </p>
+                <ol className="hm-how-ol">
+                  <li>Browse 16 fresh grocery aisles and add staples or packs to your cart.</li>
+                  <li>Sign in with passwordless 6-digit Email OTP or Google and choose UPI, Card, Wallet, or Cash on Delivery.</li>
+                  <li>Track your assigned rider live within 10 km and confirm handover with your 4-digit delivery OTP.</li>
+                </ol>
+
+                <h3 id="what-is-rajbhog" className="hm-aeo-heading">
+                  What does RAJBHOG deliver in Nokha and Sasaram?
+                </h3>
+                <p className="hm-answer-summary">
+                  RAJBHOG delivers over 16 everyday Indian kitchen categories within a 10 km radius of Nokha, Bihar. Every order is checked before dispatch so families receive fresh, unadulterated staples at honest neighbourhood rates.
+                </p>
+                <dl className="hm-aeo-dl">
+                  <dt>Pure Kirana Staples</dt>
+                  <dd>Pure desi ghee, cold-pressed mustard oil, stone-ground atta, basmati rice, whole spices, and dals.</dd>
+                  <dt>10 km Local Delivery</dt>
+                  <dd>Same-day doorstep service across Nokha, Sasaram, and nearby Rohtas neighbourhoods from 7:00 AM to 9:30 PM.</dd>
+                  <dt>OTP-Verified Handover</dt>
+                  <dd>Every out-for-delivery order generates a 4-digit customer OTP so handovers stay secure and accurate.</dd>
+                </dl>
+              </div>
+
+              <div className="hm-aeo-col">
+                <h3 id="delivery-comparison" className="hm-aeo-heading">
+                  How does RAJBHOG compare for daily kirana delivery?
+                </h3>
+                <p className="hm-answer-summary">
+                  Unlike unverified walk-in listings or out-of-town apps, RAJBHOG pairs local Nokha shelf freshness with live rider tracking, flexible UPI or Cash on Delivery payments, and instant wallet refunds on cancellations.
+                </p>
+                <div className="hm-aeo-table-wrap">
+                  <table className="hm-aeo-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">Service Feature</th>
+                        <th scope="col">RAJBHOG Local Store</th>
+                        <th scope="col">Standard Walk-In</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td>Service Hours</td>
+                        <td>7:00 AM – 9:30 PM daily</td>
+                        <td>Irregular shop timings</td>
+                      </tr>
+                      <tr>
+                        <td>Delivery Radius</td>
+                        <td>Live GPS check within 10 km</td>
+                        <td>Self-pickup only</td>
+                      </tr>
+                      <tr>
+                        <td>Payment Modes</td>
+                        <td>UPI, Cards, Wallet &amp; COD</td>
+                        <td>Cash only at counter</td>
+                      </tr>
+                      <tr>
+                        <td>Handover Security</td>
+                        <td>4-digit OTP &amp; live rider map</td>
+                        <td>No order tracking</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
               </div>
             </div>
           </div>
@@ -961,7 +1038,7 @@ export default function Home() {
                 <Star size={12} />
                 <span>Live Community Trust</span>
               </div>
-              <h2 className="hm-section-title">
+              <h2 id="reviews-heading" className="hm-section-title">
                 Loved by <em>RAJBHOG</em> Families
               </h2>
               <p className="hm-section-sub">
@@ -1099,11 +1176,19 @@ export default function Home() {
           <div className="hm-container">
             <div className="hm-local-card">
               <div className="hm-local-story">
+                <nav aria-label="Breadcrumb" className="hm-breadcrumb">
+                  <ol>
+                    <li>
+                      <Link to="/">Home</Link>
+                    </li>
+                    <li aria-current="page">Nokha &amp; Sasaram Store</li>
+                  </ol>
+                </nav>
                 <div className="hm-eyebrow">
                   <MapPin size={12} />
                   <span>From Nokha, with Purity</span>
                 </div>
-                <h2 className="hm-section-title">
+                <h2 id="store-heading" className="hm-section-title">
                   Your real neighbourhood <em>kirana</em>, now online
                 </h2>
                 <p className="hm-local-text">
@@ -1183,7 +1268,7 @@ export default function Home() {
                 <MessageCircle size={12} />
                 <span>Have Questions?</span>
               </div>
-              <h2 className="hm-section-title">
+              <h2 id="faq-heading" className="hm-section-title">
                 Frequently Asked <em>Questions</em>
               </h2>
               <p className="hm-section-sub">
@@ -1256,7 +1341,7 @@ export default function Home() {
           {/* SaaS-style Email Subscribe Bar */}
           <div className="hm-footer-subscribe">
             <div className="hm-footer-subscribe-copy">
-              <h4>Stay updated with RAJBHOG offers</h4>
+              <p className="hm-footer-subscribe-title">Stay updated with RAJBHOG offers</p>
               <p>Get festival sales, new arrivals &amp; coupon codes in your inbox.</p>
             </div>
 
@@ -1267,6 +1352,10 @@ export default function Home() {
               </div>
             ) : (
               <form
+                id="newsletter-form"
+                name="subscribeNewsletter"
+                toolname="subscribeNewsletter"
+                tooldescription="Subscribe to RAJBHOG festival offers and grocery updates"
                 className="hm-footer-subscribe-form"
                 onSubmit={async (e) => {
                   e.preventDefault();
@@ -1301,10 +1390,13 @@ export default function Home() {
                 <div className="hm-footer-subscribe-box">
                   <Mail size={15} className="hm-footer-subscribe-ico" aria-hidden="true" />
                   <input
+                    id="newsletter-email"
+                    name="email"
                     type="email"
                     required
                     placeholder="Enter your email"
                     aria-label="Email address for offers"
+                    toolparamdescription="Customer email address"
                     value={leadEmail}
                     onChange={(e) => setLeadEmail(e.target.value)}
                     className="hm-footer-subscribe-input"
@@ -1368,7 +1460,7 @@ export default function Home() {
             {/* Categories + Explore grouped cleanly for mobile 2-col */}
             <div className="hm-footer-nav-pair">
               <div className="hm-footer-col">
-                <h4 className="hm-footer-col-title">Shop Aisles</h4>
+                <p className="hm-footer-col-title">Shop Aisles</p>
                 <ul className="hm-footer-links">
                   {[
                     { label: "Edible Oils & Ghee", slug: "edible-oils-ghee" },
@@ -1386,10 +1478,13 @@ export default function Home() {
               </div>
 
               <div className="hm-footer-col">
-                <h4 className="hm-footer-col-title">Explore</h4>
+                <p className="hm-footer-col-title">Explore</p>
                 <ul className="hm-footer-links">
                   <li>
                     <Link to="/">Home</Link>
+                  </li>
+                  <li>
+                    <a href="#why-rajbhog">About RAJBHOG</a>
                   </li>
                   <li>
                     <Link to="/contact">Contact Us</Link>
@@ -1398,13 +1493,10 @@ export default function Home() {
                     <Link to="/login">Sign In with OTP</Link>
                   </li>
                   <li>
-                    <a href="#faq">Delivery &amp; FAQs</a>
+                    <a href="#faq">Delivery &amp; Policies</a>
                   </li>
                   <li>
-                    <Link to="/products/dry-fruits-nuts">Dry Fruits &amp; Nuts</Link>
-                  </li>
-                  <li>
-                    <Link to="/products/puja-essentials">Puja Essentials</Link>
+                    <a href="/sitemap.xml">Sitemap</a>
                   </li>
                 </ul>
               </div>
@@ -1412,7 +1504,7 @@ export default function Home() {
 
             {/* Contact column */}
             <div className="hm-footer-col hm-footer-contact-col">
-              <h4 className="hm-footer-col-title">Visit &amp; Contact</h4>
+              <p className="hm-footer-col-title">Visit &amp; Contact</p>
               <div className="hm-footer-contacts">
                 <div className="hm-footer-contact">
                   <span className="hm-footer-contact-icon">
@@ -1471,7 +1563,8 @@ export default function Home() {
         <div className="hm-footer-bottom">
           <div className="hm-container hm-footer-bottom-inner">
             <span className="hm-footer-copy">
-              © {new Date().getFullYear()} RAJBHOG Stores. All rights reserved.
+              © {new Date().getFullYear()} RAJBHOG Stores · Curated by Rohit Kumar ·{" "}
+              <time dateTime="2026-12-27">Updated 27 Dec 2026</time>
             </span>
             <span className="hm-footer-strip">
               Pure <span className="hm-diamond">◆</span> Trusted{" "}
@@ -1509,7 +1602,9 @@ function FaqItem({ item, idx, isOpen, onToggle }) {
         aria-expanded={isOpen}
       >
         <span className="hm-faq-num">{String(idx + 1).padStart(2, "0")}</span>
-        <span className="hm-faq-q-text">{item.q}</span>
+        <h3 id={`faq-q-${idx + 1}`} className="hm-faq-q-text">
+          {item.q}
+        </h3>
         <span className="hm-faq-chevron" aria-hidden="true">
           {isOpen ? <Minus size={14} /> : <Plus size={14} />}
         </span>

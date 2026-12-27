@@ -1210,6 +1210,7 @@
   justify-content: center;
 }
 
+.hm-step-card h3,
 .hm-step-card h4 {
   font-family: var(--hm-font-display);
   font-size: 1.28rem;
@@ -1401,10 +1402,160 @@
 
 .hm-faq-q-text {
   flex: 1;
+  margin: 0;
+  font-family: inherit;
   font-size: 0.9rem;
   font-weight: 700;
   color: var(--hm-ink);
   line-height: 1.42;
+}
+
+/* ─── Skip Link, Breadcrumb & AEO/GEO Guide ──────────────── */
+.hm-skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 8px;
+  z-index: 9999;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: var(--hm-maroon-900);
+  color: #fff8eb;
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.hm-skip-link:focus {
+  left: 14px;
+}
+
+.hm-breadcrumb {
+  margin-bottom: 10px;
+}
+
+.hm-breadcrumb ol {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--hm-muted);
+}
+
+.hm-breadcrumb li + li::before {
+  content: "/";
+  margin-right: 8px;
+  color: rgba(139, 30, 63, 0.45);
+}
+
+.hm-breadcrumb a {
+  color: var(--hm-maroon-700);
+  text-decoration: none;
+}
+
+.hm-breadcrumb a:hover {
+  text-decoration: underline;
+}
+
+.hm-aeo-guide {
+  margin-top: 26px;
+  display: grid;
+  grid-template-columns: 1.08fr 0.92fr;
+  gap: 20px;
+  padding: 22px;
+  border-radius: 18px;
+  background: #ffffff;
+  border: 1px solid var(--hm-border);
+}
+
+.hm-aeo-heading {
+  font-family: var(--hm-font-display);
+  font-size: 1.18rem;
+  font-weight: 700;
+  color: var(--hm-maroon-800);
+  margin: 0 0 8px;
+}
+
+.hm-aeo-heading:not(:first-child) {
+  margin-top: 18px;
+}
+
+.hm-answer-summary {
+  margin: 0 0 10px;
+  font-size: 0.9rem;
+  line-height: 1.62;
+  color: var(--hm-ink-soft);
+}
+
+.hm-how-ol {
+  margin: 0 0 12px;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: var(--hm-ink);
+}
+
+.hm-aeo-dl {
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.hm-aeo-dl dt {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--hm-maroon-700);
+}
+
+.hm-aeo-dl dd {
+  margin: 0 0 4px;
+  font-size: 0.86rem;
+  line-height: 1.55;
+  color: var(--hm-ink-soft);
+}
+
+.hm-aeo-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--hm-border);
+  border-radius: 12px;
+  margin-top: 8px;
+}
+
+.hm-aeo-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+  text-align: left;
+}
+
+.hm-aeo-table th,
+.hm-aeo-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--hm-border);
+}
+
+.hm-aeo-table th {
+  background: var(--hm-cream-100);
+  font-weight: 700;
+  color: var(--hm-maroon-800);
+}
+
+.hm-aeo-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+@media (max-width: 860px) {
+  .hm-aeo-guide {
+    grid-template-columns: 1fr;
+    padding: 16px;
+  }
 }
 
 .hm-faq-chevron {
@@ -3131,7 +3282,8 @@
   flex-wrap: wrap;
 }
 
-.hm-footer-subscribe-copy h4 {
+.hm-footer-subscribe-copy h4,
+.hm-footer-subscribe-title {
   margin: 0 0 4px;
   font-size: 1.02rem;
   font-weight: 700;

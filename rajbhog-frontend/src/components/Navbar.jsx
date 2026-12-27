@@ -156,6 +156,8 @@ export default function Navbar({
               <img
                 src="/rajbhog-brand-logo.png"
                 alt=""
+                width={48}
+                height={48}
                 className="rb-brand-logo"
                 aria-hidden="true"
               />
@@ -174,27 +176,36 @@ export default function Navbar({
           {/* CENTER — guest desktop nav */}
           {!role && (
             <nav className="rb-guest-nav" aria-label="Main navigation">
-              <button
-                type="button"
+              <a
+                href="/"
                 className={`rb-nav-link ${isHome ? "rb-nav-link--active" : ""}`}
-                onClick={() => goTo("/")}
+                onClick={(e) => {
+                  e.preventDefault();
+                  goTo("/");
+                }}
               >
                 Home
-              </button>
-              <button
-                type="button"
+              </a>
+              <a
+                href="/#categories"
                 className="rb-nav-link"
-                onClick={handleCategoriesClick}
+                onClick={(e) => {
+                  e.preventDefault();
+                  handleCategoriesClick();
+                }}
               >
                 Categories
-              </button>
-              <button
-                type="button"
+              </a>
+              <a
+                href="/contact"
                 className={`rb-nav-link ${isContact ? "rb-nav-link--active" : ""}`}
-                onClick={() => goTo("/contact")}
+                onClick={(e) => {
+                  e.preventDefault();
+                  goTo("/contact");
+                }}
               >
                 Contact Us
-              </button>
+              </a>
             </nav>
           )}
 
