@@ -52,6 +52,9 @@ const UserWallet = lazy(() => import("../pages/UserWallet"));
 const ProductList = lazy(() => import("../pages/ProductList"));
 const PublicProductDetail = lazy(() => import("../pages/PublicProductDetail"));
 const ContactUs = lazy(() => import("../pages/ContactUs"));
+const PrivacyPolicy = lazy(() => import("../pages/PrivacyPolicy"));
+const TermsConditions = lazy(() => import("../pages/TermsConditions"));
+const NotFound = lazy(() => import("../pages/NotFound"));
 
 function ScrollToTop() {
   const { pathname, hash } = useLocation();
@@ -82,6 +85,10 @@ export default function AppRoutes() {
         <Route path="/products/:slug" element={<ProductList />} />
         <Route path="/product/:slug" element={<PublicProductDetail />} />
         <Route path="/contact" element={<ContactUs />} />
+        <Route path="/privacy-policy" element={<PrivacyPolicy />} />
+        <Route path="/privacy" element={<Navigate to="/privacy-policy" replace />} />
+        <Route path="/terms" element={<TermsConditions />} />
+        <Route path="/terms-and-conditions" element={<Navigate to="/terms" replace />} />
 
         {/* HIDDEN ADMIN PORTAL */}
         <Route
@@ -164,8 +171,8 @@ export default function AppRoutes() {
           {/* <Route path="profile" element={<UserProfile />} /> */}
         </Route>
 
-        {/* FALLBACK */}
-        <Route path="*" element={<Navigate to="/" />} />
+        {/* 404 NOT FOUND */}
+        <Route path="*" element={<NotFound />} />
       </Routes>
       <BhogMitraWidget />
       </Suspense>

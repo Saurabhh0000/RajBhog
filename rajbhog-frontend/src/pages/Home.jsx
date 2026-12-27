@@ -1568,10 +1568,10 @@ export default function Home() {
                     <Link to="/contact">Contact Us</Link>
                   </li>
                   <li>
-                    <Link to="/login">Sign In with OTP</Link>
+                    <Link to="/privacy-policy">Privacy Policy</Link>
                   </li>
                   <li>
-                    <a href="#faq">Delivery &amp; Policies</a>
+                    <Link to="/terms">Terms &amp; Conditions</Link>
                   </li>
                   <li>
                     <a href="/sitemap.xml">Sitemap</a>

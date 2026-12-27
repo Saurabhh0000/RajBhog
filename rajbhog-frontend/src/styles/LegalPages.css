@@ -1,0 +1,192 @@
+.rblg-page {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  background: #f6f0e6;
+  color: #1f1b16;
+  font-family: "Manrope", system-ui, -apple-system, sans-serif;
+}
+
+.rblg-main {
+  flex: 1;
+  width: 100%;
+  max-width: 920px;
+  margin: 0 auto;
+  padding: calc(96px + var(--rb-banner-h, 0px)) 24px 64px;
+}
+
+.rblg-breadcrumb {
+  margin-bottom: 16px;
+}
+
+.rblg-breadcrumb ol {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #7b7266;
+}
+
+.rblg-breadcrumb li + li::before {
+  content: "/";
+  margin-right: 8px;
+  color: rgba(139, 30, 63, 0.4);
+}
+
+.rblg-breadcrumb a {
+  color: #6d1431;
+  text-decoration: none;
+}
+
+.rblg-breadcrumb a:hover {
+  text-decoration: underline;
+}
+
+.rblg-card {
+  padding: 36px 32px;
+  border-radius: 20px;
+  background: #ffffff;
+  border: 1px solid rgba(31, 27, 22, 0.08);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.04);
+}
+
+.rblg-header {
+  padding-bottom: 20px;
+  margin-bottom: 24px;
+  border-bottom: 1px solid rgba(31, 27, 22, 0.08);
+}
+
+.rblg-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: #f9edf1;
+  color: #6d1431;
+  font-size: 0.74rem;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+
+.rblg-title {
+  margin: 0 0 8px;
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: clamp(2rem, 4vw, 2.75rem);
+  font-weight: 700;
+  line-height: 1.12;
+  color: #1f1b16;
+}
+
+.rblg-title em {
+  font-style: italic;
+  color: #8b1e3f;
+}
+
+.rblg-meta {
+  margin: 0;
+  font-size: 0.84rem;
+  color: #7b7266;
+}
+
+.rblg-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.rblg-section {
+  padding: 20px;
+  border-radius: 14px;
+  background: #faf7f2;
+  border: 1px solid rgba(31, 27, 22, 0.06);
+}
+
+.rblg-section h2 {
+  margin: 0 0 8px;
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 1.32rem;
+  font-weight: 700;
+  color: #4c0d21;
+}
+
+.rblg-section p {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.66;
+  color: #5e554a;
+}
+
+.rblg-section ul {
+  margin: 8px 0 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.88rem;
+  line-height: 1.6;
+  color: #5e554a;
+}
+
+.rblg-footer-nav {
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid rgba(31, 27, 22, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.rblg-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 18px;
+  border-radius: 999px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background 0.16s ease, transform 0.16s ease;
+}
+
+.rblg-btn--primary {
+  background: #4c0d21;
+  color: #fde68a;
+}
+
+.rblg-btn--primary:hover {
+  background: #6d1431;
+}
+
+.rblg-btn--secondary {
+  background: #faf7f2;
+  border: 1px solid rgba(31, 27, 22, 0.12);
+  color: #1f1b16;
+}
+
+.rblg-btn--secondary:hover {
+  background: #efe9df;
+}
+
+@media (max-width: 640px) {
+  .rblg-main {
+    padding: calc(88px + var(--rb-banner-h, 0px)) 16px 48px;
+  }
+
+  .rblg-card {
+    padding: 24px 16px;
+    border-radius: 16px;
+  }
+
+  .rblg-section {
+    padding: 16px;
+  }
+}

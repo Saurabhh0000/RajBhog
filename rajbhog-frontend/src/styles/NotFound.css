@@ -1,0 +1,204 @@
+.rb404-page {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  background: #f6f0e6;
+  color: #1f1b16;
+  font-family: "Manrope", system-ui, -apple-system, sans-serif;
+}
+
+.rb404-main {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(96px + var(--rb-banner-h, 0px)) 24px 48px;
+}
+
+.rb404-card {
+  width: 100%;
+  max-width: 620px;
+  padding: 40px 32px;
+  border-radius: 24px;
+  background: #ffffff;
+  border: 1px solid rgba(31, 27, 22, 0.08);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.05);
+  text-align: center;
+}
+
+.rb404-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: #f9edf1;
+  border: 1px solid rgba(139, 30, 63, 0.14);
+  color: #6d1431;
+  font-size: 0.76rem;
+  font-weight: 700;
+  margin-bottom: 16px;
+}
+
+.rb404-code {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: clamp(4.2rem, 11vw, 6.2rem);
+  font-weight: 700;
+  line-height: 0.92;
+  letter-spacing: -0.02em;
+  color: #4c0d21;
+  margin-bottom: 12px;
+}
+
+.rb404-title {
+  margin: 0 0 12px;
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: clamp(1.85rem, 3.6vw, 2.5rem);
+  font-weight: 700;
+  line-height: 1.15;
+  color: #1f1b16;
+}
+
+.rb404-title em {
+  font-style: italic;
+  color: #8b1e3f;
+}
+
+.rb404-desc {
+  margin: 0 auto 18px;
+  max-width: 460px;
+  font-size: 0.94rem;
+  line-height: 1.62;
+  color: #5e554a;
+}
+
+.rb404-path {
+  display: inline-block;
+  max-width: 100%;
+  padding: 6px 14px;
+  margin-bottom: 24px;
+  border-radius: 10px;
+  background: #faf7f2;
+  border: 1px solid rgba(31, 27, 22, 0.08);
+  overflow-x: auto;
+}
+
+.rb404-path code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.8rem;
+  color: #7b7266;
+}
+
+.rb404-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 28px;
+}
+
+.rb404-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 0.86rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: transform 0.16s ease, background 0.16s ease, border-color 0.16s ease;
+}
+
+.rb404-btn--primary {
+  background: #4c0d21;
+  color: #fde68a;
+}
+
+.rb404-btn--primary:hover {
+  background: #6d1431;
+  transform: translateY(-1px);
+}
+
+.rb404-btn--secondary {
+  background: #faf7f2;
+  border-color: rgba(31, 27, 22, 0.12);
+  color: #1f1b16;
+}
+
+.rb404-btn--secondary:hover {
+  background: #efe9df;
+}
+
+.rb404-btn--ghost {
+  background: transparent;
+  color: #6d1431;
+}
+
+.rb404-btn--ghost:hover {
+  background: #f9edf1;
+}
+
+.rb404-aisles {
+  padding-top: 20px;
+  border-top: 1px solid rgba(31, 27, 22, 0.08);
+}
+
+.rb404-aisles-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 12px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #7b7266;
+}
+
+.rb404-aisles-list {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.rb404-aisle-chip {
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: #faf7f2;
+  border: 1px solid rgba(31, 27, 22, 0.08);
+  color: #1f1b16;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.rb404-aisle-chip:hover {
+  background: #f9edf1;
+  border-color: rgba(139, 30, 63, 0.22);
+  color: #6d1431;
+}
+
+.rb404-meta {
+  margin: 20px 0 0;
+  font-size: 0.75rem;
+  color: #7b7266;
+}
+
+@media (max-width: 600px) {
+  .rb404-card {
+    padding: 28px 20px;
+    border-radius: 20px;
+  }
+
+  .rb404-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

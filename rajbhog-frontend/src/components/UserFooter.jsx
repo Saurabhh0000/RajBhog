@@ -54,11 +54,11 @@ export default function UserFooter() {
 
           {/* ACCOUNT */}
           <div className="uf-col">
-            <h4>Account</h4>
+            <h4>Account &amp; Policies</h4>
             <Link to="/user/wallet">Wallet</Link>
-            <Link to="/user/my-contacts">My Tickets</Link>
             <Link to="/user/support">Support</Link>
-            <Link to="/user/settings">Settings</Link>
+            <Link to="/privacy-policy">Privacy Policy</Link>
+            <Link to="/terms">Terms &amp; Conditions</Link>
           </div>
 
           {/* CONTACT */}
