@@ -44,7 +44,7 @@ import {
 import { usePageSeo } from "../utils/usePageSeo";
 import Navbar from "../components/Navbar";
 import PromoDiscountPopup from "../components/PromoDiscountPopup";
-import { APP_VERSION } from "../config/release";
+import { APP_BUILD_TITLE, APP_VERSION_FULL } from "../config/release";
 import "../styles/Home.css";
 
 /* ── Editorial feature images ── */
@@ -1643,8 +1643,8 @@ export default function Home() {
               Pure <span className="hm-diamond">◆</span> Trusted{" "}
               <span className="hm-diamond">◆</span> Honest
             </span>
-            <span className="hm-footer-origin">
-              App {APP_VERSION} · Secured
+            <span className="hm-footer-origin" title={APP_BUILD_TITLE}>
+              App {APP_VERSION_FULL}
             </span>
           </div>
         </div>

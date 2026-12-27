@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { APP_VERSION } from "../config/release";
+import { APP_BUILD_TITLE, APP_VERSION_FULL } from "../config/release";
 import { ArrowUp, ExternalLink, ShieldCheck } from "lucide-react";
 import { adminRoute } from "../routes/adminPath";
 import "../styles/AdminFooter.css";
@@ -62,7 +62,8 @@ export default function AdminFooter() {
         {/* BOTTOM BAR: Copyright + Status + Back to Top */}
         <div className="af-bottom">
           <p className="af-copy">
-            © <strong>{year}</strong> RAJBHOG · Nokha, Sasaram, Bihar · <span>{APP_VERSION}</span>
+            © <strong>{year}</strong> RAJBHOG · Nokha, Sasaram, Bihar ·{" "}
+            <span title={APP_BUILD_TITLE}>{APP_VERSION_FULL}</span>
           </p>
 
           <div className="af-meta">
