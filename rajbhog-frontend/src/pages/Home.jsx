@@ -408,8 +408,41 @@ export default function Home() {
             );
           });
 
+          gsap.to(".hm-hero-img", {
+            yPercent: 10,
+            ease: "none",
+            scrollTrigger: {
+              trigger: ".hm-hero",
+              start: "top top",
+              end: "bottom top",
+              scrub: true,
+            },
+          });
+
+          gsap.to(".hm-hero-watermark", {
+            yPercent: -24,
+            ease: "none",
+            scrollTrigger: {
+              trigger: ".hm-hero",
+              start: "top top",
+              end: "bottom top",
+              scrub: true,
+            },
+          });
+
+          gsap.to(".hm-story-frame--inset", {
+            yPercent: -14,
+            ease: "none",
+            scrollTrigger: {
+              trigger: ".hm-story",
+              start: "top bottom",
+              end: "bottom top",
+              scrub: true,
+            },
+          });
+
           gsap.to(".hm-parallax-img", {
-            yPercent: -8,
+            yPercent: -12,
             ease: "none",
             scrollTrigger: {
               trigger: ".hm-commercial",

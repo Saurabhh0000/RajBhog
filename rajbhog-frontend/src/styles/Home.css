@@ -2323,10 +2323,19 @@
     gap: 18px;
   }
 
+  .hm-cat-controls {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+
   .hm-filter-tabs {
     width: 100%;
+    max-width: 100%;
+    min-width: 0;
     flex-wrap: nowrap;
     overflow-x: auto;
+    touch-action: pan-x;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
     padding-bottom: 4px;
@@ -3741,6 +3750,13 @@
   text-align: center;
 }
 
+.hm-prod-add-btn {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  justify-content: center;
+}
+
 .hm-prod-add-btn.is-added {
   background: #16a34a;
   color: #ffffff;
@@ -3871,5 +3887,21 @@
 
   .hm-steps-grid--4 {
     grid-template-columns: 1fr;
+  }
+
+  .hm-prod-action-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .hm-prod-qty {
+    width: 100%;
+    justify-content: space-between;
+    padding: 0 12px;
+  }
+
+  .hm-prod-add-btn {
+    width: 100%;
   }
 }
