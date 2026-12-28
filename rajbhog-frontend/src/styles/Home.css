@@ -4069,3 +4069,179 @@
     width: 100%;
   }
 }
+
+/* ─── Road-Path Delivery Journey (MotionKit Draw + MotionPath) ─── */
+.hm-road-stage {
+  position: relative;
+  padding-top: 6px;
+}
+
+.hm-road-track {
+  position: relative;
+  width: 100%;
+  height: 112px;
+  margin-bottom: 14px;
+}
+
+.hm-road-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+
+.hm-road-rider {
+  position: absolute;
+  top: 54%;
+  left: 6%;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #8b1e3f 0%, #5c1028 100%);
+  color: #f4c430;
+  border: 2.5px solid #f4c430;
+  box-shadow: 0 8px 22px rgba(139, 30, 63, 0.32);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: translate(-50%, -50%);
+  will-change: left, top, transform;
+  z-index: 3;
+}
+
+.hm-road-mobile-rail {
+  display: none;
+}
+
+.hm-road-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.hm-road-card {
+  position: relative;
+  background: linear-gradient(180deg, #fffdf9 0%, #fff8ea 100%);
+  border: 1px solid var(--hm-border);
+  border-radius: 20px;
+  padding: 20px 18px;
+  box-shadow: var(--hm-shadow-xs);
+  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.hm-road-card.is-reached {
+  border-color: rgba(139, 30, 63, 0.35);
+  box-shadow: 0 10px 26px rgba(139, 30, 63, 0.1);
+  transform: translateY(-2px);
+}
+
+.hm-road-pin {
+  position: absolute;
+  top: -12px;
+  left: 18px;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 2px solid #dfcfb8;
+  color: #6b5a5e;
+  font-size: 0.7rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+}
+
+.hm-road-card.is-reached .hm-road-pin {
+  background: #8b1e3f;
+  border-color: #f4c430;
+  color: #ffffff;
+}
+
+.hm-road-card h3 {
+  font-family: var(--hm-font-display);
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--hm-ink);
+  margin: 10px 0 6px;
+}
+
+.hm-road-card p {
+  margin: 0;
+  font-size: 0.83rem;
+  line-height: 1.58;
+  color: var(--hm-muted);
+}
+
+@media (max-width: 899px) {
+  .hm-road-track {
+    display: none;
+  }
+
+  .hm-road-stage {
+    display: grid;
+    grid-template-columns: 30px minmax(0, 1fr);
+    gap: 14px;
+    align-items: stretch;
+  }
+
+  .hm-road-mobile-rail {
+    display: block;
+    position: relative;
+    width: 30px;
+  }
+
+  .hm-road-mobile-track {
+    position: absolute;
+    top: 12px;
+    bottom: 12px;
+    left: 50%;
+    width: 10px;
+    transform: translateX(-50%);
+    border-radius: 999px;
+    background: #2a181c;
+    box-shadow: inset 0 0 0 1px rgba(255, 248, 234, 0.25);
+  }
+
+  .hm-road-mobile-fill {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    width: 4px;
+    height: 0%;
+    max-height: calc(100% - 24px);
+    transform: translateX(-50%);
+    border-radius: 999px;
+    background: #f4c430;
+  }
+
+  .hm-road-mobile-rider {
+    position: absolute;
+    top: 0%;
+    left: 50%;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: #8b1e3f;
+    color: #f4c430;
+    border: 2px solid #f4c430;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transform: translate(-50%, -50%);
+    box-shadow: 0 4px 12px rgba(139, 30, 63, 0.3);
+    z-index: 2;
+  }
+
+  .hm-road-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .hm-road-pin {
+    top: 18px;
+    left: -29px;
+    display: none;
+  }
+}
