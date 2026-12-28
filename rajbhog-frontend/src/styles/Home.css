@@ -10,30 +10,30 @@
    ============================================================ */
 
 .hm-page {
-  /* Royal Brand Palette */
-  --hm-maroon-950: #1b040c;
-  --hm-maroon-900: #310815;
-  --hm-maroon-800: #4c0d21;
-  --hm-maroon-700: #6d1431;
-  --hm-maroon-600: #8b1e3f;
-  --hm-maroon-soft: #f9edf1;
+  /* Deep Crimson Burgundy + Warm Ivory Cream Palette */
+  --hm-maroon-950: #1e040c;
+  --hm-maroon-900: #380716;
+  --hm-maroon-800: #560b20;
+  --hm-maroon-700: #78122d;
+  --hm-maroon-600: #981b3b;
+  --hm-maroon-soft: #fbeff2;
   --hm-gold-600: #b87b0e;
   --hm-gold-500: #d99a18;
   --hm-gold-400: #f4c430;
   --hm-gold-200: #fde68a;
   --hm-gold-100: #fef5d8;
 
-  /* Hallmark Solstice Editorial Tokens (Warm Cream + Plum-Brown + Gold Hairlines) */
-  --hm-cream: #f6f0e6;
-  --hm-cream-alt: #ede3d3;
-  --hm-white: #fcf9f3;
+  /* Warm Ivory Cream Surfaces */
+  --hm-cream: #faf6ee;
+  --hm-cream-alt: #f2eadf;
+  --hm-white: #fffdf9;
   --hm-border: rgba(49, 25, 29, 0.11);
   --hm-border-strong: rgba(49, 25, 29, 0.2);
   --hm-solstice-gold-rule: rgba(184, 123, 14, 0.42);
   --hm-solstice-shadow: 6px 6px 0 rgba(232, 220, 200, 0.9);
 
   /* Ink (3 clear text roles) */
-  --hm-ink: #1f1b16;
+  --hm-ink: #1d0c11;
   --hm-body: #5e554a;
   --hm-muted: #7b7266;
 

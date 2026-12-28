@@ -1,13 +1,37 @@
 package com.rajbhog.service.impl;
 
+import java.io.InputStream;
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
+
+import com.itextpdf.io.font.constants.StandardFonts;
+import com.itextpdf.io.image.ImageDataFactory;
+import com.itextpdf.io.source.ByteArrayOutputStream;
+import com.itextpdf.kernel.colors.Color;
+import com.itextpdf.kernel.colors.DeviceRgb;
+import com.itextpdf.kernel.font.PdfFont;
+import com.itextpdf.kernel.font.PdfFontFactory;
+import com.itextpdf.kernel.geom.PageSize;
+import com.itextpdf.kernel.pdf.PdfDocument;
+import com.itextpdf.kernel.pdf.PdfWriter;
+import com.itextpdf.layout.Document;
+import com.itextpdf.layout.borders.Border;
+import com.itextpdf.layout.borders.SolidBorder;
+import com.itextpdf.layout.element.Cell;
+import com.itextpdf.layout.element.Image;
+import com.itextpdf.layout.element.Paragraph;
+import com.itextpdf.layout.element.Table;
+import com.itextpdf.layout.properties.TextAlignment;
+import com.itextpdf.layout.properties.UnitValue;
+import com.itextpdf.layout.properties.VerticalAlignment;
 
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -150,7 +174,6 @@ public class AdminDeliveryBoyServiceImpl implements AdminDeliveryBoyService {
         return map(rider);
     }
 
-    @Override
     public DeliveryBoyResponse updateDeliveryBoy(Long id, UpdateDeliveryBoyRequest request) {
         User rider = findDeliveryBoy(id);
         rider.setFullName(request.getFullName().trim());
@@ -521,6 +544,178 @@ public class AdminDeliveryBoyServiceImpl implements AdminDeliveryBoyService {
                 java.util.Map.of("type", "RIDER_UPDATED")
         );
         return map(rider);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public byte[] exportAttendanceCsv(String month, Long deliveryBoyId) {
+        List<DeliveryAttendanceResponse> rows = getAttendanceRecords(month, deliveryBoyId);
+        DateTimeFormatter tf = DateTimeFormatter.ofPattern("hh:mm a");
+        StringBuilder sb = new StringBuilder();
+        sb.append("S.No.,Rider ID,Date,Rider Name,Email,Phone,Check In,Check Out,Worked Hours,Status,Notes,Marked By\n");
+        int idx = 1;
+        for (DeliveryAttendanceResponse r : rows) {
+            String riderCode = String.format("RB-RIDER-%03d", r.getDeliveryBoyId() != null ? r.getDeliveryBoyId() : 0L);
+            String checkIn = r.getCheckInAt() != null ? r.getCheckInAt().format(tf) : "-";
+            String checkOut = r.getCheckOutAt() != null ? r.getCheckOutAt().format(tf) : "-";
+            String hours = formatWorkedHours(r.getWorkedMinutes());
+            sb.append(idx++).append(',')
+              .append(csvCell(riderCode)).append(',')
+              .append(csvCell(r.getAttendanceDate() != null ? r.getAttendanceDate().toString() : "-")).append(',')
+              .append(csvCell(r.getDeliveryBoyName())).append(',')
+              .append(csvCell(r.getDeliveryBoyEmail())).append(',')
+              .append(csvCell(r.getDeliveryBoyPhone())).append(',')
+              .append(csvCell(checkIn)).append(',')
+              .append(csvCell(checkOut)).append(',')
+              .append(csvCell(hours)).append(',')
+              .append(csvCell(r.getStatus())).append(',')
+              .append(csvCell(r.getNotes())).append(',')
+              .append(csvCell(r.getMarkedBy())).append('\n');
+        }
+        return sb.toString().getBytes(StandardCharsets.UTF_8);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public byte[] exportAttendancePdf(String month, Long deliveryBoyId) {
+        List<DeliveryAttendanceResponse> rows = getAttendanceRecords(month, deliveryBoyId);
+        String scopeTitle = "All Delivery Partners";
+        if (deliveryBoyId != null) {
+            User rider = findDeliveryBoy(deliveryBoyId);
+            scopeTitle = (rider.getFullName() != null ? rider.getFullName() : rider.getEmail())
+                    + String.format(" (RB-RIDER-%03d)", rider.getId());
+        }
+        String periodTitle = (month != null && !month.isBlank()) ? month.trim() : "All Months";
+
+        long fullDays = rows.stream().filter(r -> com.rajbhog.util.RiderPerformanceHelper.isFullDay(r.getStatus())).count();
+        long halfDays = rows.stream().filter(r -> "HALF_DAY".equalsIgnoreCase(r.getStatus())).count();
+        long absentDays = rows.stream().filter(r -> "ABSENT".equalsIgnoreCase(r.getStatus()) || "LEAVE".equalsIgnoreCase(r.getStatus())).count();
+
+        try (ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
+            PdfWriter writer = new PdfWriter(baos);
+            PdfDocument pdf = new PdfDocument(writer);
+            Document doc = new Document(pdf, PageSize.A4.rotate());
+            doc.setMargins(20, 24, 18, 24);
+
+            PdfFont regular = PdfFontFactory.createFont(StandardFonts.HELVETICA);
+            PdfFont bold = PdfFontFactory.createFont(StandardFonts.HELVETICA_BOLD);
+
+            Color maroon = new DeviceRgb(109, 20, 49);
+            Color gold = new DeviceRgb(244, 196, 48);
+            Color white = new DeviceRgb(255, 255, 255);
+            Color cream = new DeviceRgb(250, 245, 238);
+            Color border = new DeviceRgb(225, 212, 196);
+            Color ink = new DeviceRgb(30, 13, 18);
+            Color muted = new DeviceRgb(105, 86, 91);
+
+            Image logoImg = null;
+            try (InputStream is = getClass().getClassLoader().getResourceAsStream("static/invoice/logo.png")) {
+                if (is != null) {
+                    logoImg = new Image(ImageDataFactory.create(is.readAllBytes()));
+                }
+            } catch (Exception ignored) {
+            }
+
+            Table header = new Table(UnitValue.createPercentArray(new float[]{64, 36}))
+                    .useAllAvailableWidth()
+                    .setBackgroundColor(maroon);
+            Cell left = new Cell().setBorder(Border.NO_BORDER).setPadding(14f);
+            if (logoImg != null) {
+                logoImg.scaleToFit(36f, 36f);
+                left.add(logoImg.setMarginBottom(4f));
+            }
+            left.add(new Paragraph("RAJBHOG").setFont(bold).setFontSize(20f).setFontColor(gold).setCharacterSpacing(3f).setMargin(0))
+                .add(new Paragraph("Everyday Kirana, Delivered with Care.  |  RIDER ATTENDANCE REPORT").setFont(bold).setFontSize(8.2f).setFontColor(white).setMarginTop(2f).setMarginBottom(0))
+                .add(new Paragraph("Nokha, Sasaram, Rohtas, Bihar - 802215  |  GSTIN: 10AABCR4829K1ZP").setFont(regular).setFontSize(7.4f).setFontColor(new DeviceRgb(238, 222, 226)).setMarginTop(3f).setMarginBottom(0));
+            header.addCell(left);
+
+            Cell right = new Cell().setBorder(Border.NO_BORDER).setPadding(14f).setVerticalAlignment(VerticalAlignment.MIDDLE);
+            right.add(new Paragraph("RIDER: " + scopeTitle).setFont(bold).setFontSize(9f).setFontColor(white).setTextAlignment(TextAlignment.RIGHT).setMargin(0))
+                 .add(new Paragraph("PERIOD: " + periodTitle).setFont(bold).setFontSize(8.6f).setFontColor(gold).setTextAlignment(TextAlignment.RIGHT).setMarginTop(3f).setMarginBottom(0))
+                 .add(new Paragraph("Generated: " + LocalDate.now(ZoneId.of("Asia/Kolkata")) + " (7:10 AM IST Auto-Cutoff)").setFont(regular).setFontSize(7.4f).setFontColor(white).setTextAlignment(TextAlignment.RIGHT).setMarginTop(3f).setMarginBottom(0));
+            header.addCell(right);
+            doc.add(header);
+
+            Table summary = new Table(UnitValue.createPercentArray(new float[]{25, 25, 25, 25}))
+                    .useAllAvailableWidth()
+                    .setMarginTop(10f)
+                    .setMarginBottom(10f);
+            String[][] kpis = {
+                    {"TOTAL RECORDS", String.valueOf(rows.size())},
+                    {"FULL DAYS", String.valueOf(fullDays)},
+                    {"HALF DAYS", String.valueOf(halfDays)},
+                    {"ABSENT / LEAVE", String.valueOf(absentDays)}
+            };
+            for (String[] k : kpis) {
+                summary.addCell(new Cell()
+                        .add(new Paragraph(k[0]).setFont(bold).setFontSize(7.2f).setFontColor(muted).setMargin(0))
+                        .add(new Paragraph(k[1]).setFont(bold).setFontSize(14f).setFontColor(ink).setMarginTop(2f).setMarginBottom(0))
+                        .setBackgroundColor(cream)
+                        .setBorder(new SolidBorder(border, 0.8f))
+                        .setPadding(8f));
+            }
+            doc.add(summary);
+
+            Table tbl = new Table(UnitValue.createPercentArray(new float[]{5, 11, 10, 18, 9, 9, 9, 10, 19}))
+                    .useAllAvailableWidth();
+            String[] hdrs = {"#", "Rider ID", "Date", "Rider Name", "Check In", "Check Out", "Hours", "Status", "Marked By / Notes"};
+            for (String h : hdrs) {
+                tbl.addHeaderCell(new Cell()
+                        .add(new Paragraph(h).setFont(bold).setFontSize(7.6f).setFontColor(gold).setMargin(0))
+                        .setBackgroundColor(maroon)
+                        .setBorder(Border.NO_BORDER)
+                        .setPadding(6f));
+            }
+
+            DateTimeFormatter tf = DateTimeFormatter.ofPattern("hh:mm a");
+            int idx = 1;
+            for (DeliveryAttendanceResponse r : rows) {
+                String riderCode = String.format("RB-RIDER-%03d", r.getDeliveryBoyId() != null ? r.getDeliveryBoyId() : 0L);
+                String checkIn = r.getCheckInAt() != null ? r.getCheckInAt().format(tf) : "-";
+                String checkOut = r.getCheckOutAt() != null ? r.getCheckOutAt().format(tf) : "-";
+                String hours = formatWorkedHours(r.getWorkedMinutes());
+                String note = (r.getNotes() != null && !r.getNotes().isBlank())
+                        ? r.getNotes()
+                        : (r.getMarkedBy() != null ? r.getMarkedBy() : "-");
+                Color rowBg = (idx % 2 == 0) ? cream : white;
+                String[] vals = {
+                        String.valueOf(idx++),
+                        riderCode,
+                        r.getAttendanceDate() != null ? r.getAttendanceDate().toString() : "-",
+                        r.getDeliveryBoyName() != null ? r.getDeliveryBoyName() : "-",
+                        checkIn,
+                        checkOut,
+                        hours,
+                        r.getStatus() != null ? r.getStatus() : "-",
+                        note
+                };
+                for (String v : vals) {
+                    tbl.addCell(new Cell()
+                            .add(new Paragraph(v).setFont(regular).setFontSize(7.4f).setFontColor(ink).setMargin(0))
+                            .setBackgroundColor(rowBg)
+                            .setBorder(Border.NO_BORDER)
+                            .setBorderBottom(new SolidBorder(border, 0.5f))
+                            .setPadding(5f));
+                }
+            }
+            doc.add(tbl);
+            doc.close();
+            return baos.toByteArray();
+        } catch (Exception e) {
+            throw new ApiException("Unable to generate attendance PDF: " + e.getMessage());
+        }
+    }
+
+    private String formatWorkedHours(Long mins) {
+        if (mins == null) return "-";
+        long h = mins / 60;
+        long m = mins % 60;
+        return h > 0 ? (h + "h " + m + "m") : (m + "m");
+    }
+
+    private String csvCell(String val) {
+        if (val == null) return "\"\"";
+        return "\"" + val.replace("\"", "\"\"") + "\"";
     }
 
     private DeliveryAttendanceResponse mapAttendance(DeliveryAttendance a) {

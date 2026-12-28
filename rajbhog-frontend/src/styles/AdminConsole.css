@@ -6,18 +6,18 @@
    ============================================================ */
 
 .radx-page {
-  --rx-maroon-950: #1b040c;
-  --rx-maroon-800: #4c0d21;
-  --rx-maroon-700: #6d1431;
-  --rx-maroon-600: #8b1e3f;
-  --rx-maroon-soft: #faedf1;
+  --rx-maroon-950: #1e040c;
+  --rx-maroon-800: #560b20;
+  --rx-maroon-700: #78122d;
+  --rx-maroon-600: #981b3b;
+  --rx-maroon-soft: #fbeff2;
   --rx-gold-600: #b87b0e;
   --rx-gold-400: #f4c430;
   --rx-gold-100: #fef5d8;
-  --rx-cream: #f7f4ee;
+  --rx-cream: #faf6ee;
   --rx-white: #ffffff;
-  --rx-border: #eadfce;
-  --rx-ink: #1e0d12;
+  --rx-border: #e7dccb;
+  --rx-ink: #1d0c11;
   --rx-body: #4a3a3f;
   --rx-muted: #766267;
 

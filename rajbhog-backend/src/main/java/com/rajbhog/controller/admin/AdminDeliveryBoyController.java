@@ -116,6 +116,38 @@ public class AdminDeliveryBoyController {
         return ResponseEntity.ok(adminDeliveryBoyService.getAttendanceRecords(month, deliveryBoyId));
     }
 
+    @GetMapping("/attendance/export/csv")
+    public ResponseEntity<byte[]> exportAttendanceCsv(
+            @RequestParam(required = false) String month,
+            @RequestParam(required = false) Long deliveryBoyId) {
+        byte[] csv = adminDeliveryBoyService.exportAttendanceCsv(month, deliveryBoyId);
+        String filename = buildAttendanceExportFilename(month, deliveryBoyId, "csv");
+        return ResponseEntity.ok()
+                .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION,
+                        "attachment; filename=" + filename)
+                .contentType(org.springframework.http.MediaType.parseMediaType("text/csv; charset=UTF-8"))
+                .body(csv);
+    }
+
+    @GetMapping("/attendance/export/pdf")
+    public ResponseEntity<byte[]> exportAttendancePdf(
+            @RequestParam(required = false) String month,
+            @RequestParam(required = false) Long deliveryBoyId) {
+        byte[] pdf = adminDeliveryBoyService.exportAttendancePdf(month, deliveryBoyId);
+        String filename = buildAttendanceExportFilename(month, deliveryBoyId, "pdf");
+        return ResponseEntity.ok()
+                .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION,
+                        "attachment; filename=" + filename)
+                .contentType(org.springframework.http.MediaType.APPLICATION_PDF)
+                .body(pdf);
+    }
+
+    private String buildAttendanceExportFilename(String month, Long deliveryBoyId, String ext) {
+        String m = (month != null && !month.isBlank()) ? month.trim() : "all";
+        String r = (deliveryBoyId != null) ? ("rider_" + deliveryBoyId) : "all_riders";
+        return "rajbhog_attendance_" + r + "_" + m + "." + ext;
+    }
+
     @PostMapping("/{id}/attendance")
     public ResponseEntity<DeliveryAttendanceResponse> markAttendance(
             @PathVariable Long id,

@@ -4,18 +4,18 @@
    ============================================================ */
 
 .rdb-page {
-  --dl-maroon-950: #1b040c;
-  --dl-maroon-800: #4c0d21;
-  --dl-maroon-700: #6d1431;
-  --dl-maroon-600: #8b1e3f;
-  --dl-maroon-soft: #faedf1;
+  --dl-maroon-950: #1e040c;
+  --dl-maroon-800: #560b20;
+  --dl-maroon-700: #78122d;
+  --dl-maroon-600: #981b3b;
+  --dl-maroon-soft: #fbeff2;
   --dl-gold-600: #b87b0e;
   --dl-gold-400: #f4c430;
   --dl-gold-100: #fef5d8;
-  --dl-cream: #f7f4ee;
+  --dl-cream: #faf6ee;
   --dl-white: #ffffff;
-  --dl-border: #eadfce;
-  --dl-ink: #1e0d12;
+  --dl-border: #e7dccb;
+  --dl-ink: #1d0c11;
   --dl-body: #4a3a3f;
   --dl-muted: #766267;
   --dl-green: #15803d;
@@ -31,7 +31,7 @@
   background: var(--dl-cream);
   color: var(--dl-ink);
   font-family: "Manrope", system-ui, -apple-system, sans-serif;
-  padding: 96px 28px 48px;
+  padding: 92px 16px 40px;
 }
 
 .rdb-page *,
@@ -45,7 +45,8 @@
 }
 
 .rdb-container {
-  max-width: 1200px;
+  width: 100%;
+  max-width: 1640px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;

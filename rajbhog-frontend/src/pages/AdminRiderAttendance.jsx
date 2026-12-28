@@ -4,6 +4,8 @@ import {
   CalendarCheck,
   CheckCircle2,
   Clock,
+  Download,
+  FileText,
   Plus,
   RefreshCw,
   Search,
@@ -14,6 +16,8 @@ import {
   XCircle,
 } from "lucide-react";
 import {
+  exportRiderAttendanceCsv,
+  exportRiderAttendancePdf,
   fetchAdminRiderAttendance,
   fetchDeliveryBoys,
   markAdminRiderAttendance,
@@ -85,6 +89,7 @@ export default function AdminRiderAttendance() {
 
   const [modalOpen, setModalOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [exporting, setExporting] = useState("");
   const [form, setForm] = useState({
     deliveryBoyId: "",
     date: todayIso(),
@@ -224,6 +229,37 @@ export default function AdminRiderAttendance() {
     }
   };
 
+  const handleExport = async (format) => {
+    try {
+      setExporting(format);
+      const params = {};
+      if (month) params.month = month;
+      if (riderFilter && riderFilter !== "ALL") params.deliveryBoyId = riderFilter;
+      const res =
+        format === "pdf"
+          ? await exportRiderAttendancePdf(params)
+          : await exportRiderAttendanceCsv(params);
+      const blob = new Blob([res.data], {
+        type: format === "pdf" ? "application/pdf" : "text/csv;charset=utf-8",
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      const riderTag =
+        riderFilter && riderFilter !== "ALL" ? `rider_${riderFilter}` : "all_riders";
+      a.download = `rajbhog_attendance_${riderTag}_${month || "all"}.${format}`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      toast.success(`Downloaded ${format.toUpperCase()} attendance report`);
+    } catch (err) {
+      toast.error(getErrorMessage(err, `Failed to export ${format.toUpperCase()}`));
+    } finally {
+      setExporting("");
+    }
+  };
+
   return (
     <div className="radb-page">
       <div className="radb-container">
@@ -242,6 +278,26 @@ export default function AdminRiderAttendance() {
             </p>
           </div>
           <div className="radb-hero-actions">
+            <button
+              type="button"
+              className="radb-btn-ghost"
+              onClick={() => handleExport("csv")}
+              disabled={loading || Boolean(exporting)}
+              title="Download CSV attendance report for current filter"
+            >
+              <Download size={14} />
+              <span>{exporting === "csv" ? "Exporting…" : "Export CSV"}</span>
+            </button>
+            <button
+              type="button"
+              className="radb-btn-ghost"
+              onClick={() => handleExport("pdf")}
+              disabled={loading || Boolean(exporting)}
+              title="Download PDF attendance report for current filter"
+            >
+              <FileText size={14} />
+              <span>{exporting === "pdf" ? "Exporting…" : "Export PDF"}</span>
+            </button>
             <button
               type="button"
               className="radb-btn-ghost"

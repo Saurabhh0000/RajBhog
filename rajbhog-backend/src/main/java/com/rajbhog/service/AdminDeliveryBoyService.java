@@ -38,4 +38,8 @@ public interface AdminDeliveryBoyService {
     DeliveryBoyResponse applySalaryHike(Long deliveryBoyId, ApplySalaryHikeRequest request);
 
     byte[] generateSalarySlip(Long payoutId);
+
+    byte[] exportAttendanceCsv(String month, Long deliveryBoyId);
+
+    byte[] exportAttendancePdf(String month, Long deliveryBoyId);
 }

@@ -8,25 +8,25 @@
 
 .rup-page,
 .rmd-overlay {
-  --up-maroon-950: #1b040c;
-  --up-maroon-800: #4c0d21;
-  --up-maroon-700: #6d1431;
-  --up-maroon-600: #8b1e3f;
-  --up-maroon-soft: #faedf1;
+  --up-maroon-950: #1e040c;
+  --up-maroon-800: #560b20;
+  --up-maroon-700: #78122d;
+  --up-maroon-600: #981b3b;
+  --up-maroon-soft: #fbeff2;
   --up-gold-600: #b87b0e;
   --up-gold-400: #f4c430;
   --up-gold-100: #fef5d8;
-  --up-cream: #f7f4ee;
+  --up-cream: #faf6ee;
   --up-white: #ffffff;
-  --up-border: #eadfce;
-  --up-ink: #1e0d12;
+  --up-border: #e7dccb;
+  --up-ink: #1d0c11;
   --up-body: #4a3a3f;
   --up-muted: #766267;
 }
 
 .rup-page {
   width: 100%;
-  max-width: 1240px;
+  max-width: 1640px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;

@@ -72,11 +72,12 @@
   background: var(--od-bg);
   font-family: var(--od-font);
   color: var(--od-t1);
-  padding: 20px 4% 80px;
+  padding: 16px 16px 64px;
   display: flex;
   flex-direction: column;
   gap: 18px;
-  max-width: 1240px;
+  width: 100%;
+  max-width: 1640px;
   margin: 0 auto;
 }
 

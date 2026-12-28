@@ -5,18 +5,18 @@
    ============================================================ */
 
 .rao-page {
-  --ro-maroon-950: #1b040c;
-  --ro-maroon-800: #4c0d21;
-  --ro-maroon-700: #6d1431;
-  --ro-maroon-600: #8b1e3f;
-  --ro-maroon-soft: #faedf1;
+  --ro-maroon-950: #1e040c;
+  --ro-maroon-800: #560b20;
+  --ro-maroon-700: #78122d;
+  --ro-maroon-600: #981b3b;
+  --ro-maroon-soft: #fbeff2;
   --ro-gold-600: #b87b0e;
   --ro-gold-400: #f4c430;
   --ro-gold-100: #fef5d8;
-  --ro-cream: #f7f4ee;
+  --ro-cream: #faf6ee;
   --ro-white: #ffffff;
-  --ro-border: #eadfce;
-  --ro-ink: #1e0d12;
+  --ro-border: #e7dccb;
+  --ro-ink: #1d0c11;
   --ro-body: #4a3a3f;
   --ro-muted: #766267;
 

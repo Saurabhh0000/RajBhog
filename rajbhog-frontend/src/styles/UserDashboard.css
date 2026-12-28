@@ -55,10 +55,11 @@
   background: var(--udb-page-bg);
   font-family: var(--udb-font);
   color: var(--udb-t1);
-  padding: 20px 4% 80px;
+  padding: 16px 16px 64px;
 }
 .udb__inner {
-  max-width: 1300px;
+  width: 100%;
+  max-width: 1640px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;

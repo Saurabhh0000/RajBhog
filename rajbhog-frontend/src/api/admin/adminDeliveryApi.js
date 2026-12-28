@@ -45,6 +45,18 @@ export const fetchAdminSalarySlipBlob = (payoutId) =>
     responseType: "blob",
   });
 
+export const exportRiderAttendanceCsv = (params = {}) =>
+  adminAxios.get("/api/admin/delivery-boys/attendance/export/csv", {
+    params,
+    responseType: "blob",
+  });
+
+export const exportRiderAttendancePdf = (params = {}) =>
+  adminAxios.get("/api/admin/delivery-boys/attendance/export/pdf", {
+    params,
+    responseType: "blob",
+  });
+
 export const fetchMonthEndPayrollStatus = () =>
   adminAxios.get("/api/admin/delivery-boys/payroll/month-end");
 

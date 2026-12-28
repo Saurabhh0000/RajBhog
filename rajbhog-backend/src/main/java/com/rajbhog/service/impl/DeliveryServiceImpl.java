@@ -574,7 +574,7 @@ public class DeliveryServiceImpl implements DeliveryService {
     @Override
     public DeliveryAttendanceResponse checkIn(String email) {
         User rider = getActiveRider(email);
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.now(java.time.ZoneId.of("Asia/Kolkata"));
         DeliveryAttendance record = deliveryAttendanceRepository
                 .findByDeliveryBoyAndAttendanceDate(rider, today)
                 .orElseGet(() -> DeliveryAttendance.builder()
@@ -583,11 +583,14 @@ public class DeliveryServiceImpl implements DeliveryService {
                         .build());
 
         if (record.getCheckInAt() == null) {
-            record.setCheckInAt(LocalDateTime.now());
+            record.setCheckInAt(LocalDateTime.now(java.time.ZoneId.of("Asia/Kolkata")));
         }
         record.setCheckOutAt(null);
         record.setStatus("FULL_DAY");
         record.setMarkedBy(riderDisplayName(rider));
+        if ("SYSTEM_AUTO".equals(record.getMarkedBy()) || (record.getNotes() != null && record.getNotes().startsWith("Auto-marked ABSENT"))) {
+            record.setNotes("Checked in by rider");
+        }
         DeliveryAttendance saved = deliveryAttendanceRepository.save(record);
 
         rider.setOnDuty(true);
@@ -610,12 +613,12 @@ public class DeliveryServiceImpl implements DeliveryService {
     @Override
     public DeliveryAttendanceResponse checkOut(String email) {
         User rider = getActiveRider(email);
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.now(java.time.ZoneId.of("Asia/Kolkata"));
         DeliveryAttendance record = deliveryAttendanceRepository
                 .findByDeliveryBoyAndAttendanceDate(rider, today)
                 .orElseThrow(() -> new ApiException("Please check in first before checking out."));
 
-        record.setCheckOutAt(LocalDateTime.now());
+        record.setCheckOutAt(LocalDateTime.now(java.time.ZoneId.of("Asia/Kolkata")));
         if (record.getCheckInAt() != null) {
             long mins = Duration.between(record.getCheckInAt(), record.getCheckOutAt()).toMinutes();
             // Strict 8-hour shift classification: >=7.5h FULL_DAY, 4h-7.5h HALF_DAY, <4h ABSENT
