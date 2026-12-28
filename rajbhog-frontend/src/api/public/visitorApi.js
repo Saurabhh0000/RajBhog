@@ -2,6 +2,7 @@ import axios from "axios";
 
 const publicVisitorClient = axios.create({
   baseURL: `${import.meta.env.VITE_API_BASE_URL || ""}/api/public/visitors`,
+  timeout: 10000,
   headers: { "Content-Type": "application/json" },
 });
 

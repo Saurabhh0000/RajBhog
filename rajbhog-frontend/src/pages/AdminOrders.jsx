@@ -4,6 +4,7 @@ import PageLoader from "../components/PageLoader";
 import AdminSelect from "../components/AdminSelect";
 import Pagination from "../components/Pagination";
 import { usePagination } from "../hooks/usePagination";
+import { useDebounce } from "../hooks/useDebounce";
 import {
   ArrowUpDown,
   Box,
@@ -138,6 +139,7 @@ export default function AdminOrders() {
   const [refreshing, setRefreshing] = useState(false);
 
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebounce(search, 300);
   const [orderFilter, setOrderFilter] = useState("ALL");
   const [paymentFilter, setPaymentFilter] = useState("ALL");
   const [sortBy, setSortBy] = useState("default");
@@ -274,7 +276,7 @@ export default function AdminOrders() {
 
   /* Filtered & sorted */
   const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = debouncedSearch.trim().toLowerCase();
     const list = orders.filter((o) => {
       const matchSearch =
         !q ||
@@ -305,12 +307,29 @@ export default function AdminOrders() {
       );
     }
     return list;
-  }, [orders, search, orderFilter, paymentFilter, sortBy]);
+  }, [orders, debouncedSearch, orderFilter, paymentFilter, sortBy]);
 
   const pagination = usePagination(filtered, 6);
 
   /* Actions */
   const handleOrderStatus = async (orderNumber, status, notes) => {
+    const prevOrders = orders;
+    setOrders((prev) =>
+      prev.map((o) =>
+        o.orderNumber === orderNumber
+          ? {
+              ...o,
+              orderStatus: status,
+              ...(status === "QC_PASSED" ? { paymentStatus: "REFUNDED" } : {}),
+            }
+          : o,
+      ),
+    );
+    toast.success(
+      status === "QC_PASSED"
+        ? `QC Passed! Order #${orderNumber} refunded to wallet.`
+        : `Order #${orderNumber} → ${STATUS_MAP[status]?.label || status}`,
+    );
     try {
       setBusyOrder(orderNumber);
       if (
@@ -325,13 +344,13 @@ export default function AdminOrders() {
       } else {
         await updateOrderStatus(orderNumber, status);
       }
-      toast.success(
-        status === "QC_PASSED"
-          ? `QC Passed! Order #${orderNumber} refunded to wallet.`
-          : `Order #${orderNumber} → ${STATUS_MAP[status]?.label || status}`,
-      );
-      await refreshOrders();
+      fetchAllOrders()
+        .then((res) => {
+          if (Array.isArray(res.data)) setOrders(res.data);
+        })
+        .catch(() => {});
     } catch (e) {
+      setOrders(prevOrders);
       toast.error(getErrorMessage(e, "Unable to update order status"));
     } finally {
       setBusyOrder(null);
@@ -339,16 +358,27 @@ export default function AdminOrders() {
   };
 
   const handlePaymentStatus = async (orderNumber, status) => {
+    const prevOrders = orders;
+    setOrders((prev) =>
+      prev.map((o) =>
+        o.orderNumber === orderNumber ? { ...o, paymentStatus: status } : o,
+      ),
+    );
+    toast.success(
+      status === "REFUNDED"
+        ? `Order #${orderNumber} refunded to customer wallet`
+        : `Payment for #${orderNumber} marked as ${status}`,
+    );
     try {
       setBusyPayment(orderNumber);
       await updatePaymentStatus(orderNumber, status);
-      toast.success(
-        status === "REFUNDED"
-          ? `Order #${orderNumber} refunded to customer wallet`
-          : `Payment for #${orderNumber} marked as ${status}`,
-      );
-      await refreshOrders();
+      fetchAllOrders()
+        .then((res) => {
+          if (Array.isArray(res.data)) setOrders(res.data);
+        })
+        .catch(() => {});
     } catch (e) {
+      setOrders(prevOrders);
       toast.error(getErrorMessage(e, "Unable to update payment status"));
     } finally {
       setBusyPayment(null);

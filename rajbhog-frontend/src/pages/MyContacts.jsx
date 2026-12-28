@@ -16,8 +16,10 @@ import {
 } from "lucide-react";
 import { getMyContacts } from "../api/public/contactApi";
 import PageLoader from "../components/PageLoader";
+import EmptyState from "../components/EmptyState";
 import Pagination from "../components/Pagination";
 import { usePagination } from "../hooks/usePagination";
+import { useDebounce } from "../hooks/useDebounce";
 import "../styles/UserPortal.css";
 
 const FILTERS = [
@@ -50,6 +52,7 @@ export default function MyContacts() {
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState("ALL");
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebounce(search, 300);
 
   useEffect(() => {
     let active = true;
@@ -69,7 +72,7 @@ export default function MyContacts() {
   }, []);
 
   const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = debouncedSearch.trim().toLowerCase();
     return contacts.filter((c) => {
       const matchFilter = filter === "ALL" || c.status === filter;
       const matchSearch =
@@ -78,7 +81,7 @@ export default function MyContacts() {
         (c.message || "").toLowerCase().includes(q);
       return matchFilter && matchSearch;
     });
-  }, [contacts, filter, search]);
+  }, [contacts, filter, debouncedSearch]);
 
   const pagination = usePagination(filtered, 6);
 
@@ -185,24 +188,38 @@ export default function MyContacts() {
       </section>
 
       {filtered.length === 0 ? (
-        <div className="rup-empty">
-          <span className="rup-empty-ico">
-            <Headphones size={26} />
-          </span>
-          <h3>{contacts.length ? "No matching tickets" : "No tickets yet"}</h3>
-          <p>
-            {contacts.length
-              ? "Try clearing your search or switching status."
-              : "Whenever you message our support team, tickets appear here."}
-          </p>
-          <button
-            type="button"
-            className="rup-btn-primary"
-            onClick={() => navigate("/user/support")}
-          >
-            Contact Support
-          </button>
-        </div>
+        <EmptyState
+          icon={Headphones}
+          eyebrow={contacts.length ? "No Matches" : "Support Desk"}
+          title={contacts.length ? "No matching support tickets" : "No support tickets yet"}
+          description={
+            contacts.length
+              ? "No tickets match your current search or status filter."
+              : "Need help with an order, refund, or delivery? Send us a message and track our replies right here."
+          }
+          primaryAction={
+            contacts.length
+              ? {
+                  label: "Clear Filters",
+                  onClick: () => {
+                    setFilter("ALL");
+                    setSearch("");
+                  },
+                }
+              : {
+                  label: "Contact Support",
+                  onClick: () => navigate("/user/support"),
+                }
+          }
+          secondaryAction={
+            contacts.length
+              ? {
+                  label: "New Support Ticket",
+                  onClick: () => navigate("/user/support"),
+                }
+              : undefined
+          }
+        />
       ) : (
         <div className="rup-grid">
           {pagination.paginatedItems.map((c) => (

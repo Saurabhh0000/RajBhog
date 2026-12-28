@@ -5,8 +5,12 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import com.rajbhog.config.CacheConfig;
 
 import com.rajbhog.dto.request.StoreSettingRequest;
 import com.rajbhog.dto.response.StoreSettingResponse;
@@ -34,6 +38,7 @@ public class StoreSettingServiceImpl implements StoreSettingService {
 
     @Override
     @Transactional(readOnly = true)
+    @Cacheable(value = CacheConfig.CACHE_PUBLIC_SETTINGS)
     public StoreSettingResponse getPublicSettings() {
         StoreSetting s = getOrDefault();
         return StoreSettingResponse.builder()
@@ -58,6 +63,7 @@ public class StoreSettingServiceImpl implements StoreSettingService {
     }
 
     @Override
+    @CacheEvict(value = CacheConfig.CACHE_PUBLIC_SETTINGS, allEntries = true)
     public StoreSettingResponse updateSettings(StoreSettingRequest request, String updatedBy) {
         StoreSetting setting = storeSettingRepository.findById(StoreSetting.SINGLETON_ID)
                 .orElseGet(this::buildDefault);

@@ -1,5 +1,5 @@
 // src/pages/UserCheckout.jsx
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import {
@@ -28,6 +28,7 @@ import { loadExternalScript } from "../utils/loadScript";
 import { getMyCart } from "../api/user/cartApi";
 import { applyCoupon } from "../api/user/couponApi";
 import { placeOrder } from "../api/user/orderApi";
+import { createIdempotencyKey } from "../utils/idempotency";
 import {
   createPayment,
   initiateRazorpayCheckout,
@@ -264,7 +265,28 @@ export default function Checkout() {
     return message;
   };
 
+  const submitLockRef = useRef(false);
+  const idempotencyRef = useRef({ signature: null, key: null });
+
+  const getCheckoutIdempotencyKey = (signature) => {
+    if (
+      idempotencyRef.current.signature === signature &&
+      idempotencyRef.current.key
+    ) {
+      return idempotencyRef.current.key;
+    }
+    const nextKey = createIdempotencyKey("chk");
+    idempotencyRef.current = { signature, key: nextKey };
+    return nextKey;
+  };
+
+  const resetCheckoutIdempotency = () => {
+    idempotencyRef.current = { signature: null, key: null };
+    submitLockRef.current = false;
+  };
+
   const handlePlaceOrder = async () => {
+    if (loading || submitLockRef.current) return;
     if (storeSettings.maintenanceMode) {
       toast.error(
         "Store is currently in maintenance mode. New orders are temporarily paused.",
@@ -296,20 +318,27 @@ export default function Checkout() {
       return;
     }
 
+    submitLockRef.current = true;
     setLoading(true);
     const activeCouponCode = appliedCoupon || coupon.trim() || null;
+    const attemptSignature = `${paymentMethod}|${activeCouponCode || ""}|${Boolean(useWallet)}|${finalPayable}|${itemCount}`;
+    const attemptKey = getCheckoutIdempotencyKey(attemptSignature);
 
     try {
       // ── CASE 1: Fully covered by Wallet OR Cash on Delivery ──
       if (isFullyPaid || paymentMethod === "COD") {
-        const orderRes = await placeOrder({
-          couponCode: activeCouponCode,
-          useWallet: useWallet || false,
-        });
+        const orderRes = await placeOrder(
+          {
+            couponCode: activeCouponCode,
+            useWallet: useWallet || false,
+          },
+          `${attemptKey}-order`,
+        );
         const orderNumber = orderRes.data.orderNumber;
         const finalAmount = Number(orderRes.data.finalAmount || 0);
 
         if (finalAmount === 0) {
+          resetCheckoutIdempotency();
           toast.success("Order placed successfully using wallet balance!", {
             duration: 3500,
           });
@@ -317,7 +346,12 @@ export default function Checkout() {
           return;
         }
 
-        await createPayment(orderNumber, { paymentMethod: "COD" });
+        await createPayment(
+          orderNumber,
+          { paymentMethod: "COD" },
+          `${attemptKey}-cod`,
+        );
+        resetCheckoutIdempotency();
         toast.success(
           "Order placed successfully! Cash on Delivery selected.",
           { duration: 3500 },
@@ -336,6 +370,7 @@ export default function Checkout() {
         }
       }
       if (!window.Razorpay) {
+        submitLockRef.current = false;
         toast.error(
           "Payment gateway could not load. Please refresh and try again.",
           { duration: 4000 },
@@ -344,17 +379,24 @@ export default function Checkout() {
         return;
       }
 
-      const initRes = await initiateRazorpayCheckout({
-        couponCode: activeCouponCode,
-        useWallet: useWallet || false,
-        paymentMethod,
-      });
+      const initRes = await initiateRazorpayCheckout(
+        {
+          couponCode: activeCouponCode,
+          useWallet: useWallet || false,
+          paymentMethod,
+        },
+        `${attemptKey}-init`,
+      );
 
       if (initRes.data?.walletCovered) {
-        const orderRes = await placeOrder({
-          couponCode: activeCouponCode,
-          useWallet: true,
-        });
+        const orderRes = await placeOrder(
+          {
+            couponCode: activeCouponCode,
+            useWallet: true,
+          },
+          `${attemptKey}-wallet-order`,
+        );
+        resetCheckoutIdempotency();
         toast.success(
           `Order #${orderRes.data.orderNumber} placed using wallet balance!`,
           { duration: 3500 },
@@ -376,15 +418,22 @@ export default function Checkout() {
         handler: async function (response) {
           paymentFinished = true;
           const toastId = toast.loading("Verifying payment & placing order…");
+          const verifyKey = response.razorpay_order_id
+            ? `verify-${response.razorpay_order_id}`
+            : `${attemptKey}-verify`;
           try {
-            const placedRes = await verifyAndPlaceOrder({
-              razorpayOrderId: response.razorpay_order_id,
-              razorpayPaymentId: response.razorpay_payment_id,
-              razorpaySignature: response.razorpay_signature,
-              couponCode: activeCouponCode,
-              useWallet: useWallet || false,
-              paymentMethod,
-            });
+            const placedRes = await verifyAndPlaceOrder(
+              {
+                razorpayOrderId: response.razorpay_order_id,
+                razorpayPaymentId: response.razorpay_payment_id,
+                razorpaySignature: response.razorpay_signature,
+                couponCode: activeCouponCode,
+                useWallet: useWallet || false,
+                paymentMethod,
+              },
+              verifyKey,
+            );
+            resetCheckoutIdempotency();
             toast.dismiss(toastId);
             toast.success(
               `Payment successful! Order #${placedRes.data.orderNumber} confirmed.`,
@@ -392,6 +441,7 @@ export default function Checkout() {
             );
             navigate("/user/orders");
           } catch (err) {
+            submitLockRef.current = false;
             toast.dismiss(toastId);
             toast.error(
               extractErrorMessage(
@@ -406,11 +456,13 @@ export default function Checkout() {
         modal: {
           ondismiss: function () {
             if (!paymentFinished && !paymentFailed) {
+              resetCheckoutIdempotency();
               toast.error(
                 "Payment cancelled. Your order was not placed and your cart is safe.",
                 { duration: 4000 },
               );
             }
+            submitLockRef.current = false;
             setLoading(false);
           },
         },
@@ -423,6 +475,7 @@ export default function Checkout() {
 
       rzp.on("payment.failed", function (resp) {
         paymentFailed = true;
+        resetCheckoutIdempotency();
         const reason =
           resp?.error?.description ||
           resp?.error?.reason ||
@@ -436,6 +489,7 @@ export default function Checkout() {
 
       rzp.open();
     } catch (e) {
+      submitLockRef.current = false;
       toast.error(
         extractErrorMessage(
           e,

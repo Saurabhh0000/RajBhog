@@ -383,73 +383,316 @@ export default function Home() {
     if (reduced) return undefined;
 
     let ctx;
+    let mm;
     let cancelled = false;
+    const cleanups = [];
 
     Promise.all([import("gsap"), import("gsap/ScrollTrigger")]).then(
       ([{ default: gsap }, { ScrollTrigger }]) => {
         if (cancelled || !pageRef.current) return;
         gsap.registerPlugin(ScrollTrigger);
+        mm = gsap.matchMedia();
+
         ctx = gsap.context(() => {
+          // 1. Generic section reveals (Stagger Fade Up)
           gsap.utils.toArray(".hm-reveal").forEach((el) => {
             gsap.fromTo(
               el,
-              { y: 28, opacity: 0 },
+              { y: 24, opacity: 0 },
               {
                 y: 0,
                 opacity: 1,
-                duration: 0.72,
+                duration: 0.68,
                 ease: "power3.out",
                 scrollTrigger: {
                   trigger: el,
-                  start: "top 86%",
+                  start: "top 88%",
                   once: true,
                 },
               }
             );
           });
 
-          gsap.to(".hm-hero-img", {
-            yPercent: 10,
-            ease: "none",
-            scrollTrigger: {
-              trigger: ".hm-hero",
-              start: "top top",
-              end: "bottom top",
-              scrub: true,
-            },
-          });
+          // 2. MotionKit Hero Entrance (Text Reveal + Cinematic Mask)
+          gsap.fromTo(
+            ".hm-hero-copy > *",
+            { y: 22, opacity: 0 },
+            {
+              y: 0,
+              opacity: 1,
+              duration: 0.7,
+              stagger: 0.08,
+              ease: "power3.out",
+              clearProps: "transform",
+            }
+          );
 
-          gsap.to(".hm-hero-watermark", {
-            yPercent: -24,
-            ease: "none",
-            scrollTrigger: {
-              trigger: ".hm-hero",
-              start: "top top",
-              end: "bottom top",
-              scrub: true,
-            },
-          });
+          gsap.fromTo(
+            ".hm-float-card",
+            { y: 18, scale: 0.92, opacity: 0 },
+            {
+              y: 0,
+              scale: 1,
+              opacity: 1,
+              duration: 0.65,
+              stagger: 0.12,
+              delay: 0.3,
+              ease: "back.out(1.4)",
+              clearProps: "transform",
+            }
+          );
 
-          gsap.to(".hm-story-frame--inset", {
-            yPercent: -14,
-            ease: "none",
-            scrollTrigger: {
-              trigger: ".hm-story",
-              start: "top bottom",
-              end: "bottom top",
-              scrub: true,
-            },
-          });
+          // 3. Stagger Scale Pop on Categories
+          if (document.querySelector(".hm-cat-grid")) {
+            gsap.fromTo(
+              ".hm-cat-card",
+              { scale: 0.92, y: 20, opacity: 0 },
+              {
+                scale: 1,
+                y: 0,
+                opacity: 1,
+                duration: 0.55,
+                stagger: { each: 0.04, from: "start" },
+                ease: "back.out(1.3)",
+                clearProps: "transform",
+                scrollTrigger: {
+                  trigger: ".hm-cat-grid",
+                  start: "top 86%",
+                  once: true,
+                },
+              }
+            );
+          }
 
-          gsap.to(".hm-parallax-img", {
-            yPercent: -12,
-            ease: "none",
-            scrollTrigger: {
-              trigger: ".hm-commercial",
-              start: "top bottom",
-              end: "bottom top",
-              scrub: true,
-            },
+          // 4. Stagger Grid Reveal on Featured Products
+          if (document.querySelector(".hm-prod-grid")) {
+            gsap.fromTo(
+              ".hm-prod-card",
+              { y: 26, opacity: 0 },
+              {
+                y: 0,
+                opacity: 1,
+                duration: 0.62,
+                stagger: 0.07,
+                ease: "power3.out",
+                clearProps: "transform",
+                scrollTrigger: {
+                  trigger: ".hm-prod-grid",
+                  start: "top 86%",
+                  once: true,
+                },
+              }
+            );
+          }
+
+          // 5. Stagger Fade Up on Why Pillars & 4-Step Delivery Journey
+          if (document.querySelector(".hm-why-grid")) {
+            gsap.fromTo(
+              ".hm-why-card",
+              { y: 22, opacity: 0 },
+              {
+                y: 0,
+                opacity: 1,
+                duration: 0.6,
+                stagger: 0.08,
+                ease: "power3.out",
+                clearProps: "transform",
+                scrollTrigger: {
+                  trigger: ".hm-why-grid",
+                  start: "top 86%",
+                  once: true,
+                },
+              }
+            );
+          }
+
+          if (document.querySelector(".hm-steps-grid")) {
+            gsap.fromTo(
+              ".hm-step-card",
+              { y: 22, opacity: 0 },
+              {
+                y: 0,
+                opacity: 1,
+                duration: 0.58,
+                stagger: 0.08,
+                ease: "power3.out",
+                clearProps: "transform",
+                scrollTrigger: {
+                  trigger: ".hm-steps-grid",
+                  start: "top 86%",
+                  once: true,
+                },
+              }
+            );
+          }
+
+          // Desktop-only MotionKit presets (Parallax, Cinematic Mask, Focus Pull, 3D Tilt, Spotlight)
+          mm.add("(min-width: 900px)", () => {
+            gsap.fromTo(
+              ".hm-hero-frame",
+              { clipPath: "inset(0% 0% 100% 0%)" },
+              {
+                clipPath: "inset(0% 0% 0% 0%)",
+                duration: 0.95,
+                ease: "power4.out",
+                clearProps: "clipPath",
+              }
+            );
+
+            gsap.fromTo(
+              ".hm-hero-img",
+              { scale: 1.08 },
+              {
+                scale: 1,
+                duration: 1.1,
+                ease: "power3.out",
+              }
+            );
+
+            gsap.to(".hm-hero-img", {
+              yPercent: 10,
+              ease: "none",
+              scrollTrigger: {
+                trigger: ".hm-hero",
+                start: "top top",
+                end: "bottom top",
+                scrub: true,
+              },
+            });
+
+            gsap.to(".hm-hero-watermark", {
+              yPercent: -24,
+              ease: "none",
+              scrollTrigger: {
+                trigger: ".hm-hero",
+                start: "top top",
+                end: "bottom top",
+                scrub: true,
+              },
+            });
+
+            gsap.to(".hm-story-frame--main", {
+              yPercent: 6,
+              ease: "none",
+              scrollTrigger: {
+                trigger: ".hm-story",
+                start: "top bottom",
+                end: "bottom top",
+                scrub: true,
+              },
+            });
+
+            gsap.to(".hm-story-frame--inset", {
+              yPercent: -14,
+              ease: "none",
+              scrollTrigger: {
+                trigger: ".hm-story",
+                start: "top bottom",
+                end: "bottom top",
+                scrub: true,
+              },
+            });
+
+            // Image Focus Pull on Editorial Commercial Photos
+            if (document.querySelector(".hm-commercial-stage")) {
+              gsap.fromTo(
+                ".hm-commercial-photo img",
+                { filter: "blur(8px)", scale: 1.1 },
+                {
+                  filter: "blur(0px)",
+                  scale: 1,
+                  duration: 0.9,
+                  stagger: 0.12,
+                  ease: "power2.out",
+                  clearProps: "filter",
+                  scrollTrigger: {
+                    trigger: ".hm-commercial-stage",
+                    start: "top 82%",
+                    once: true,
+                  },
+                }
+              );
+            }
+
+            gsap.to(".hm-parallax-img", {
+              yPercent: -10,
+              ease: "none",
+              scrollTrigger: {
+                trigger: ".hm-commercial",
+                start: "top bottom",
+                end: "bottom top",
+                scrub: true,
+              },
+            });
+
+            // Stagger Clip Reveal on Promo Cards
+            if (document.querySelector(".hm-promo-grid")) {
+              gsap.fromTo(
+                ".hm-promo-card",
+                { clipPath: "inset(14% 0% 0% 0%)", opacity: 0 },
+                {
+                  clipPath: "inset(0% 0% 0% 0%)",
+                  opacity: 1,
+                  duration: 0.72,
+                  stagger: 0.1,
+                  ease: "power3.out",
+                  clearProps: "clipPath",
+                  scrollTrigger: {
+                    trigger: ".hm-promo-grid",
+                    start: "top 86%",
+                    once: true,
+                  },
+                }
+              );
+            }
+
+            // MotionKit 3D Tilt on Hero Frame (pointer devices only)
+            const heroVisual = document.querySelector(".hm-hero-visual");
+            const heroFrame = document.querySelector(".hm-hero-frame");
+            if (
+              heroVisual &&
+              heroFrame &&
+              window.matchMedia?.("(hover: hover)").matches
+            ) {
+              gsap.set(heroFrame, { transformPerspective: 1200 });
+              const rotX = gsap.quickTo(heroFrame, "rotateX", {
+                duration: 0.5,
+                ease: "power3.out",
+              });
+              const rotY = gsap.quickTo(heroFrame, "rotateY", {
+                duration: 0.5,
+                ease: "power3.out",
+              });
+
+              const onMove = (e) => {
+                const rect = heroVisual.getBoundingClientRect();
+                const nx = (e.clientX - rect.left) / rect.width - 0.5;
+                const ny = (e.clientY - rect.top) / rect.height - 0.5;
+                rotX(-ny * 7);
+                rotY(nx * 7);
+              };
+              const onLeave = () => {
+                rotX(0);
+                rotY(0);
+              };
+              heroVisual.addEventListener("pointermove", onMove);
+              heroVisual.addEventListener("pointerleave", onLeave);
+              cleanups.push(() => {
+                heroVisual.removeEventListener("pointermove", onMove);
+                heroVisual.removeEventListener("pointerleave", onLeave);
+              });
+            }
+
+            // MotionKit Spotlight Reveal coordinates on Commercial Photos
+            document.querySelectorAll(".hm-commercial-photo").forEach((card) => {
+              const onSpot = (e) => {
+                const rect = card.getBoundingClientRect();
+                card.style.setProperty("--mx", `${e.clientX - rect.left}px`);
+                card.style.setProperty("--my", `${e.clientY - rect.top}px`);
+              };
+              card.addEventListener("pointermove", onSpot);
+              cleanups.push(() => card.removeEventListener("pointermove", onSpot));
+            });
           });
         }, pageRef);
       }
@@ -457,6 +700,8 @@ export default function Home() {
 
     return () => {
       cancelled = true;
+      cleanups.forEach((fn) => fn());
+      mm?.revert();
       ctx?.revert();
     };
   }, []);
@@ -573,7 +818,36 @@ export default function Home() {
 
     loadBrandReviews();
     const pollId = window.setInterval(loadBrandReviews, 25000);
-    const onNewReview = () => loadBrandReviews();
+    const onNewReview = (e) => {
+      const detail = e?.detail;
+      if (detail?.rollbackId) {
+        setStoreReviewSummary((prev) =>
+          prev
+            ? {
+                ...prev,
+                totalReviews: Math.max(0, Number(prev.totalReviews || 1) - 1),
+                reviews: (prev.reviews || []).filter(
+                  (r) => r.id !== detail.rollbackId,
+                ),
+              }
+            : prev,
+        );
+        return;
+      }
+      if (detail?.optimistic) {
+        setStoreReviewSummary((prev) =>
+          prev
+            ? {
+                ...prev,
+                totalReviews: Number(prev.totalReviews || 0) + 1,
+                reviews: [detail, ...(prev.reviews || [])],
+              }
+            : prev,
+        );
+        return;
+      }
+      loadBrandReviews();
+    };
     window.addEventListener("rb:store-review-submitted", onNewReview);
 
     return () => {
@@ -1904,14 +2178,6 @@ export default function Home() {
                     <button
                       type="button"
                       onClick={openCookieSettingsModal}
-                      style={{
-                        background: "none",
-                        border: "none",
-                        padding: 0,
-                        color: "inherit",
-                        font: "inherit",
-                        cursor: "pointer",
-                      }}
                     >
                       Cookie Settings
                     </button>

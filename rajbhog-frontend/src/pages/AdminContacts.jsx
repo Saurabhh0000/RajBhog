@@ -26,6 +26,7 @@ import AdminSelect from "../components/AdminSelect";
 import PageLoader from "../components/PageLoader";
 import Pagination from "../components/Pagination";
 import { usePagination } from "../hooks/usePagination";
+import { useDebounce } from "../hooks/useDebounce";
 import "../styles/AdminConsole.css";
 
 const CONTACT_STATUS_OPTIONS = [
@@ -55,6 +56,7 @@ export default function AdminContacts() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebounce(search, 300);
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [drafts, setDrafts] = useState({});
   const [busyId, setBusyId] = useState(null);
@@ -100,7 +102,7 @@ export default function AdminContacts() {
   );
 
   const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = debouncedSearch.trim().toLowerCase();
     return contacts.filter((c) => {
       const matchSearch =
         !q ||
@@ -111,7 +113,7 @@ export default function AdminContacts() {
       const matchStatus = statusFilter === "ALL" || c.status === statusFilter;
       return matchSearch && matchStatus;
     });
-  }, [contacts, search, statusFilter]);
+  }, [contacts, debouncedSearch, statusFilter]);
 
   const pagination = usePagination(filtered, 6);
 

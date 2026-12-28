@@ -2,7 +2,11 @@ package com.rajbhog.service.impl;
 
 import java.util.List;
 
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
+
+import com.rajbhog.config.CacheConfig;
 
 import com.rajbhog.dto.request.CategoryRequest;
 import com.rajbhog.dto.response.CategoryResponse;
@@ -21,6 +25,7 @@ public class CategoryServiceImpl implements CategoryService {
     private final CategoryRepository categoryRepository;
 
     @Override
+    @Cacheable(value = CacheConfig.CACHE_CATEGORIES)
     public List<CategoryResponse> getActiveCategories() {
         return categoryRepository.findByIsActiveTrueOrderByDisplayOrderAsc()
                 .stream()
@@ -29,6 +34,7 @@ public class CategoryServiceImpl implements CategoryService {
     }
 
     @Override
+    @CacheEvict(value = {CacheConfig.CACHE_CATEGORIES, CacheConfig.CACHE_PRODUCTS_BY_CATEGORY}, allEntries = true)
     public CategoryResponse createCategory(CategoryRequest request) {
 
         if (categoryRepository.existsByNameIgnoreCase(request.getName())) {
@@ -56,6 +62,7 @@ public class CategoryServiceImpl implements CategoryService {
     }
 
     @Override
+    @CacheEvict(value = {CacheConfig.CACHE_CATEGORIES, CacheConfig.CACHE_PRODUCTS_BY_CATEGORY}, allEntries = true)
     public CategoryResponse updateCategory(Long categoryId, CategoryRequest request) {
 
         Category category = categoryRepository.findById(categoryId)
@@ -75,6 +82,7 @@ public class CategoryServiceImpl implements CategoryService {
     }
 
     @Override
+    @CacheEvict(value = {CacheConfig.CACHE_CATEGORIES, CacheConfig.CACHE_PRODUCTS_BY_CATEGORY}, allEntries = true)
     public void toggleCategoryStatus(Long categoryId) {
 
         Category category = categoryRepository.findById(categoryId)

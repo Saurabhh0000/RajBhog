@@ -2,7 +2,10 @@ package com.rajbhog.service.impl;
 
 import java.util.List;
 
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
+
+import com.rajbhog.config.CacheConfig;
 
 import com.rajbhog.dto.request.ProductRequest;
 import com.rajbhog.dto.response.ProductResponse;
@@ -25,6 +28,7 @@ public class ProductServiceImpl implements ProductService {
 
     // 🌍 PUBLIC
     @Override
+    @Cacheable(value = CacheConfig.CACHE_PRODUCTS_BY_CATEGORY, key = "'id:' + #categoryId")
     public List<ProductResponse> getProductsByCategory(Long categoryId) {
 
         if (!categoryRepository.existsById(categoryId)) {
@@ -37,6 +41,7 @@ public class ProductServiceImpl implements ProductService {
                 .toList();
     }
     @Override
+    @Cacheable(value = CacheConfig.CACHE_PRODUCTS_BY_CATEGORY, key = "'slug:' + #slug")
     public List<ProductResponse> getProductsByCategorySlug(String slug) {
 
         Category category = categoryRepository
@@ -51,6 +56,7 @@ public class ProductServiceImpl implements ProductService {
     }
     
     @Override
+    @Cacheable(value = CacheConfig.CACHE_PRODUCT_BY_SLUG, key = "#slug")
     public ProductResponse getProductBySlug(String slug) {
 
         Product product = productRepository

@@ -32,6 +32,7 @@ import { getVariantsByProduct } from "../api/public/variantApi";
 import { addToCart } from "../api/user/cartApi";
 import { getReviewsByVariant } from "../api/user/reviewApi";
 import PageLoader from "../components/PageLoader";
+import EmptyState from "../components/EmptyState";
 import "../styles/UserPortal.css";
 
 function Stars({ rating, size = 14 }) {
@@ -492,10 +493,16 @@ export default function ProductDetail() {
         {reviewsLoading ? (
           <PageLoader compact message="Loading reviews…" />
         ) : reviews.length === 0 ? (
-          <p style={{ fontSize: "0.86rem", color: "#766267" }}>
-            No reviews yet for this pack size. Share yours after your order is
-            delivered!
-          </p>
+          <EmptyState
+            compact
+            icon={MessageSquare}
+            title="No reviews yet for this pack size"
+            description="Reviews are verified from delivered orders. Once your order arrives, share your feedback from My Orders."
+            primaryAction={{
+              label: "Go to My Orders",
+              onClick: () => navigate("/user/orders"),
+            }}
+          />
         ) : (
           <div className="rup-review-grid">
             {reviews.map((r, i) => (

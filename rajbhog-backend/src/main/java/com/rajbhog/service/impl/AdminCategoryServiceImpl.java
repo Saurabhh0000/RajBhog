@@ -2,7 +2,10 @@ package com.rajbhog.service.impl;
 
 import java.util.List;
 
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
+
+import com.rajbhog.config.CacheConfig;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.rajbhog.dto.request.AdminCategoryRequest;
@@ -22,6 +25,7 @@ public class AdminCategoryServiceImpl implements AdminCategoryService {
     private final CategoryRepository categoryRepository;
 
     @Override
+    @CacheEvict(value = {CacheConfig.CACHE_CATEGORIES, CacheConfig.CACHE_PRODUCTS_BY_CATEGORY}, allEntries = true)
     public CategoryResponse createCategory(AdminCategoryRequest request) {
 
         if (categoryRepository.existsBySlug(request.getSlug())) {
@@ -47,6 +51,7 @@ public class AdminCategoryServiceImpl implements AdminCategoryService {
     }
 
     @Override
+    @CacheEvict(value = {CacheConfig.CACHE_CATEGORIES, CacheConfig.CACHE_PRODUCTS_BY_CATEGORY}, allEntries = true)
     public CategoryResponse updateCategory(Long categoryId, AdminCategoryRequest request) {
 
         Category category = categoryRepository.findById(categoryId)
@@ -66,6 +71,7 @@ public class AdminCategoryServiceImpl implements AdminCategoryService {
     }
 
     @Override
+    @CacheEvict(value = {CacheConfig.CACHE_CATEGORIES, CacheConfig.CACHE_PRODUCTS_BY_CATEGORY}, allEntries = true)
     public void toggleCategoryStatus(Long categoryId) {
 
         Category category = categoryRepository.findById(categoryId)

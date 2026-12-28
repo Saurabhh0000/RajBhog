@@ -1,5 +1,6 @@
 package com.rajbhog.service.impl;
 
+import java.time.Duration;
 import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -56,6 +57,7 @@ public class WhatsAppServiceImpl implements WhatsAppService {
                     .bodyValue(payload)
                     .retrieve()
                     .bodyToMono(String.class)
+                    .timeout(Duration.ofSeconds(10))
                     .block();
         } catch (Exception ex) {
             log.warn("WhatsApp send failed for {}: {}", normalized, ex.getMessage());

@@ -36,6 +36,7 @@ import RiderDetailsModal from "../components/RiderDetailsModal";
 import RiderPayoutDestinationCard from "../components/RiderPayoutDestinationCard";
 import SalarySlipModal from "../components/SalarySlipModal";
 import { usePagination } from "../hooks/usePagination";
+import { useDebounce } from "../hooks/useDebounce";
 import { getErrorMessage } from "../utils/getErrorMessage";
 import {
   firstError,
@@ -113,6 +114,7 @@ export default function AdminDeliveryBoys() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebounce(search, 300);
   const [statusFilter, setStatusFilter] = useState("ALL");
 
   const [modalOpen, setModalOpen] = useState(false);
@@ -214,7 +216,7 @@ export default function AdminDeliveryBoys() {
   }, [riders]);
 
   const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = debouncedSearch.trim().toLowerCase();
     return riders.filter((r) => {
       if (statusFilter === "ACTIVE" && !r.active) return false;
       if (statusFilter === "INACTIVE" && r.active) return false;
@@ -226,7 +228,7 @@ export default function AdminDeliveryBoys() {
         String(r.vehicleNumber || "").toLowerCase().includes(q)
       );
     });
-  }, [riders, search, statusFilter]);
+  }, [riders, debouncedSearch, statusFilter]);
 
   const pagination = usePagination(filtered, 6);
 

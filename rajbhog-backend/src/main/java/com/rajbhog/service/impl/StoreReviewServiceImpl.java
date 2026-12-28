@@ -2,8 +2,12 @@ package com.rajbhog.service.impl;
 
 import java.util.List;
 
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import com.rajbhog.config.CacheConfig;
 
 import com.rajbhog.dto.request.StoreReviewRequest;
 import com.rajbhog.dto.response.MyStoreReviewStatusResponse;
@@ -35,6 +39,7 @@ public class StoreReviewServiceImpl implements StoreReviewService {
 
     @Override
     @Transactional(readOnly = true)
+    @Cacheable(value = CacheConfig.CACHE_PUBLIC_STORE_REVIEWS)
     public PublicStoreReviewSummaryResponse getPublicSummary() {
         List<StoreReview> approved = storeReviewRepository.findByApprovedTrueOrderByCreatedAtDesc();
         long total = approved.size();
@@ -78,6 +83,7 @@ public class StoreReviewServiceImpl implements StoreReviewService {
     }
 
     @Override
+    @CacheEvict(value = CacheConfig.CACHE_PUBLIC_STORE_REVIEWS, allEntries = true)
     public StoreReviewResponse submitStoreReview(String email, StoreReviewRequest request) {
         User user = getUser(email);
 
@@ -127,6 +133,7 @@ public class StoreReviewServiceImpl implements StoreReviewService {
     }
 
     @Override
+    @CacheEvict(value = CacheConfig.CACHE_PUBLIC_STORE_REVIEWS, allEntries = true)
     public StoreReviewResponse updateApproval(Long id, boolean approved) {
         StoreReview review = storeReviewRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("RAJBHOG review not found."));
@@ -142,6 +149,7 @@ public class StoreReviewServiceImpl implements StoreReviewService {
     }
 
     @Override
+    @CacheEvict(value = CacheConfig.CACHE_PUBLIC_STORE_REVIEWS, allEntries = true)
     public void deleteStoreReview(Long id) {
         StoreReview review = storeReviewRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("RAJBHOG review not found."));

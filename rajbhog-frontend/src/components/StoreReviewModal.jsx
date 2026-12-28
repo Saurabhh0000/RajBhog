@@ -47,17 +47,35 @@ export default function StoreReviewModal({ onSubmitted, onClose }) {
       toast.error("Review comment cannot exceed 1000 characters");
       return;
     }
+    const trimmedComment = comment.trim();
+    const optimisticReview = {
+      id: `optimistic-${Date.now()}`,
+      rating,
+      comment: trimmedComment,
+      createdAt: new Date().toISOString(),
+      optimistic: true,
+    };
     setError("");
     setSubmitting(true);
+    toast.success("Thank you for reviewing RAJBHOG! Your feedback is now live.");
+    window.dispatchEvent(
+      new CustomEvent("rb:store-review-submitted", { detail: optimisticReview }),
+    );
+    onSubmitted?.(optimisticReview);
     try {
       const res = await submitStoreReview({
         rating,
-        comment: comment.trim(),
+        comment: trimmedComment,
       });
-      toast.success("Thank you for reviewing RAJBHOG! Your feedback is now live.");
-      window.dispatchEvent(new CustomEvent("rb:store-review-submitted", { detail: res.data }));
-      onSubmitted?.(res.data);
+      window.dispatchEvent(
+        new CustomEvent("rb:store-review-submitted", { detail: res.data }),
+      );
     } catch (err) {
+      window.dispatchEvent(
+        new CustomEvent("rb:store-review-submitted", {
+          detail: { rollbackId: optimisticReview.id },
+        }),
+      );
       const msg = getErrorMessage(err, "Unable to submit RAJBHOG review");
       setError(msg);
       toast.error(msg);

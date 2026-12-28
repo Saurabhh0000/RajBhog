@@ -283,16 +283,28 @@ export default function OrderDetail() {
       toast.error("Please tap a star rating (1 to 5)");
       return;
     }
+    const prevOrder = order;
+    const trimmedComment = riderComment.trim();
+    setOrder((prev) =>
+      prev
+        ? {
+            ...prev,
+            deliveryRating: riderStars,
+            deliveryRatingComment: trimmedComment,
+          }
+        : prev,
+    );
+    toast.success("Thank you for rating your delivery partner!");
     setRatingBusy(true);
     try {
       const res = await rateDeliveryPartner(
         order.orderNumber,
         riderStars,
-        riderComment.trim(),
+        trimmedComment,
       );
       setOrder(res.data);
-      toast.success("Thank you for rating your delivery partner!");
     } catch (e) {
+      setOrder(prevOrder);
       toast.error(getErrorMessage(e, "Could not submit delivery rating"));
     } finally {
       setRatingBusy(false);
@@ -300,12 +312,15 @@ export default function OrderDetail() {
   };
 
   const handleConfirmCancel = async () => {
+    const prevOrder = order;
+    setOrder((prev) => (prev ? { ...prev, orderStatus: "CANCELLED" } : prev));
+    setShowCancelModal(false);
+    toast.success("Your order has been cancelled successfully.");
     try {
       await cancelOrder(order.orderNumber);
-      toast.success("Your order has been cancelled successfully.");
-      setShowCancelModal(false);
-      await loadOrder();
+      loadOrder();
     } catch (e) {
+      setOrder(prevOrder);
       toast.error(
         getErrorMessage(e, "Unable to cancel this order at the moment."),
       );

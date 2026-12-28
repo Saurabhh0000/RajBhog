@@ -5,6 +5,7 @@ import { forceLogoutDeactivated } from "../../utils/forceLogout";
 const deliveryAxios = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL,
   withCredentials: true,
+  timeout: 20000,
 });
 
 deliveryAxios.interceptors.request.use((config) => {

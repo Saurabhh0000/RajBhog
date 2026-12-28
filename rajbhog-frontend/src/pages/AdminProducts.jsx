@@ -3,6 +3,7 @@ import toast from "react-hot-toast";
 import PageLoader from "../components/PageLoader";
 import Pagination from "../components/Pagination";
 import { usePagination } from "../hooks/usePagination";
+import { useDebounce } from "../hooks/useDebounce";
 import {
   AlertCircle,
   ArrowUpDown,
@@ -74,6 +75,7 @@ export default function AdminProducts() {
   const [refreshing, setRefreshing] = useState(false);
 
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebounce(search, 300);
   const [filterStatus, setFilterStatus] = useState("all");
   const [filterCategory, setFilterCategory] = useState("all");
   const [sortBy, setSortBy] = useState("name-asc");
@@ -216,7 +218,7 @@ export default function AdminProducts() {
 
   /* Filter & sort */
   const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = debouncedSearch.trim().toLowerCase();
     const list = products.filter((p) => {
       const matchSearch =
         !q ||
@@ -249,7 +251,7 @@ export default function AdminProducts() {
       }
       return (a.name || "").localeCompare(b.name || "");
     });
-  }, [products, search, filterStatus, filterCategory, sortBy]);
+  }, [products, debouncedSearch, filterStatus, filterCategory, sortBy]);
 
   const pagination = usePagination(filtered, 6);
 

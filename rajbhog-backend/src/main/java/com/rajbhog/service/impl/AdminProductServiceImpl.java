@@ -2,7 +2,10 @@ package com.rajbhog.service.impl;
 
 import java.util.List;
 
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
+
+import com.rajbhog.config.CacheConfig;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.rajbhog.dto.request.AdminProductRequest;
@@ -25,6 +28,7 @@ public class AdminProductServiceImpl implements AdminProductService {
     private final CategoryRepository categoryRepository;
 
     @Override
+    @CacheEvict(value = {CacheConfig.CACHE_PRODUCTS_BY_CATEGORY, CacheConfig.CACHE_PRODUCT_BY_SLUG}, allEntries = true)
     public ProductResponse createProduct(AdminProductRequest request) {
 
         Category category = categoryRepository.findById(request.getCategoryId())
@@ -53,6 +57,7 @@ public class AdminProductServiceImpl implements AdminProductService {
     }
 
     @Override
+    @CacheEvict(value = {CacheConfig.CACHE_PRODUCTS_BY_CATEGORY, CacheConfig.CACHE_PRODUCT_BY_SLUG}, allEntries = true)
     public ProductResponse updateProduct(Long productId, AdminProductRequest request) {
 
         Product product = productRepository.findById(productId)
@@ -75,6 +80,7 @@ public class AdminProductServiceImpl implements AdminProductService {
     }
 
     @Override
+    @CacheEvict(value = {CacheConfig.CACHE_PRODUCTS_BY_CATEGORY, CacheConfig.CACHE_PRODUCT_BY_SLUG}, allEntries = true)
     public ProductResponse toggleProductStatus(Long productId) {
 
         Product product = productRepository.findById(productId)

@@ -20,6 +20,11 @@ spring:
         format_sql: false
         dialect: org.hibernate.dialect.PostgreSQLDialect
 
+  data:
+    redis:
+      url: ${REDIS_URL:}
+      timeout: 2s
+
   main:
     lazy-initialization: true
 

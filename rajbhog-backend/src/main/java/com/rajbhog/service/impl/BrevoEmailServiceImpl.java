@@ -1,5 +1,6 @@
 package com.rajbhog.service.impl;
 
+import java.time.Duration;
 import java.util.Map;
 import java.util.Base64;
 import org.springframework.beans.factory.annotation.Value;
@@ -44,6 +45,7 @@ public class BrevoEmailServiceImpl implements BrevoEmailService {
                                 .bodyValue(body)
                                 .retrieve()
                                 .bodyToMono(String.class)
+                                .timeout(Duration.ofSeconds(12))
                                 .block();
         }
 
@@ -83,6 +85,7 @@ public class BrevoEmailServiceImpl implements BrevoEmailService {
                                 .bodyValue(body)
                                 .retrieve()
                                 .bodyToMono(String.class)
+                                .timeout(Duration.ofSeconds(12))
                                 .block();
 
                 System.out.println(

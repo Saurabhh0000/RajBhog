@@ -25,6 +25,7 @@ import AdminSelect from "../components/AdminSelect";
 import PageLoader from "../components/PageLoader";
 import Pagination from "../components/Pagination";
 import { usePagination } from "../hooks/usePagination";
+import { useDebounce } from "../hooks/useDebounce";
 import { getErrorMessage } from "../utils/getErrorMessage";
 import { useLiveUpdates } from "../hooks/useLiveUpdates";
 import "../styles/AdminConsole.css";
@@ -54,6 +55,7 @@ export default function AdminPayments() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebounce(search, 300);
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [methodFilter, setMethodFilter] = useState("ALL");
   const [viewMode, setViewMode] = useState("grid");
@@ -111,7 +113,7 @@ export default function AdminPayments() {
   }, [payments]);
 
   const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = debouncedSearch.trim().toLowerCase();
     return payments.filter((p) => {
       const matchSearch =
         !q ||
@@ -126,21 +128,32 @@ export default function AdminPayments() {
         methodFilter === "ALL" || p.paymentMethod === methodFilter;
       return matchSearch && matchStatus && matchMethod;
     });
-  }, [payments, search, statusFilter, methodFilter]);
+  }, [payments, debouncedSearch, statusFilter, methodFilter]);
 
   const pagination = usePagination(filtered, 6);
 
   const changeStatus = async (orderNumber, status) => {
+    const prevPayments = payments;
+    setPayments((prev) =>
+      prev.map((p) =>
+        p.orderNumber === orderNumber ? { ...p, paymentStatus: status } : p,
+      ),
+    );
+    toast.success(
+      status === "REFUNDED"
+        ? `Order #${orderNumber} refunded to customer wallet`
+        : `Payment #${orderNumber} marked as ${status}`,
+    );
     try {
       setBusyOrder(orderNumber);
       await updatePaymentStatus(orderNumber, status);
-      toast.success(
-        status === "REFUNDED"
-          ? `Order #${orderNumber} refunded to customer wallet`
-          : `Payment #${orderNumber} marked as ${status}`,
-      );
-      await refreshPayments();
+      fetchAllPayments()
+        .then((res) => {
+          if (Array.isArray(res.data)) setPayments(res.data);
+        })
+        .catch(() => {});
     } catch (e) {
+      setPayments(prevPayments);
       toast.error(getErrorMessage(e, "Unable to update payment status"));
     } finally {
       setBusyOrder(null);

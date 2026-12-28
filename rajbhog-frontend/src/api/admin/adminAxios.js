@@ -3,6 +3,7 @@ import { getErrorMessage } from "../../utils/getErrorMessage";
 
 const adminAxios = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL,
+  timeout: 25000,
 });
 
 adminAxios.interceptors.request.use((config) => {

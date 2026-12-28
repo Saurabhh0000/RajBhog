@@ -18,6 +18,7 @@ import { fetchVisitorLeads } from "../api/admin/adminCampaignApi";
 import PageLoader from "../components/PageLoader";
 import Pagination from "../components/Pagination";
 import { usePagination } from "../hooks/usePagination";
+import { useDebounce } from "../hooks/useDebounce";
 import { adminRoute } from "../routes/adminPath";
 import { getErrorMessage } from "../utils/getErrorMessage";
 import "../styles/AdminConsole.css";
@@ -43,6 +44,7 @@ export default function AdminVisitorLeads() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebounce(search, 300);
   const [filter, setFilter] = useState("ALL");
 
   const loadLeads = useCallback(async (isRefresh = false) => {
@@ -84,7 +86,7 @@ export default function AdminVisitorLeads() {
 
   const filteredLeads = useMemo(() => {
     if (filter === "VISITS") return [];
-    const q = search.trim().toLowerCase();
+    const q = debouncedSearch.trim().toLowerCase();
     return leads.filter((lead) => {
       if (filter === "SUBSCRIBED" && !lead.subscribed) return false;
       if (filter === "UNSUBSCRIBED" && lead.subscribed) return false;
@@ -100,11 +102,11 @@ export default function AdminVisitorLeads() {
         String(lead.sourcePage || "").toLowerCase().includes(q)
       );
     });
-  }, [leads, search, filter]);
+  }, [leads, debouncedSearch, filter]);
 
   const filteredVisits = useMemo(() => {
     if (filter !== "VISITS") return [];
-    const q = search.trim().toLowerCase();
+    const q = debouncedSearch.trim().toLowerCase();
     return recentVisits.filter((v) => {
       if (!q) return true;
       return (
@@ -115,7 +117,7 @@ export default function AdminVisitorLeads() {
         String(v.referrer || "").toLowerCase().includes(q)
       );
     });
-  }, [recentVisits, search, filter]);
+  }, [recentVisits, debouncedSearch, filter]);
 
   const activeRows = filter === "VISITS" ? filteredVisits : filteredLeads;
   const pagination = usePagination(activeRows, 6);

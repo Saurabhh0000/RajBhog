@@ -2,7 +2,11 @@ package com.rajbhog.service.impl;
 
 import java.util.List;
 
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
+
+import com.rajbhog.config.CacheConfig;
 
 import com.rajbhog.dto.request.ProductVariantRequest;
 import com.rajbhog.dto.response.ProductVariantResponse;
@@ -24,6 +28,7 @@ public class ProductVariantServiceImpl implements ProductVariantService {
     private final ProductRepository productRepository;
 
     @Override
+    @Cacheable(value = CacheConfig.CACHE_VARIANTS_BY_PRODUCT, key = "#productId")
     public List<ProductVariantResponse> getVariantsByProduct(Long productId) {
 
         return variantRepository.findByProductIdAndIsActiveTrue(productId)
@@ -33,6 +38,7 @@ public class ProductVariantServiceImpl implements ProductVariantService {
     }
 
     @Override
+    @CacheEvict(value = CacheConfig.CACHE_VARIANTS_BY_PRODUCT, allEntries = true)
     public ProductVariantResponse createVariant(ProductVariantRequest request) {
 
         Product product = productRepository.findById(request.getProductId())
@@ -59,6 +65,7 @@ public class ProductVariantServiceImpl implements ProductVariantService {
     }
 
     @Override
+    @CacheEvict(value = CacheConfig.CACHE_VARIANTS_BY_PRODUCT, allEntries = true)
     public ProductVariantResponse updateVariant(
             Long variantId, ProductVariantRequest request) {
 

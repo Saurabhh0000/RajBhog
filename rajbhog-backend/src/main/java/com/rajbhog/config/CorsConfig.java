@@ -29,7 +29,8 @@ public class CorsConfig {
                                 "Authorization",
                                 "Content-Type",
                                 "Accept",
-                                "Cache-Control"));
+                                "Cache-Control",
+                                "Idempotency-Key"));
 
                 config.setExposedHeaders(List.of("Content-Disposition"));
 

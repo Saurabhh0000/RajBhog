@@ -12,8 +12,10 @@ import {
 } from "lucide-react";
 import { fetchWallet, fetchWalletTransactions } from "../api/user/walletApi";
 import PageLoader from "../components/PageLoader";
+import EmptyState from "../components/EmptyState";
 import Pagination from "../components/Pagination";
 import { usePagination } from "../hooks/usePagination";
+import { useDebounce } from "../hooks/useDebounce";
 import { useLiveUpdates } from "../hooks/useLiveUpdates";
 import "../styles/UserPortal.css";
 
@@ -33,6 +35,7 @@ export default function UserWallet() {
   const [transactions, setTransactions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebounce(search, 300);
   const [filter, setFilter] = useState("ALL");
   const [viewMode, setViewMode] = useState("list");
 
@@ -68,7 +71,7 @@ export default function UserWallet() {
 
   const filtered = transactions.filter((tx) => {
     const matchType = filter === "ALL" || tx.type === filter;
-    const q = search.trim().toLowerCase();
+    const q = debouncedSearch.trim().toLowerCase();
     const matchSearch =
       !q ||
       (tx.description || "").toLowerCase().includes(q) ||
@@ -215,17 +218,31 @@ export default function UserWallet() {
         </div>
 
         {filtered.length === 0 ? (
-          <div className="rup-empty" style={{ border: "none", padding: "36px 12px" }}>
-            <span className="rup-empty-ico">
-              <Wallet size={24} />
-            </span>
-            <h3>No transactions found</h3>
-            <p>
-              {search || filter !== "ALL"
-                ? "Try clearing your search or filter."
-                : "Wallet refunds and payments will appear here."}
-            </p>
-          </div>
+          <EmptyState
+            compact
+            icon={Wallet}
+            title={
+              search || filter !== "ALL"
+                ? "No matching wallet transactions"
+                : "No wallet transactions yet"
+            }
+            description={
+              search || filter !== "ALL"
+                ? "No wallet entries match your current search or credit/debit filter."
+                : "Refunds from cancelled or returned orders, wallet top-ups, and promotional credits will appear here."
+            }
+            primaryAction={
+              search || filter !== "ALL"
+                ? {
+                    label: "Clear Filters",
+                    onClick: () => {
+                      setSearch("");
+                      setFilter("ALL");
+                    },
+                  }
+                : undefined
+            }
+          />
         ) : viewMode === "list" ? (
           <div className="rup-list">
             {pagination.paginatedItems.map((tx) => {

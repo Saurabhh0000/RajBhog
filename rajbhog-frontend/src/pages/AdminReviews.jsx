@@ -32,6 +32,7 @@ import AdminSelect from "../components/AdminSelect";
 import PageLoader from "../components/PageLoader";
 import Pagination from "../components/Pagination";
 import { usePagination } from "../hooks/usePagination";
+import { useDebounce } from "../hooks/useDebounce";
 import { useLiveUpdates } from "../hooks/useLiveUpdates";
 import { getErrorMessage } from "../utils/getErrorMessage";
 import "../styles/AdminConsole.css";
@@ -67,6 +68,7 @@ export default function AdminReviews({ scope = "PRODUCT" }) {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebounce(search, 300);
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [ratingFilter, setRatingFilter] = useState("ALL");
   const [viewMode, setViewMode] = useState("grid");
@@ -137,7 +139,7 @@ export default function AdminReviews({ scope = "PRODUCT" }) {
   }, [activeList]);
 
   const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = debouncedSearch.trim().toLowerCase();
     return activeList.filter((r) => {
       const matchSearch =
         !q ||
@@ -153,24 +155,38 @@ export default function AdminReviews({ scope = "PRODUCT" }) {
         ratingFilter === "ALL" || Number(r.rating) === Number(ratingFilter);
       return matchSearch && matchStatus && matchRating;
     });
-  }, [activeList, search, statusFilter, ratingFilter]);
+  }, [activeList, debouncedSearch, statusFilter, ratingFilter]);
 
   const pagination = usePagination(filtered, 6);
 
   const changeStatus = async (id, approved) => {
+    const prevReviews = reviews;
+    const prevBrandReviews = brandReviews;
+    if (reviewScope === "BRAND") {
+      setBrandReviews((prev) =>
+        prev.map((r) => (r.id === id ? { ...r, approved } : r)),
+      );
+      toast.success(
+        approved ? "RAJBHOG review visible on Home" : "RAJBHOG review hidden",
+      );
+    } else {
+      setReviews((prev) =>
+        prev.map((r) => (r.id === id ? { ...r, approved } : r)),
+      );
+      toast.success(approved ? "Review approved" : "Review hidden");
+    }
+
     try {
       setBusyId(id);
       if (reviewScope === "BRAND") {
         await updateAdminStoreReviewStatus(id, approved);
-        toast.success(
-          approved ? "RAJBHOG review visible on Home" : "RAJBHOG review hidden",
-        );
       } else {
         await updateReviewStatus(id, approved);
-        toast.success(approved ? "Review approved" : "Review hidden");
       }
-      await refreshReviews();
+      refreshReviews();
     } catch (err) {
+      setReviews(prevReviews);
+      setBrandReviews(prevBrandReviews);
       toast.error(getErrorMessage(err, "Failed to update review"));
     } finally {
       setBusyId(null);
@@ -178,12 +194,15 @@ export default function AdminReviews({ scope = "PRODUCT" }) {
   };
 
   const handleDeleteBrandReview = async (id) => {
+    const prevBrandReviews = brandReviews;
+    setBrandReviews((prev) => prev.filter((r) => r.id !== id));
+    toast.success("RAJBHOG review deleted");
     try {
       setBusyId(id);
       await deleteAdminStoreReview(id);
-      toast.success("RAJBHOG review deleted");
-      await refreshReviews();
+      refreshReviews();
     } catch (err) {
+      setBrandReviews(prevBrandReviews);
       toast.error(getErrorMessage(err, "Failed to delete review"));
     } finally {
       setBusyId(null);

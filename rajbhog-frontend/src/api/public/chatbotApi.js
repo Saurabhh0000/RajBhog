@@ -2,6 +2,7 @@ import axios from "axios";
 
 const chatClient = axios.create({
   baseURL: `${import.meta.env.VITE_API_BASE_URL || ""}/api/public/chat`,
+  timeout: 20000,
   headers: { "Content-Type": "application/json" },
 });
 

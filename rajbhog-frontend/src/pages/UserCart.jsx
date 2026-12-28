@@ -26,6 +26,7 @@ import { getMyAddresses } from "../api/user/addressApi";
 import { getAvailableCoupons } from "../api/user/couponApi";
 import axiosInstance from "../api/axiosInstance";
 import PageLoader from "../components/PageLoader";
+import EmptyState from "../components/EmptyState";
 import { useLiveUpdates } from "../hooks/useLiveUpdates";
 import {
   formatServiceHoursRange,
@@ -182,24 +183,26 @@ export default function UserCart() {
   if (items.length === 0) {
     return (
       <div className="rup-page">
-        <div className="rup-empty" style={{ padding: "68px 22px" }}>
-          <span className="rup-empty-ico">
-            <ShoppingCart size={28} />
-          </span>
-          <h3>Your cart is empty</h3>
-          <p>
-            Explore fresh groceries, spices, cooking oils, and daily essentials
-            from RAJBHOG.
-          </p>
-          <button
-            type="button"
-            className="rup-btn-primary"
-            onClick={() => navigate("/user/categories")}
-          >
-            <ShoppingBag size={15} />
-            <span>Start Shopping</span>
-          </button>
-        </div>
+        <EmptyState
+          icon={ShoppingCart}
+          eyebrow="Cart Empty"
+          title="Your basket is waiting to be filled"
+          description="Add fresh spices, cold-pressed oils, staples, or daily essentials from RAJBHOG for same-day local delivery."
+          tips={[
+            "Same-day delivery 7:00 AM – 9:30 PM",
+            "Verified 4-digit OTP handover",
+          ]}
+          primaryAction={{
+            label: "Start Shopping",
+            icon: <ShoppingBag size={15} />,
+            onClick: () => navigate("/user/categories"),
+          }}
+          secondaryAction={{
+            label: "View Past Orders",
+            icon: <Package size={15} />,
+            onClick: () => navigate("/user/orders"),
+          }}
+        />
       </div>
     );
   }

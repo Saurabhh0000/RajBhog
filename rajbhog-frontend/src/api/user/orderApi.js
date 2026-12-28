@@ -1,8 +1,9 @@
 import axiosInstance from "../axiosInstance";
+import { idempotencyConfig } from "../../utils/idempotency";
 
 /* PLACE ORDER */
-export const placeOrder = (data) => {
-  return axiosInstance.post("/api/orders", data);
+export const placeOrder = (data, idempotencyKey) => {
+  return axiosInstance.post("/api/orders", data, idempotencyConfig(idempotencyKey));
 };
 
 /* GET MY ORDERS */

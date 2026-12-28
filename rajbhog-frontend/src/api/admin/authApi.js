@@ -3,6 +3,7 @@ import axios from "axios";
 const authApi = axios.create({
   baseURL: `${import.meta.env.VITE_API_BASE_URL}/api/auth`,
   withCredentials: true,
+  timeout: 15000,
   headers: {
     "Content-Type": "application/json",
   },

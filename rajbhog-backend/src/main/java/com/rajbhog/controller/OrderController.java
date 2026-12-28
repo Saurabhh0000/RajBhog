@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -19,6 +20,7 @@ import com.rajbhog.dto.request.RateDeliveryRequest;
 import com.rajbhog.dto.response.OrderEmailDto;
 import com.rajbhog.dto.response.OrderResponse;
 import com.rajbhog.dto.response.PlaceOrderResponse;
+import com.rajbhog.service.IdempotencyService;
 import com.rajbhog.service.InvoiceService;
 import com.rajbhog.service.OrderService;
 
@@ -37,17 +39,23 @@ public class OrderController {
 
     private final OrderService orderService;
     private final InvoiceService invoiceService;
+    private final IdempotencyService idempotencyService;
 
     @PostMapping
     public ResponseEntity<PlaceOrderResponse> placeOrder(
+            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
             @RequestBody PlaceOrderRequest request) {
 
-        return ResponseEntity.ok(
-                orderService.placeOrder(
+        PlaceOrderResponse response = idempotencyService.execute(
+                "PLACE_ORDER",
+                idempotencyKey,
+                PlaceOrderResponse.class,
+                () -> orderService.placeOrder(
                         request.getCouponCode(),
                         request.isUseWallet()
                 )
         );
+        return ResponseEntity.ok(response);
     }
 
 

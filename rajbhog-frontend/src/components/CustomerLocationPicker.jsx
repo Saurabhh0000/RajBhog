@@ -20,10 +20,15 @@ import {
 import { getErrorMessage } from "../utils/getErrorMessage";
 
 async function reverseGeocode(lat, lon) {
+  const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), 8000) : null;
   try {
     const res = await fetch(
       `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&addressdetails=1`,
-      { headers: { Accept: "application/json" } }
+      {
+        headers: { Accept: "application/json" },
+        ...(controller ? { signal: controller.signal } : {}),
+      }
     );
     if (!res.ok) return null;
     const data = await res.json();
@@ -42,6 +47,8 @@ async function reverseGeocode(lat, lon) {
     };
   } catch {
     return null;
+  } finally {
+    if (timer) clearTimeout(timer);
   }
 }
 

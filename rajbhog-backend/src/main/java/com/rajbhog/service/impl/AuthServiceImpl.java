@@ -1,5 +1,6 @@
 package com.rajbhog.service.impl;
 
+import java.time.Duration;
 import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -102,6 +103,7 @@ public class AuthServiceImpl implements AuthService {
                     .uri("https://oauth2.googleapis.com/tokeninfo?id_token={token}", idToken.trim())
                     .retrieve()
                     .bodyToMono(new ParameterizedTypeReference<Map<String, Object>>() {})
+                    .timeout(Duration.ofSeconds(10))
                     .block();
         } catch (Exception ex) {
             throw new ApiException("Google sign-in verification failed. Please try again.");

@@ -9,9 +9,14 @@ function notifyServerLogout() {
   try {
     const base = import.meta.env.VITE_API_BASE_URL || "";
     if (base) {
+      const signal =
+        typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function"
+          ? AbortSignal.timeout(5000)
+          : undefined;
       fetch(`${base}/api/auth/logout`, {
         method: "POST",
         credentials: "include",
+        ...(signal ? { signal } : {}),
       }).catch(() => {});
     }
   } catch {

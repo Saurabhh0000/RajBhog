@@ -36,6 +36,7 @@ import {
 import PageLoader from "../components/PageLoader";
 import Pagination from "../components/Pagination";
 import { usePagination } from "../hooks/usePagination";
+import { useDebounce } from "../hooks/useDebounce";
 import "../styles/AdminConsole.css";
 
 const EMPTY_FORM = {
@@ -68,6 +69,7 @@ export default function AdminCoupons() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebounce(search, 300);
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [typeFilter, setTypeFilter] = useState("ALL");
   const [showForm, setShowForm] = useState(false);
@@ -134,7 +136,7 @@ export default function AdminCoupons() {
   }, [coupons]);
 
   const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = debouncedSearch.trim().toLowerCase();
     return coupons.filter((c) => {
       const matchSearch =
         !q ||
@@ -147,7 +149,7 @@ export default function AdminCoupons() {
       const matchType = typeFilter === "ALL" || c.discountType === typeFilter;
       return matchSearch && matchStatus && matchType;
     });
-  }, [coupons, search, statusFilter, typeFilter]);
+  }, [coupons, debouncedSearch, statusFilter, typeFilter]);
 
   const pagination = usePagination(filtered, 6);
 

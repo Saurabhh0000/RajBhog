@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { getCategories } from "../api/public/categoryApi";
 import PageLoader from "../components/PageLoader";
+import { useDebounce } from "../hooks/useDebounce";
 import "../styles/UserPortal.css";
 
 export default function UserCategories() {
@@ -19,6 +20,7 @@ export default function UserCategories() {
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebounce(search, 300);
   const [sort, setSort] = useState("default");
   const [viewMode, setViewMode] = useState("grid");
 
@@ -40,14 +42,14 @@ export default function UserCategories() {
   }, []);
 
   const filtered = useMemo(() => {
-    const kw = search.trim().toLowerCase();
+    const kw = debouncedSearch.trim().toLowerCase();
     let list = categories.filter(
       (c) => !kw || (c.name || "").toLowerCase().includes(kw),
     );
     if (sort === "az") list = [...list].sort((a, b) => a.name.localeCompare(b.name));
     if (sort === "za") list = [...list].sort((a, b) => b.name.localeCompare(a.name));
     return list;
-  }, [categories, search, sort]);
+  }, [categories, debouncedSearch, sort]);
 
   return (
     <div className="rup-page">

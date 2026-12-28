@@ -22,8 +22,10 @@ import ReturnModal from "../pages/ReturnModal";
 import CancelOrderModal from "../pages/CancelOrderModal";
 import DeliveryRatingModal from "../components/DeliveryRatingModal";
 import PageLoader from "../components/PageLoader";
+import EmptyState from "../components/EmptyState";
 import Pagination from "../components/Pagination";
 import { usePagination } from "../hooks/usePagination";
+import { useDebounce } from "../hooks/useDebounce";
 import { getErrorMessage } from "../utils/getErrorMessage";
 import { useLiveUpdates } from "../hooks/useLiveUpdates";
 import "../styles/UserPortal.css";
@@ -94,6 +96,7 @@ export default function UserOrders() {
   const [rateRiderOrder, setRateRiderOrder] = useState(null);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebounce(search, 300);
   const [filter, setFilter] = useState(initialStatus);
   const [viewMode, setViewMode] = useState("list");
   const [reviewItem, setReviewItem] = useState(null);
@@ -138,18 +141,25 @@ export default function UserOrders() {
   );
 
   const handleConfirmCancel = async (orderNumber) => {
+    const prevOrders = orders;
+    setOrders((prev) =>
+      prev.map((o) =>
+        o.orderNumber === orderNumber ? { ...o, orderStatus: "CANCELLED" } : o,
+      ),
+    );
+    setCancelTarget(null);
+    toast.success(`Order #${orderNumber} cancelled`);
     try {
       await cancelOrder(orderNumber);
-      toast.success(`Order #${orderNumber} cancelled`);
-      setCancelTarget(null);
-      await loadOrders();
+      loadOrders();
     } catch (e) {
+      setOrders(prevOrders);
       toast.error(getErrorMessage(e, "Unable to cancel this order"));
     }
   };
 
   const filtered = useMemo(() => {
-    const kw = search.trim().toLowerCase();
+    const kw = debouncedSearch.trim().toLowerCase();
     return orders.filter((o) => {
       const statusKey = (o.orderStatus || "").toUpperCase();
       const matchStatus =
@@ -163,7 +173,7 @@ export default function UserOrders() {
         String(o.finalAmount || "").includes(kw);
       return matchStatus && matchSearch;
     });
-  }, [orders, filter, search]);
+  }, [orders, filter, debouncedSearch]);
 
   const pagination = usePagination(filtered, 6);
 
@@ -197,20 +207,25 @@ export default function UserOrders() {
   if (!orders.length) {
     return (
       <div className="rup-page">
-        <div className="rup-empty" style={{ padding: "68px 22px" }}>
-          <span className="rup-empty-ico">
-            <ShoppingBag size={28} />
-          </span>
-          <h3>No orders yet</h3>
-          <p>Place your first order with RAJBHOG to track it here.</p>
-          <button
-            type="button"
-            className="rup-btn-primary"
-            onClick={() => navigate("/user/categories")}
-          >
-            Browse Products
-          </button>
-        </div>
+        <EmptyState
+          icon={ShoppingBag}
+          eyebrow="No Orders Yet"
+          title="You haven't placed an order yet"
+          description="Once you place an order with RAJBHOG, you can track live delivery status, download invoices, and rate your rider right here."
+          tips={[
+            "Cash on Delivery, UPI, Cards & Wallet supported",
+            "Live rider tracking within 10 km",
+          ]}
+          primaryAction={{
+            label: "Browse Products",
+            icon: <ShoppingBag size={15} />,
+            onClick: () => navigate("/user/categories"),
+          }}
+          secondaryAction={{
+            label: "Check Wallet & Offers",
+            onClick: () => navigate("/user/wallet"),
+          }}
+        />
       </div>
     );
   }
@@ -287,23 +302,27 @@ export default function UserOrders() {
       </section>
 
       {filtered.length === 0 ? (
-        <div className="rup-empty">
-          <span className="rup-empty-ico">
-            <Package size={24} />
-          </span>
-          <h3>No matching orders</h3>
-          <p>Try clearing your search or switching status filter.</p>
-          <button
-            type="button"
-            className="rup-btn-outline"
-            onClick={() => {
+        <EmptyState
+          icon={Package}
+          eyebrow="No Matches"
+          title="No orders match these filters"
+          description="We couldn't find any orders matching your current search or status tab."
+          tips={[
+            "Check your order number spelling",
+            "Switch back to the All tab",
+          ]}
+          primaryAction={{
+            label: "Clear Filters",
+            onClick: () => {
               setFilter("ALL");
               setSearch("");
-            }}
-          >
-            Clear Filters
-          </button>
-        </div>
+            },
+          }}
+          secondaryAction={{
+            label: "Browse Products",
+            onClick: () => navigate("/user/categories"),
+          }}
+        />
       ) : (
         <div className={viewMode === "grid" ? "rup-grid" : "rup-list"}>
           {pagination.paginatedItems.map((order) => {
@@ -458,12 +477,23 @@ export default function UserOrders() {
           orderNumber={returnOrder}
           onClose={() => setReturnOrder(null)}
           onSubmit={async (reason) => {
+            const targetOrder = returnOrder;
+            const prevOrders = orders;
+            setOrders((prev) =>
+              prev.map((o) =>
+                o.orderNumber === targetOrder
+                  ? { ...o, orderStatus: "RETURN_REQUESTED" }
+                  : o,
+              ),
+            );
+            setReturnOrder(null);
+            toast.success("Return request submitted");
             try {
-              await requestReturn(returnOrder, reason);
-              toast.success("Return request submitted");
-              setReturnOrder(null);
-              await loadOrders();
+              await requestReturn(targetOrder, reason);
+              loadOrders();
             } catch (e) {
+              setOrders(prevOrders);
+              setReturnOrder(targetOrder);
               toast.error(
                 getErrorMessage(e, "Failed to submit return request"),
               );
@@ -478,17 +508,44 @@ export default function UserOrders() {
           orderItemId={reviewItem}
           onClose={() => setReviewItem(null)}
           onSubmit={async (data) => {
-            await addReview(data);
-            toast.success("Thank you! Your review has been submitted");
+            const targetItemId = reviewItem;
+            const prevOrders = orders;
+            setOrders((prev) =>
+              prev.map((o) => ({
+                ...o,
+                items: Array.isArray(o.items)
+                  ? o.items.map((it) =>
+                      it.id === targetItemId ? { ...it, reviewed: true } : it,
+                    )
+                  : o.items,
+              })),
+            );
             setReviewItem(null);
-            await loadOrders();
+            toast.success("Thank you! Your review has been submitted");
+            try {
+              await addReview(data);
+              loadOrders();
+            } catch (err) {
+              setOrders(prevOrders);
+              setReviewItem(targetItemId);
+              toast.error(getErrorMessage(err, "Unable to submit review"));
+            }
           }}
         />
       )}
       {rateRiderOrder && (
         <DeliveryRatingModal
           order={rateRiderOrder}
-          onRated={() => {
+          onRated={(updatedOrder) => {
+            if (updatedOrder?.orderNumber) {
+              setOrders((prev) =>
+                prev.map((o) =>
+                  o.orderNumber === updatedOrder.orderNumber
+                    ? { ...o, ...updatedOrder }
+                    : o,
+                ),
+              );
+            }
             setRateRiderOrder(null);
             loadOrders();
           }}

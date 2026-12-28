@@ -296,9 +296,19 @@ export default function NotificationBell() {
                 </span>
                 <p>
                   {tab === "unread"
-                    ? "You're all caught up!"
-                    : "No notifications yet."}
+                    ? "You're all caught up! No unread notifications."
+                    : "No notifications yet. Order, payment, and delivery alerts will appear here."}
                 </p>
+                {tab === "unread" && items.length > 0 && (
+                  <button
+                    type="button"
+                    className="rnb-clear-btn"
+                    style={{ marginTop: 8 }}
+                    onClick={() => setTab("all")}
+                  >
+                    View All Notifications
+                  </button>
+                )}
               </div>
             ) : (
               visibleItems.map((n) => {

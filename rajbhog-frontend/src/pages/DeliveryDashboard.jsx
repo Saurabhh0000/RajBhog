@@ -46,6 +46,7 @@ import {
 import PageLoader from "../components/PageLoader";
 import Pagination from "../components/Pagination";
 import { usePagination } from "../hooks/usePagination";
+import { useDebounce } from "../hooks/useDebounce";
 import { getErrorMessage } from "../utils/getErrorMessage";
 import { useLiveUpdates } from "../hooks/useLiveUpdates";
 import "../styles/DeliveryDashboard.css";
@@ -151,6 +152,7 @@ export default function DeliveryDashboard({ section = "overview" }) {
 
   const [subFilter, setSubFilter] = useState("all");
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebounce(search, 300);
   const [expandedItems, setExpandedItems] = useState({});
   const [busyOrder, setBusyOrder] = useState(null);
 
@@ -347,7 +349,7 @@ export default function DeliveryDashboard({ section = "overview" }) {
   }, [section, sectionSets]);
 
   const filteredOrders = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = debouncedSearch.trim().toLowerCase();
     const source =
       section === "deliveries"
         ? sectionSets.activeDeliveries
@@ -377,7 +379,7 @@ export default function DeliveryDashboard({ section = "overview" }) {
         String(o.deliveryAddress || "").toLowerCase().includes(q)
       );
     });
-  }, [orders, section, sectionSets, subFilter, search]);
+  }, [orders, section, sectionSets, subFilter, debouncedSearch]);
 
   const pagination = usePagination(filteredOrders, 6);
 
@@ -488,6 +490,41 @@ export default function DeliveryDashboard({ section = "overview" }) {
       return;
     }
 
+    const prevOrders = orders;
+    const prevPayModal = payModal;
+    setOrders((prev) =>
+      prev.map((o) => {
+        if (o.orderNumber !== order.orderNumber) return o;
+        if (deliverAfter) {
+          return {
+            ...o,
+            orderStatus: "DELIVERED",
+            ...(needsCod
+              ? { paymentStatus: "PAID", codAmountToCollect: 0, paymentMethod: payMode }
+              : {}),
+          };
+        }
+        return {
+          ...o,
+          paymentStatus: "PAID",
+          codAmountToCollect: 0,
+          paymentMethod: payMode,
+        };
+      }),
+    );
+    setPayModal(null);
+    if (deliverAfter) {
+      toast.success(
+        needsCod
+          ? `Payment synced (${payMode}) & Order #${order.orderNumber} delivered!`
+          : `OTP verified! Order #${order.orderNumber} marked delivered!`,
+      );
+    } else {
+      toast.success(
+        `COD payment (${payMode}) synced with Order & Payment tables!`,
+      );
+    }
+
     setBusyOrder(order.orderNumber);
     try {
       if (deliverAfter) {
@@ -498,20 +535,13 @@ export default function DeliveryDashboard({ section = "overview" }) {
           payRef.trim(),
           needsOtp ? otpValue : "",
         );
-        toast.success(
-          needsCod
-            ? `Payment synced (${payMode}) & Order #${order.orderNumber} delivered!`
-            : `OTP verified! Order #${order.orderNumber} marked delivered!`,
-        );
       } else {
         await collectCodOrderPayment(order.orderNumber, payMode, payRef.trim());
-        toast.success(
-          `COD payment (${payMode}) synced with Order & Payment tables!`,
-        );
       }
-      setPayModal(null);
       loadAll(true);
     } catch (err) {
+      setOrders(prevOrders);
+      setPayModal(prevPayModal);
       toast.error(getErrorMessage(err, "Unable to complete action"));
     } finally {
       setBusyOrder(null);
@@ -519,12 +549,21 @@ export default function DeliveryDashboard({ section = "overview" }) {
   };
 
   const handleMarkPickedUp = async (orderNumber) => {
+    const prevOrders = orders;
+    setOrders((prev) =>
+      prev.map((o) =>
+        o.orderNumber === orderNumber
+          ? { ...o, orderStatus: "RETURN_PICKED_UP" }
+          : o,
+      ),
+    );
+    toast.success(`Return #${orderNumber} marked picked up`);
     setBusyOrder(orderNumber);
     try {
       await markReturnOrderPickedUp(orderNumber);
-      toast.success(`Return #${orderNumber} marked picked up`);
       loadAll(true);
     } catch (err) {
+      setOrders(prevOrders);
       toast.error(getErrorMessage(err, "Failed to update pickup status"));
     } finally {
       setBusyOrder(null);
@@ -1125,19 +1164,36 @@ export default function DeliveryDashboard({ section = "overview" }) {
                   {section === "pickups" ? <RotateCcw size={25} /> : section === "history" ? <History size={25} /> : <Package size={25} />}
                 </span>
                 <h3>
-                  {section === "pickups"
-                    ? "No return pickups in this queue"
-                    : section === "history"
-                      ? "No completed tasks yet"
-                      : "No active deliveries in this queue"}
+                  {search.trim() || subFilter !== "all"
+                    ? "No tasks match your filter"
+                    : section === "pickups"
+                      ? "No return pickups in this queue"
+                      : section === "history"
+                        ? "No completed tasks yet"
+                        : "No active deliveries in this queue"}
                 </h3>
                 <p>
-                  {section === "pickups"
-                    ? "Return pickups and quality check tasks assigned by the admin will appear here."
-                    : section === "history"
-                      ? "Orders you deliver and returns you inspect will be archived here."
-                      : "New customer deliveries assigned by the store admin will appear here automatically."}
+                  {search.trim() || subFilter !== "all"
+                    ? "Try clearing your search or switching back to All tasks."
+                    : section === "pickups"
+                      ? "Return pickups and quality check tasks assigned by the admin will appear here."
+                      : section === "history"
+                        ? "Orders you deliver and returns you inspect will be archived here."
+                        : "New customer deliveries assigned by the store admin will appear here automatically."}
                 </p>
+                {(search.trim() || subFilter !== "all") && (
+                  <button
+                    type="button"
+                    className="rdb-btn rdb-btn-outline"
+                    style={{ marginTop: 12 }}
+                    onClick={() => {
+                      setSearch("");
+                      setSubFilter("all");
+                    }}
+                  >
+                    Reset Filters
+                  </button>
+                )}
               </div>
             ) : (
               <>

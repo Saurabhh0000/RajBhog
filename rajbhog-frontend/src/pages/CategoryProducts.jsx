@@ -17,6 +17,7 @@ import {
 import { getCategories } from "../api/public/categoryApi";
 import { getProductsByCategory } from "../api/public/productApi";
 import PageLoader from "../components/PageLoader";
+import { useDebounce } from "../hooks/useDebounce";
 import "../styles/UserPortal.css";
 
 const SORT_OPTIONS = [
@@ -35,6 +36,7 @@ export default function CategoryProducts() {
     products: [],
   });
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebounce(search, 300);
   const [sort, setSort] = useState("default");
   const [viewMode, setViewMode] = useState("grid");
 
@@ -80,8 +82,8 @@ export default function CategoryProducts() {
 
   const filtered = useMemo(() => {
     let list = [...products];
-    if (search.trim()) {
-      const kw = search.toLowerCase();
+    if (debouncedSearch.trim()) {
+      const kw = debouncedSearch.toLowerCase();
       list = list.filter(
         (p) =>
           (p.name || "").toLowerCase().includes(kw) ||
@@ -91,7 +93,7 @@ export default function CategoryProducts() {
     if (sort === "az") list.sort((a, b) => a.name.localeCompare(b.name));
     if (sort === "za") list.sort((a, b) => b.name.localeCompare(a.name));
     return list;
-  }, [products, search, sort]);
+  }, [products, debouncedSearch, sort]);
 
   if (loading) {
     return (

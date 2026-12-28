@@ -51,22 +51,34 @@ export default function DeliveryRatingModal({ order, onRated, onClose }) {
       toast.error("Feedback note cannot exceed 500 characters");
       return;
     }
+    const trimmedComment = comment.trim();
+    const optimisticOrder = {
+      ...order,
+      deliveryRating: stars,
+      deliveryRatingComment: trimmedComment,
+    };
     setError("");
     setSubmitting(true);
+    toast.success(
+      `Thank you for rating ${partner.fullName || "your delivery partner"}!`,
+    );
+    window.dispatchEvent(
+      new CustomEvent("rb:delivery-rated", { detail: optimisticOrder }),
+    );
+    onRated?.(optimisticOrder);
     try {
       const res = await rateDeliveryPartner(
         order.orderNumber,
         stars,
-        comment.trim(),
-      );
-      toast.success(
-        `Thank you for rating ${partner.fullName || "your delivery partner"}!`,
+        trimmedComment,
       );
       window.dispatchEvent(
         new CustomEvent("rb:delivery-rated", { detail: res.data }),
       );
-      onRated?.(res.data);
     } catch (err) {
+      window.dispatchEvent(
+        new CustomEvent("rb:delivery-rated", { detail: order }),
+      );
       const msg = getErrorMessage(err, "Could not submit delivery rating");
       setError(msg);
       toast.error(msg);

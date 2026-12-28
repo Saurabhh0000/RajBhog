@@ -22,6 +22,7 @@ import AdminSelect from "../components/AdminSelect";
 import PageLoader from "../components/PageLoader";
 import Pagination from "../components/Pagination";
 import { usePagination } from "../hooks/usePagination";
+import { useDebounce } from "../hooks/useDebounce";
 import { useLiveUpdates } from "../hooks/useLiveUpdates";
 import { getErrorMessage } from "../utils/getErrorMessage";
 import "../styles/AdminDeliveryBoys.css";
@@ -80,6 +81,7 @@ export default function AdminRiderAttendance() {
   const [month, setMonth] = useState(currentMonthValue());
   const [riderFilter, setRiderFilter] = useState("ALL");
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebounce(search, 300);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -127,7 +129,7 @@ export default function AdminRiderAttendance() {
   });
 
   const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = debouncedSearch.trim().toLowerCase();
     return rows.filter((r) => {
       if (!q) return true;
       return (
@@ -137,7 +139,7 @@ export default function AdminRiderAttendance() {
         String(r.attendanceDate || "").includes(q)
       );
     });
-  }, [rows, search]);
+  }, [rows, debouncedSearch]);
 
   const pagination = usePagination(filtered, 6);
 

@@ -1993,16 +1993,25 @@
   gap: 11px;
 }
 
-.hm-footer-links a {
+.hm-footer-links a,
+.hm-footer-links button {
+  background: none;
+  border: none;
+  padding: 0;
+  font-family: inherit;
   font-size: 0.86rem;
+  font-weight: inherit;
   color: rgba(255, 244, 224, 0.8);
   text-decoration: none;
   line-height: 1.4;
   transition: color 0.2s ease, transform 0.2s ease;
   display: inline-block;
+  cursor: pointer;
+  text-align: left;
 }
 
-.hm-footer-links a:hover {
+.hm-footer-links a:hover,
+.hm-footer-links button:hover {
   color: var(--hm-gold-200);
   transform: translateX(3px);
 }
@@ -2619,7 +2628,8 @@
     gap: 11px;
   }
 
-  .hm-footer-links a {
+  .hm-footer-links a,
+  .hm-footer-links button {
     font-size: 0.84rem;
   }
 
@@ -3822,9 +3832,34 @@
 }
 
 .hm-commercial-photo {
+  position: relative;
   border-radius: 18px;
   overflow: hidden;
   border: 1px solid rgba(244, 196, 48, 0.28);
+}
+
+.hm-commercial-photo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  background: radial-gradient(
+    240px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(244, 196, 48, 0.22),
+    transparent 65%
+  );
+}
+
+@media (hover: hover) {
+  .hm-commercial-photo:hover::after {
+    opacity: 1;
+  }
+
+  .hm-commercial-photo:hover img {
+    transform: scale(1.06);
+  }
 }
 
 .hm-commercial-photo img {
@@ -3832,6 +3867,7 @@
   height: 100%;
   object-fit: cover;
   display: block;
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .hm-commercial-photo--tall {

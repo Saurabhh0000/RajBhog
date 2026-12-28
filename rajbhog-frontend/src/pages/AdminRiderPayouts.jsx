@@ -26,6 +26,7 @@ import Pagination from "../components/Pagination";
 import RiderPayoutDestinationCard from "../components/RiderPayoutDestinationCard";
 import SalarySlipModal from "../components/SalarySlipModal";
 import { usePagination } from "../hooks/usePagination";
+import { useDebounce } from "../hooks/useDebounce";
 import { useLiveUpdates } from "../hooks/useLiveUpdates";
 import { getErrorMessage } from "../utils/getErrorMessage";
 import "../styles/AdminDeliveryBoys.css";
@@ -77,6 +78,7 @@ export default function AdminRiderPayouts() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebounce(search, 300);
   const [typeFilter, setTypeFilter] = useState("ALL");
 
   const [modalOpen, setModalOpen] = useState(false);
@@ -151,7 +153,7 @@ export default function AdminRiderPayouts() {
   };
 
   const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = debouncedSearch.trim().toLowerCase();
     return payouts.filter((p) => {
       if (typeFilter !== "ALL" && p.payoutType !== typeFilter) return false;
       if (!q) return true;
@@ -162,7 +164,7 @@ export default function AdminRiderPayouts() {
         String(p.paymentMethod || "").toLowerCase().includes(q)
       );
     });
-  }, [payouts, search, typeFilter]);
+  }, [payouts, debouncedSearch, typeFilter]);
 
   const pagination = usePagination(filtered, 6);
 

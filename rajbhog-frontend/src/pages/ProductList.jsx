@@ -21,6 +21,7 @@ import { getProductsByCategorySlug } from "../api/public/productApi";
 import { usePageSeo } from "../utils/usePageSeo";
 import Navbar from "../components/Navbar";
 import PageLoader from "../components/PageLoader";
+import { useDebounce } from "../hooks/useDebounce";
 import "../styles/ProductList.css";
 
 /* ── Editorial hero & category imagery ── */
@@ -173,6 +174,7 @@ export default function ProductList() {
   );
   const error = catalog.slug === slug ? catalog.error : false;
   const search = searchState.slug === slug ? searchState.value : "";
+  const debouncedSearch = useDebounce(search, 300);
 
   const setSearch = (value) => setSearchState({ slug, value });
 
@@ -206,8 +208,8 @@ export default function ProductList() {
   const filtered = useMemo(() => {
     let list = [...products];
 
-    if (search.trim()) {
-      const kw = search.trim().toLowerCase();
+    if (debouncedSearch.trim()) {
+      const kw = debouncedSearch.trim().toLowerCase();
       list = list.filter(
         (p) =>
           p.name?.toLowerCase().includes(kw) ||
@@ -219,7 +221,7 @@ export default function ProductList() {
     if (sort === "za") list.sort((a, b) => (b.name || "").localeCompare(a.name || ""));
 
     return list;
-  }, [products, search, sort]);
+  }, [products, debouncedSearch, sort]);
 
   const meta = CATEGORY_META[slug];
   const title = meta?.title || slugToTitle(slug);
