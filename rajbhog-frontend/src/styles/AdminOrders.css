@@ -492,6 +492,8 @@
   --ro-body: #4a3a3f;
   --ro-maroon-soft: #fbeff2;
   --ro-maroon-700: #78122d;
+  min-width: 0;
+  max-width: calc(100vw - 24px);
   right: auto;
   font-family: "Manrope", system-ui, -apple-system, sans-serif;
 }
