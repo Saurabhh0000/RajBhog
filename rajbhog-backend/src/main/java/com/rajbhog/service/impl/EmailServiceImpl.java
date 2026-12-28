@@ -319,8 +319,23 @@ public class EmailServiceImpl implements EmailService {
                 ? frontendUrl.substring(0, frontendUrl.length() - 1)
                 : (frontendUrl != null ? frontendUrl : "https://rajbhog-store.netlify.app");
 
+        String paidStampHtml = "PAID".equalsIgnoreCase(paymentStatus)
+                ? """
+                  <table cellpadding="0" cellspacing="0" border="0" align="center" style="margin:12px auto 0;">
+                    <tr>
+                      <td align="center" bgcolor="#DCFCE7" style="background-color:#DCFCE7;border:2px dashed #16A34A;border-radius:10px;padding:7px 20px;">
+                        <span style="font-size:12px;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:#14532D;">
+                          &#10003;&nbsp; RAJBHOG &middot; PAID
+                        </span>
+                      </td>
+                    </tr>
+                  </table>
+                  """
+                : "";
+
         return template
                 .replace("{{FRONTEND_URL}}", cleanFrontendUrl)
+                .replace("{{PAID_STAMP}}", paidStampHtml)
                 .replace("{{CUSTOMER_NAME}}", escapeHtml(customerName))
                 .replace("{{ORDER_NUMBER}}", escapeHtml(nullToEmpty(dto.getOrderNumber())))
                 .replace("{{PAYMENT_METHOD}}", escapeHtml(paymentMethod))

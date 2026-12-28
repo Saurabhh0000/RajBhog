@@ -236,6 +236,11 @@ public class AdminOrderServiceImpl implements AdminOrderService {
             order.setDeliveredAt(LocalDateTime.now()); // 🔥 REQUIRED
         }
 
+        if (newStatus == OrderStatus.OUT_FOR_DELIVERY && order.getDeliveryBoy() == null) {
+            throw new OrderException(
+                    "Please assign a delivery rider first before marking the order Out for Delivery.");
+        }
+
         String generatedOtp = null;
         if (newStatus == OrderStatus.OUT_FOR_DELIVERY
                 && (order.getDeliveryOtp() == null || order.getDeliveryOtp().isBlank())) {

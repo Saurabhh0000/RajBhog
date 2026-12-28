@@ -1,5 +1,6 @@
 package com.rajbhog.service.impl;
 
+import java.io.InputStream;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.format.DateTimeFormatter;
@@ -7,6 +8,7 @@ import java.time.format.DateTimeFormatter;
 import org.springframework.stereotype.Service;
 
 import com.itextpdf.io.font.constants.StandardFonts;
+import com.itextpdf.io.image.ImageDataFactory;
 import com.itextpdf.io.source.ByteArrayOutputStream;
 import com.itextpdf.kernel.colors.Color;
 import com.itextpdf.kernel.colors.DeviceRgb;
@@ -91,12 +93,26 @@ public class SalarySlipServiceImpl implements SalarySlipService {
                     .useAllAvailableWidth()
                     .setBackgroundColor(MAROON);
 
-            banner.addCell(new Cell()
-                    .add(p("RAJBHOG", bold, 22f, GOLD_LIGHT).setCharacterSpacing(3.5f))
-                    .add(p("DELIVERY PARTNER PAYOUT & SALARY SLIP", bold, 8f, WHITE).setCharacterSpacing(1.4f).setMarginTop(3f))
-                    .add(p("Nokha, Sasaram, Rohtas, Bihar — 802215  |  rajbhogstore@gmail.com", regular, 7.6f, new DeviceRgb(245, 229, 234)).setMarginTop(4f))
+            Image logoImg = null;
+            try (InputStream is = getClass().getClassLoader().getResourceAsStream("static/invoice/logo.png")) {
+                if (is != null) {
+                    logoImg = new Image(ImageDataFactory.create(is.readAllBytes()));
+                }
+            } catch (Exception ignored) {
+            }
+
+            Cell bannerLeft = new Cell()
                     .setBorder(Border.NO_BORDER)
-                    .setPadding(15f));
+                    .setPadding(15f);
+            if (logoImg != null) {
+                logoImg.scaleToFit(38f, 38f);
+                bannerLeft.add(logoImg.setMarginBottom(4f));
+            }
+            bannerLeft
+                    .add(p("RAJBHOG", bold, 22f, GOLD_LIGHT).setCharacterSpacing(3.5f))
+                    .add(p("Everyday Kirana, Delivered with Care.  ·  DELIVERY PARTNER PAYOUT & SALARY SLIP", bold, 7.6f, WHITE).setCharacterSpacing(1.1f).setMarginTop(3f))
+                    .add(p("Nokha, Sasaram, Rohtas, Bihar — 802215  |  GSTIN: 10AABCR4829K1ZP", regular, 7.4f, new DeviceRgb(245, 229, 234)).setMarginTop(4f));
+            banner.addCell(bannerLeft);
 
             banner.addCell(new Cell()
                     .add(p("PAY SLIP NO.", bold, 7f, GOLD_LIGHT).setCharacterSpacing(1f).setTextAlignment(TextAlignment.RIGHT))

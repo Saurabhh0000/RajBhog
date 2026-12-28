@@ -20,6 +20,8 @@ import com.itextpdf.kernel.font.PdfFontFactory;
 import com.itextpdf.kernel.geom.PageSize;
 import com.itextpdf.kernel.pdf.PdfDocument;
 import com.itextpdf.kernel.pdf.PdfWriter;
+import com.itextpdf.kernel.pdf.canvas.PdfCanvas;
+import com.itextpdf.kernel.pdf.extgstate.PdfExtGState;
 import com.itextpdf.layout.Document;
 import com.itextpdf.layout.borders.Border;
 import com.itextpdf.layout.borders.DashedBorder;
@@ -75,6 +77,7 @@ public class InvoiceServiceImpl implements InvoiceService {
             String invoiceDate = LocalDate.now()
                     .format(DateTimeFormatter.ofPattern("dd MMM yyyy"));
 
+            Image logoImage = loadImage("static/invoice/logo.png");
             Image sealImage = loadImage("static/invoice/seal.png");
             Image signatureImage = loadImage("static/invoice/signature.png");
 
@@ -99,17 +102,23 @@ public class InvoiceServiceImpl implements InvoiceService {
                     .setMarginLeft(-36)
                     .setMarginRight(-36);
 
-            header.addCell(new Cell()
-                    .add(para("RAJBHOG", bold, 27f, WHITE).setCharacterSpacing(6f))
-                    .add(para("Jo bhi khaye, dost ban jaye", italic, 8.5f, GOLD_300).setMarginTop(3f))
-                    .add(para("Nokha, Sasaram, Rohtas, Bihar - 802215  |  +91 98765 43210", regular, 7.5f, new DeviceRgb(220, 200, 206)).setMarginTop(5f))
+            Cell brandHeaderCell = new Cell()
                     .setBackgroundColor(MAROON_950)
                     .setBorder(Border.NO_BORDER)
-                    .setPaddingTop(20f)
-                    .setPaddingBottom(20f)
+                    .setPaddingTop(18f)
+                    .setPaddingBottom(18f)
                     .setPaddingLeft(40f)
                     .setPaddingRight(14f)
-                    .setVerticalAlignment(VerticalAlignment.MIDDLE));
+                    .setVerticalAlignment(VerticalAlignment.MIDDLE);
+            if (logoImage != null) {
+                logoImage.scaleToFit(42f, 42f);
+                brandHeaderCell.add(logoImage.setMarginBottom(4f));
+            }
+            brandHeaderCell
+                    .add(para("RAJBHOG", bold, 25f, WHITE).setCharacterSpacing(6f))
+                    .add(para("Jo bhi khaye, dost ban jaye · Everyday Kirana, Delivered with Care.", italic, 8.2f, GOLD_300).setMarginTop(3f))
+                    .add(para("Nokha, Sasaram, Rohtas, Bihar - 802215  |  GSTIN: 10AABCR4829K1ZP", regular, 7.5f, new DeviceRgb(220, 200, 206)).setMarginTop(4f));
+            header.addCell(brandHeaderCell);
 
             header.addCell(new Cell()
                     .add(para(invoiceSubtitle, bold, 11.5f, GOLD_300)
@@ -387,6 +396,27 @@ public class InvoiceServiceImpl implements InvoiceService {
                     .setPaddingRight(40f));
 
             doc.add(footer);
+
+            if ("PAID".equalsIgnoreCase(payStatus)) {
+                PdfCanvas canvas = new PdfCanvas(pdf.getFirstPage());
+                canvas.saveState();
+                PdfExtGState gs = new PdfExtGState().setFillOpacity(0.14f);
+                canvas.setExtGState(gs);
+                doc.showTextAligned(
+                        new Paragraph("RAJBHOG · PAID")
+                                .setFont(bold)
+                                .setFontSize(48f)
+                                .setFontColor(GREEN_DARK),
+                        298f,
+                        410f,
+                        1,
+                        TextAlignment.CENTER,
+                        VerticalAlignment.MIDDLE,
+                        (float) Math.toRadians(32)
+                );
+                canvas.restoreState();
+            }
+
             doc.close();
             return baos.toByteArray();
         } catch (Exception e) {

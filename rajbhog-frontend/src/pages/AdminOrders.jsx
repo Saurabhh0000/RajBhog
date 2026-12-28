@@ -313,6 +313,19 @@ export default function AdminOrders() {
 
   /* Actions */
   const handleOrderStatus = async (orderNumber, status, notes) => {
+    const targetOrder = orders.find((o) => o.orderNumber === orderNumber);
+    if (
+      status === "OUT_FOR_DELIVERY" &&
+      targetOrder &&
+      !targetOrder.deliveryBoyId &&
+      !targetOrder.deliveryBoyName
+    ) {
+      toast.error(
+        "Please assign a delivery rider first before marking the order Out for Delivery.",
+      );
+      return;
+    }
+
     const prevOrders = orders;
     setOrders((prev) =>
       prev.map((o) =>
@@ -821,7 +834,7 @@ export default function AdminOrders() {
               <div>
                 <h3>Packing Slip &amp; Shipping Label</h3>
                 <small>
-                  Order #{receiptModal.orderNumber} · 4×6 in (A6 thermal / A4 ready)
+                  Order #{receiptModal.orderNumber} · A4 Tax Invoice &amp; Shipping Label
                 </small>
               </div>
               <button
