@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import toast from "react-hot-toast";
 import PageLoader from "../components/PageLoader";
 import AdminSelect from "../components/AdminSelect";
@@ -1447,11 +1448,31 @@ function SelectMenu({ icon, value, options, onChange, ariaLabel, minWidth }) {
 /* ══ CUSTOM ORDER STATUS DROPDOWN ══ */
 function StatusDropdown({ value, onChange, disabled, compact = false, onOpenChange }) {
   const [open, setOpen] = useState(false);
+  const [menuPos, setMenuPos] = useState({ top: 0, left: 0, width: 214 });
   const ref = useRef(null);
+  const menuRef = useRef(null);
   const active = STATUS_MAP[value] || ORDER_STATUSES[0];
+
+  const computeMenuPosition = () => {
+    if (!ref.current) return;
+    const rect = ref.current.getBoundingClientRect();
+    const menuWidth = Math.max(rect.width, 214);
+    const estHeight = 270;
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const openUpward = spaceBelow < estHeight + 16 && rect.top > estHeight + 16;
+    const top = openUpward
+      ? Math.max(12, rect.top - estHeight - 6)
+      : rect.bottom + 6;
+    const left = Math.min(
+      Math.max(12, rect.left),
+      Math.max(12, window.innerWidth - menuWidth - 12),
+    );
+    setMenuPos({ top, left, width: menuWidth });
+  };
 
   const updateOpen = (next) => {
     const val = typeof next === "function" ? next(open) : next;
+    if (val) computeMenuPosition();
     setOpen(val);
     onOpenChange?.(val);
   };
@@ -1459,7 +1480,11 @@ function StatusDropdown({ value, onChange, disabled, compact = false, onOpenChan
   useEffect(() => {
     if (!open) return;
     const onOutside = (e) => {
-      if (ref.current && !ref.current.contains(e.target)) {
+      if (
+        ref.current &&
+        !ref.current.contains(e.target) &&
+        (!menuRef.current || !menuRef.current.contains(e.target))
+      ) {
         setOpen(false);
         onOpenChange?.(false);
       }
@@ -1470,11 +1495,19 @@ function StatusDropdown({ value, onChange, disabled, compact = false, onOpenChan
         onOpenChange?.(false);
       }
     };
+    const onReposition = () => {
+      setOpen(false);
+      onOpenChange?.(false);
+    };
     document.addEventListener("mousedown", onOutside);
     window.addEventListener("keydown", onEsc);
+    window.addEventListener("scroll", onReposition, true);
+    window.addEventListener("resize", onReposition);
     return () => {
       document.removeEventListener("mousedown", onOutside);
       window.removeEventListener("keydown", onEsc);
+      window.removeEventListener("scroll", onReposition, true);
+      window.removeEventListener("resize", onReposition);
     };
   }, [open, onOpenChange]);
 
@@ -1501,36 +1534,46 @@ function StatusDropdown({ value, onChange, disabled, compact = false, onOpenChan
         )}
       </button>
 
-      {open && (
-        <div
-          className="rao-sdd-menu"
-          role="listbox"
-          aria-label="Order status options"
-        >
-          {ORDER_STATUSES.map((opt) => {
-            const selected = opt.key === value;
-            return (
-              <button
-                key={opt.key}
-                type="button"
-                role="option"
-                aria-selected={selected}
-                className={`rao-sdd-option ${selected ? "is-selected" : ""}`}
-                onClick={() => {
-                  updateOpen(false);
-                  if (opt.key !== value) onChange(opt.key);
-                }}
-              >
-                <span className="rao-sdd-opt-left">
-                  <i className={`rao-sdd-dot tone-${opt.tone}`} />
-                  <span>{opt.label}</span>
-                </span>
-                {selected && <Check size={13} />}
-              </button>
-            );
-          })}
-        </div>
-      )}
+      {open &&
+        createPortal(
+          <div
+            ref={menuRef}
+            className="rao-sdd-menu is-portal"
+            role="listbox"
+            aria-label="Order status options"
+            style={{
+              position: "fixed",
+              top: menuPos.top,
+              left: menuPos.left,
+              width: menuPos.width,
+              zIndex: 1800,
+            }}
+          >
+            {ORDER_STATUSES.map((opt) => {
+              const selected = opt.key === value;
+              return (
+                <button
+                  key={opt.key}
+                  type="button"
+                  role="option"
+                  aria-selected={selected}
+                  className={`rao-sdd-option ${selected ? "is-selected" : ""}`}
+                  onClick={() => {
+                    updateOpen(false);
+                    if (opt.key !== value) onChange(opt.key);
+                  }}
+                >
+                  <span className="rao-sdd-opt-left">
+                    <i className={`rao-sdd-dot tone-${opt.tone}`} />
+                    <span>{opt.label}</span>
+                  </span>
+                  {selected && <Check size={13} />}
+                </button>
+              );
+            })}
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }

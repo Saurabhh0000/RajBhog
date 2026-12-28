@@ -486,6 +486,16 @@
   right: auto;
 }
 
+.rao-sdd-menu.is-portal {
+  --ro-white: #ffffff;
+  --ro-border: #e7dccb;
+  --ro-body: #4a3a3f;
+  --ro-maroon-soft: #fbeff2;
+  --ro-maroon-700: #78122d;
+  right: auto;
+  font-family: "Manrope", system-ui, -apple-system, sans-serif;
+}
+
 .rao-dd-option,
 .rao-sdd-option {
   width: 100%;
