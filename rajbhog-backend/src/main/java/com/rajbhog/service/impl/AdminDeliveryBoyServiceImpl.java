@@ -275,6 +275,12 @@ public class AdminDeliveryBoyServiceImpl implements AdminDeliveryBoyService {
         if (!rider.isActiveAccount()) {
             throw new ApiException("Selected delivery partner is currently inactive. Activate them before assigning orders.");
         }
+        if (!rider.isOnDutyNow()) {
+            String name = (rider.getFullName() != null && !rider.getFullName().isBlank())
+                    ? rider.getFullName()
+                    : "Selected delivery partner";
+            throw new ApiException(name + " is currently offline. Only active (On Duty) delivery partners can be assigned.");
+        }
 
         order.setDeliveryBoy(rider);
         order.setAssignedAt(LocalDateTime.now());

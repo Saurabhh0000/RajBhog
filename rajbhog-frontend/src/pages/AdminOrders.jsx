@@ -191,6 +191,24 @@ export default function AdminOrders() {
   }, []);
 
   const handleAssignRider = async (orderNumber, deliveryBoyId) => {
+    if (deliveryBoyId) {
+      const selectedRider = deliveryBoys.find(
+        (r) => String(r.id) === String(deliveryBoyId),
+      );
+      if (selectedRider && !selectedRider.active) {
+        toast.error(
+          `${selectedRider.fullName || "Selected delivery partner"} is inactive and cannot be assigned.`,
+        );
+        return;
+      }
+      if (selectedRider && !selectedRider.onDuty) {
+        toast.error(
+          `${selectedRider.fullName || "Selected delivery partner"} is currently offline. Please select an active (On Duty) partner.`,
+        );
+        return;
+      }
+    }
+
     try {
       setBusyAssign(orderNumber);
       await assignDeliveryBoyToOrder(

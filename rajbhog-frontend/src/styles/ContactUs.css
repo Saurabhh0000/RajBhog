@@ -97,6 +97,7 @@
   overflow: hidden;
   background: var(--rbc-maroon-950);
   display: flex;
+  min-width: 0;
 }
 
 .rbc-info-bg {
@@ -317,6 +318,8 @@ a.rbc-method:hover {
   display: flex;
   flex-direction: column;
   justify-content: center;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .rbc-form-head {
@@ -373,6 +376,8 @@ a.rbc-method:hover {
 /* Quick topics */
 .rbc-topics {
   margin-bottom: 14px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .rbc-topics-label {
@@ -689,8 +694,9 @@ a.rbc-method:hover {
   }
 
   .rbc-shell {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     border-radius: 22px;
+    width: 100%;
     max-width: 560px;
     margin: 0 auto;
   }
