@@ -27,7 +27,7 @@
   background: var(--db-cream);
   color: var(--db-ink);
   font-family: "Manrope", system-ui, -apple-system, sans-serif;
-  padding: 96px 28px 48px;
+  padding: 92px 16px 40px;
 }
 
 .radb-page *,
@@ -41,7 +41,8 @@
 }
 
 .radb-container {
-  max-width: 1240px;
+  width: 100%;
+  max-width: 1640px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;

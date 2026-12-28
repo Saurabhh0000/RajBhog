@@ -33,7 +33,7 @@
   background: var(--rc-cream);
   color: var(--rc-ink);
   font-family: "Manrope", system-ui, -apple-system, sans-serif;
-  padding: 96px 28px 48px; /* clears fixed 74px navbar */
+  padding: 92px 16px 40px; /* clears fixed 74px navbar */
 }
 
 .rac-page *,
@@ -47,7 +47,8 @@
 }
 
 .rac-container {
-  max-width: 1280px;
+  width: 100%;
+  max-width: 1640px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
