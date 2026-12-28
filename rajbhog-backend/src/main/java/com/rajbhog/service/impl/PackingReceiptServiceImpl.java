@@ -290,7 +290,12 @@ public class PackingReceiptServiceImpl implements PackingReceiptService {
                 manifest.addCell(itemCell(namePack, bold, 7.2f, rb, TextAlignment.LEFT));
                 manifest.addCell(itemCell("1006", regular, 7f, rb, TextAlignment.CENTER));
                 manifest.addCell(itemCell(String.valueOf(it.getQuantity()), bold, 7.2f, rb, TextAlignment.CENTER));
-                manifest.addCell(itemCell(fmtMoney(it.getUnitPrice()), regular, 7.1f, rb, TextAlignment.RIGHT));
+                BigDecimal unitPrice = it.getPrice() != null
+                        ? it.getPrice()
+                        : (it.getQuantity() != null && it.getQuantity() > 0
+                                ? lineTotal.divide(BigDecimal.valueOf(it.getQuantity()), 2, RoundingMode.HALF_UP)
+                                : lineTotal);
+                manifest.addCell(itemCell(fmtMoney(unitPrice), regular, 7.1f, rb, TextAlignment.RIGHT));
                 manifest.addCell(itemCell(fmtMoney(lineTotal), regular, 7.1f, rb, TextAlignment.RIGHT));
                 manifest.addCell(itemCell(fmtMoney(taxable), regular, 7.1f, rb, TextAlignment.RIGHT));
                 manifest.addCell(itemCell(gstRate.toPlainString() + "%", regular, 7f, rb, TextAlignment.CENTER));
