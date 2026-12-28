@@ -332,16 +332,22 @@ export default function AdminOrders() {
   /* Actions */
   const handleOrderStatus = async (orderNumber, status, notes) => {
     const targetOrder = orders.find((o) => o.orderNumber === orderNumber);
-    if (
-      status === "OUT_FOR_DELIVERY" &&
-      targetOrder &&
-      !targetOrder.deliveryBoyId &&
-      !targetOrder.deliveryBoyName
-    ) {
-      toast.error(
-        "Please assign a delivery rider first before marking the order Out for Delivery.",
+    if (status === "OUT_FOR_DELIVERY" && targetOrder) {
+      if (!targetOrder.deliveryBoyId && !targetOrder.deliveryBoyName) {
+        toast.error(
+          "Please assign an online delivery rider first before marking the order Out for Delivery.",
+        );
+        return;
+      }
+      const assignedRider = deliveryBoys.find(
+        (r) => String(r.id) === String(targetOrder.deliveryBoyId),
       );
-      return;
+      if (assignedRider && (!assignedRider.active || !assignedRider.onDuty)) {
+        toast.error(
+          `${assignedRider.fullName || "Assigned delivery partner"} is currently offline. Please assign an online (On Duty) rider first.`,
+        );
+        return;
+      }
     }
 
     const prevOrders = orders;

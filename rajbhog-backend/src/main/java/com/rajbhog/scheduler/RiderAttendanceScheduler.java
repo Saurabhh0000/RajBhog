@@ -93,6 +93,10 @@ public class RiderAttendanceScheduler {
                     .notes("Auto-marked ABSENT (no check-in by " + cutoff.format(TIME_LABEL) + " IST)")
                     .build();
             deliveryAttendanceRepository.save(absent);
+            if (rider.isOnDutyNow()) {
+                rider.setOnDuty(false);
+                userRepository.save(rider);
+            }
             marked++;
 
             notificationService.sendDirectEvent(

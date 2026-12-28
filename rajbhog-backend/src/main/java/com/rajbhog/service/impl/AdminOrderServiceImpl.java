@@ -236,9 +236,18 @@ public class AdminOrderServiceImpl implements AdminOrderService {
             order.setDeliveredAt(LocalDateTime.now()); // 🔥 REQUIRED
         }
 
-        if (newStatus == OrderStatus.OUT_FOR_DELIVERY && order.getDeliveryBoy() == null) {
-            throw new OrderException(
-                    "Please assign a delivery rider first before marking the order Out for Delivery.");
+        if (newStatus == OrderStatus.OUT_FOR_DELIVERY) {
+            if (order.getDeliveryBoy() == null) {
+                throw new OrderException(
+                        "Please assign a delivery rider first before marking the order Out for Delivery.");
+            }
+            if (!order.getDeliveryBoy().isActiveAccount() || !order.getDeliveryBoy().isOnDutyNow()) {
+                String riderName = order.getDeliveryBoy().getFullName() != null
+                        ? order.getDeliveryBoy().getFullName()
+                        : "Assigned delivery partner";
+                throw new OrderException(
+                        riderName + " is currently offline. Please assign an online (On Duty) rider before marking Out for Delivery.");
+            }
         }
 
         String generatedOtp = null;
