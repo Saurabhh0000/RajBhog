@@ -485,25 +485,27 @@ export default function Home() {
             );
           }
 
-          // 5. Stagger Fade Up on Why Pillars & 4-Step Delivery Journey
-          if (document.querySelector(".hm-why-grid")) {
-            gsap.fromTo(
-              ".hm-why-card",
-              { y: 22, opacity: 0 },
-              {
-                y: 0,
-                opacity: 1,
-                duration: 0.6,
-                stagger: 0.08,
-                ease: "power3.out",
-                clearProps: "transform",
-                scrollTrigger: {
-                  trigger: ".hm-why-grid",
-                  start: "top 86%",
-                  once: true,
-                },
-              }
-            );
+          // 5. Stagger Fade Up on Why Pillars (mobile + fallback) & 4-Step Delivery Journey
+          if (document.querySelector(".hm-why-stack")) {
+            gsap.utils.toArray(".hm-why-card-mk").forEach((card) => {
+              gsap.fromTo(
+                card,
+                { y: 24, opacity: 0.35, scale: 0.97 },
+                {
+                  y: 0,
+                  opacity: 1,
+                  scale: 1,
+                  duration: 0.55,
+                  ease: "power2.out",
+                  clearProps: "transform",
+                  scrollTrigger: {
+                    trigger: card,
+                    start: "top 86%",
+                    once: true,
+                  },
+                }
+              );
+            });
           }
 
           if (document.querySelector(".hm-steps-grid")) {
@@ -597,10 +599,9 @@ export default function Home() {
             if (document.querySelector(".hm-commercial-stage")) {
               gsap.fromTo(
                 ".hm-commercial-photo img",
-                { filter: "blur(8px)", scale: 1.1 },
+                { filter: "blur(8px)" },
                 {
                   filter: "blur(0px)",
-                  scale: 1,
                   duration: 0.9,
                   stagger: 0.12,
                   ease: "power2.out",
@@ -614,16 +615,37 @@ export default function Home() {
               );
             }
 
-            gsap.to(".hm-parallax-img", {
-              yPercent: -10,
-              ease: "none",
-              scrollTrigger: {
-                trigger: ".hm-commercial",
-                start: "top bottom",
-                end: "bottom top",
-                scrub: true,
-              },
-            });
+            // MotionKit Image Inner Parallax (overscaled so image never leaves a gap)
+            gsap.fromTo(
+              ".hm-parallax-img",
+              { yPercent: 6, scale: 1.18 },
+              {
+                yPercent: -6,
+                scale: 1.18,
+                ease: "none",
+                scrollTrigger: {
+                  trigger: ".hm-commercial",
+                  start: "top bottom",
+                  end: "bottom top",
+                  scrub: true,
+                },
+              }
+            );
+
+            // MotionKit Pinned Text Beside Cards for Why RAJBHOG
+            if (
+              document.querySelector(".hm-why-sticky") &&
+              document.querySelector(".hm-why-stack")
+            ) {
+              ScrollTrigger.create({
+                trigger: ".hm-why-sticky",
+                start: "top top+=96",
+                endTrigger: ".hm-why-stack",
+                end: "bottom bottom",
+                pin: true,
+                pinSpacing: false,
+              });
+            }
 
             // Stagger Clip Reveal on Promo Cards
             if (document.querySelector(".hm-promo-grid")) {
@@ -1500,32 +1522,59 @@ export default function Home() {
             PURITY &amp; TRUST
           </span>
           <div className="hm-container hm-layer-front">
-            <div className="hm-section-head">
-              <div className="hm-eyebrow">
-                <Award size={12} />
-                <span>Our Promise</span>
-              </div>
-              <h2 id="why-heading" className="hm-section-title">
-                Why families choose <em>RAJBHOG</em>
-              </h2>
-              <p className="hm-section-sub">
-                Traditional kirana warmth paired with quick 3-step ordering.
-              </p>
-            </div>
-
-            <div className="hm-why-grid">
-              {WHY_PILLARS.map((item) => {
-                const Icon = item.Icon;
-                return (
-                  <div key={item.title} className={`hm-why-card hm-why-card--${item.tone}`}>
-                    <div className="hm-why-icon">
-                      <Icon size={20} />
-                    </div>
-                    <h3>{item.title}</h3>
-                    <p>{item.desc}</p>
+            <div className="hm-why-split">
+              <div className="hm-why-sticky">
+                <div className="hm-eyebrow">
+                  <Award size={12} />
+                  <span>Our Promise</span>
+                </div>
+                <h2 id="why-heading" className="hm-section-title">
+                  Why families choose <em>RAJBHOG</em>
+                </h2>
+                <p className="hm-section-sub">
+                  Traditional kirana warmth paired with quick, transparent
+                  ordering and verified doorstep delivery across Nokha &amp;
+                  Sasaram.
+                </p>
+                <div className="hm-why-pledge">
+                  <div className="hm-why-pledge-row">
+                    <CheckCircle2 size={15} />
+                    <span>Freshness checked before every dispatch</span>
                   </div>
-                );
-              })}
+                  <div className="hm-why-pledge-row">
+                    <Clock size={15} />
+                    <span>Same-day delivery · 7:00 AM – 9:30 PM</span>
+                  </div>
+                  <div className="hm-why-pledge-row">
+                    <ShieldCheck size={15} />
+                    <span>4-digit OTP verified handover</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="hm-why-stack">
+                {WHY_PILLARS.map((item, idx) => {
+                  const Icon = item.Icon;
+                  const num = String(idx + 1).padStart(2, "0");
+                  return (
+                    <article
+                      key={item.title}
+                      className={`hm-why-card-mk hm-why-card--${item.tone}`}
+                    >
+                      <div className="hm-why-card-mk-top">
+                        <div className="hm-why-icon">
+                          <Icon size={20} />
+                        </div>
+                        <span className="hm-why-num">{num}</span>
+                      </div>
+                      <div className="hm-why-card-mk-body">
+                        <h3>{item.title}</h3>
+                        <p>{item.desc}</p>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
             </div>
 
             <div className="hm-steps-wrap">
