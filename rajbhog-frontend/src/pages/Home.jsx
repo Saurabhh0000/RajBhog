@@ -276,24 +276,28 @@ const ORDER_STEPS = [
     Icon: ShoppingBag,
     title: "Browse products",
     desc: "Explore 16+ grocery aisles from pure desi ghee to whole spices.",
+    detail: "16+ curated kirana aisles · Fresh daily stock",
   },
   {
     step: "02",
     Icon: Plus,
     title: "Add products to cart",
     desc: "Pick pack sizes and quantities with live stock availability.",
+    detail: "Multiple pack sizes · Instant coupon & wallet savings",
   },
   {
     step: "03",
     Icon: CreditCard,
     title: "Place your order",
     desc: "Apply coupons and pay securely via UPI, Card, Wallet, or COD.",
+    detail: "Protected by idempotent checkout · Zero double charges",
   },
   {
     step: "04",
     Icon: Truck,
     title: "Receive your delivery",
     desc: "Track your rider live within 10 km and verify with your 4-digit OTP.",
+    detail: "Same-day 7:00 AM – 9:30 PM · 4-digit OTP handover",
   },
 ];
 
@@ -528,31 +532,48 @@ export default function Home() {
             );
           }
 
-          // Mobile vertical road progress scrub
-          mm.add("(max-width: 899px)", () => {
-            const mobileFill = document.querySelector(".hm-road-mobile-fill");
-            const mobileRider = document.querySelector(".hm-road-mobile-rider");
-            const cards = gsap.utils.toArray(".hm-road-card");
-            if (mobileFill && document.querySelector(".hm-road-stage")) {
-              ScrollTrigger.create({
-                trigger: ".hm-road-stage",
-                start: "top 75%",
-                end: "bottom 55%",
-                scrub: 0.4,
-                onUpdate: (self) => {
-                  const p = self.progress;
-                  mobileFill.style.height = `${Math.round(p * 100)}%`;
-                  if (mobileRider) {
-                    mobileRider.style.top = `${Math.round(p * 100)}%`;
-                  }
-                  cards.forEach((card, i) => {
-                    const threshold = i === 0 ? 0 : i / Math.max(1, cards.length - 1);
-                    card.classList.toggle("is-reached", p >= threshold - 0.05);
-                  });
-                },
+          // 6. MotionKit Vertical Scroll Path Progress (Desktop + Mobile)
+          const vRoadWrap = document.querySelector(".hm-vroad-list");
+          const vRoadFill = document.querySelector(".hm-vroad-fill");
+          const vRoadRider = document.querySelector(".hm-vroad-rider");
+          const vRoadCards = gsap.utils.toArray(".hm-vroad-card");
+          const vRoadPctEl = document.querySelector(".hm-vroad-pct");
+          const vRoadActiveEl = document.querySelector(".hm-vroad-active-step");
+
+          if (vRoadWrap && vRoadFill && vRoadRider) {
+            const updateVerticalRoad = (p) => {
+              const clamped = Math.max(0, Math.min(1, p));
+              vRoadFill.style.height = `${(clamped * 100).toFixed(1)}%`;
+              vRoadRider.style.top = `${(clamped * 100).toFixed(1)}%`;
+
+              if (vRoadPctEl) {
+                vRoadPctEl.textContent = `${Math.round(clamped * 100)}% Covered`;
+              }
+
+              let activeIndex = 0;
+              vRoadCards.forEach((card, i) => {
+                const threshold =
+                  i === 0 ? 0 : i / Math.max(1, vRoadCards.length - 1);
+                const reached = clamped >= threshold - 0.06;
+                card.classList.toggle("is-reached", reached);
+                if (reached) activeIndex = i;
               });
-            }
-          });
+
+              if (vRoadActiveEl && ORDER_STEPS[activeIndex]) {
+                vRoadActiveEl.textContent = `Step ${ORDER_STEPS[activeIndex].step}: ${ORDER_STEPS[activeIndex].title}`;
+              }
+            };
+
+            updateVerticalRoad(0.02);
+
+            ScrollTrigger.create({
+              trigger: vRoadWrap,
+              start: "top 72%",
+              end: "bottom 58%",
+              scrub: 0.45,
+              onUpdate: (self) => updateVerticalRoad(self.progress),
+            });
+          }
 
           // Desktop-only MotionKit presets (Parallax, Cinematic Mask, Focus Pull, 3D Tilt, Spotlight)
           mm.add("(min-width: 900px)", () => {
@@ -673,44 +694,18 @@ export default function Home() {
               });
             }
 
-            // MotionKit Road Path Order Tracker (DrawSVG + MotionPath scrub)
-            const roadPath = document.querySelector(".hm-road-progress");
-            const roadRider = document.querySelector(".hm-road-rider");
-            const roadCards = gsap.utils.toArray(".hm-road-card");
-            if (roadPath && roadRider && document.querySelector(".hm-road-stage")) {
-              const totalLen = roadPath.getTotalLength();
-              roadPath.style.strokeDasharray = `${totalLen}`;
-              roadPath.style.strokeDashoffset = `${totalLen}`;
-
-              const updateRoad = (p) => {
-                const clamped = Math.max(0, Math.min(1, p));
-                roadPath.style.strokeDashoffset = `${totalLen * (1 - clamped)}`;
-
-                const pt = roadPath.getPointAtLength(clamped * totalLen);
-                const ahead = roadPath.getPointAtLength(
-                  Math.min(totalLen, clamped * totalLen + 2)
-                );
-                const angle =
-                  (Math.atan2(ahead.y - pt.y, ahead.x - pt.x) * 180) / Math.PI;
-
-                roadRider.style.left = `${(pt.x / 1000) * 100}%`;
-                roadRider.style.top = `${(pt.y / 120) * 100}%`;
-                roadRider.style.transform = `translate(-50%, -50%) rotate(${Math.max(-18, Math.min(18, angle))}deg)`;
-
-                roadCards.forEach((card, i) => {
-                  const threshold = i === 0 ? 0 : i / Math.max(1, roadCards.length - 1);
-                  card.classList.toggle("is-reached", clamped >= threshold - 0.05);
-                });
-              };
-
-              updateRoad(0.02);
-
+            // MotionKit Pinned Left Header beside Vertical Scroll Path
+            if (
+              document.querySelector(".hm-vroad-aside") &&
+              document.querySelector(".hm-vroad-list")
+            ) {
               ScrollTrigger.create({
-                trigger: ".hm-road-stage",
-                start: "top 78%",
-                end: "bottom 48%",
-                scrub: 0.5,
-                onUpdate: (self) => updateRoad(self.progress),
+                trigger: ".hm-vroad-aside",
+                start: "top top+=96",
+                endTrigger: ".hm-vroad-list",
+                end: "bottom bottom",
+                pin: true,
+                pinSpacing: false,
               });
             }
 
@@ -1645,82 +1640,60 @@ export default function Home() {
             </div>
 
             <div className="hm-steps-wrap">
-              <div className="hm-steps-head hm-reveal">
-                <h3>
-                  Your Daily Essentials, <em>Just a Few Clicks Away.</em>
-                </h3>
-                <p>
-                  Scroll to follow your order along our Nokha &amp; Sasaram
-                  delivery road.
-                </p>
-              </div>
-
-              <div className="hm-road-stage">
-                {/* Desktop winding road SVG + moving delivery rider */}
-                <div className="hm-road-track" aria-hidden="true">
-                  <svg
-                    className="hm-road-svg"
-                    viewBox="0 0 1000 120"
-                    preserveAspectRatio="none"
-                  >
-                    <path
-                      d="M 60 65 C 185 15, 255 15, 360 65 S 540 112, 650 65 S 830 18, 940 65"
-                      fill="none"
-                      stroke="#2a181c"
-                      strokeWidth="26"
-                      strokeLinecap="round"
-                    />
-                    <path
-                      d="M 60 65 C 185 15, 255 15, 360 65 S 540 112, 650 65 S 830 18, 940 65"
-                      fill="none"
-                      stroke="rgba(255, 248, 234, 0.45)"
-                      strokeWidth="2.5"
-                      strokeDasharray="12 12"
-                      strokeLinecap="round"
-                    />
-                    <path
-                      className="hm-road-progress"
-                      d="M 60 65 C 185 15, 255 15, 360 65 S 540 112, 650 65 S 830 18, 940 65"
-                      fill="none"
-                      stroke="#f4c430"
-                      strokeWidth="5"
-                      strokeLinecap="round"
-                    />
-                  </svg>
-
-                  <div className="hm-road-rider">
-                    <Truck size={18} />
+              <div className="hm-vroad-split">
+                <div className="hm-vroad-aside">
+                  <div className="hm-eyebrow">
+                    <Truck size={12} />
+                    <span>Delivery Journey</span>
+                  </div>
+                  <h3 className="hm-vroad-title">
+                    Your Daily Essentials, <em>Just a Few Clicks Away.</em>
+                  </h3>
+                  <p className="hm-vroad-sub">
+                    Follow the vertical route from our shelves in Nokha straight
+                    to your kitchen door.
+                  </p>
+                  <div className="hm-vroad-status">
+                    <span className="hm-vroad-pct">0% Covered</span>
+                    <span className="hm-vroad-active-step">
+                      Step 01: Browse products
+                    </span>
                   </div>
                 </div>
 
-                {/* Mobile vertical road rail */}
-                <div className="hm-road-mobile-rail" aria-hidden="true">
-                  <div className="hm-road-mobile-track" />
-                  <div className="hm-road-mobile-fill" />
-                  <div className="hm-road-mobile-rider">
-                    <Truck size={14} />
+                <div className="hm-vroad-list">
+                  <div className="hm-vroad-rail" aria-hidden="true">
+                    <div className="hm-vroad-rail-track" />
+                    <div className="hm-vroad-fill" />
+                    <div className="hm-vroad-rider">
+                      <Truck size={16} />
+                    </div>
                   </div>
-                </div>
 
-                <div className="hm-road-grid">
-                  {ORDER_STEPS.map((item) => {
-                    const Icon = item.Icon;
-                    return (
-                      <article key={item.step} className="hm-road-card">
-                        <div className="hm-road-pin" aria-hidden="true">
-                          <span>{item.step}</span>
-                        </div>
-                        <div className="hm-step-top">
-                          <span className="hm-step-num">STEP {item.step}</span>
-                          <span className="hm-step-icon">
-                            <Icon size={16} />
+                  <div className="hm-vroad-cards">
+                    {ORDER_STEPS.map((item) => {
+                      const Icon = item.Icon;
+                      return (
+                        <article key={item.step} className="hm-vroad-card">
+                          <span className="hm-vroad-dot" aria-hidden="true">
+                            {item.step}
                           </span>
-                        </div>
-                        <h3 id={`step-${item.step}`}>{item.title}</h3>
-                        <p>{item.desc}</p>
-                      </article>
-                    );
-                  })}
+                          <div className="hm-vroad-card-head">
+                            <span className="hm-step-num">STEP {item.step}</span>
+                            <span className="hm-step-icon">
+                              <Icon size={16} />
+                            </span>
+                          </div>
+                          <h4 id={`step-${item.step}`}>{item.title}</h4>
+                          <p className="hm-vroad-desc">{item.desc}</p>
+                          <div className="hm-vroad-detail">
+                            <CheckCircle2 size={13} />
+                            <span>{item.detail}</span>
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
             </div>
