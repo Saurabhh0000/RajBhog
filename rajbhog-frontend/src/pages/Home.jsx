@@ -35,6 +35,7 @@ import {
 } from "lucide-react";
 
 const CinematicIntro = lazy(() => import("../components/CinematicIntro"));
+const ThreeHeroCanvas = lazy(() => import("../components/ThreeHeroCanvas"));
 import { getCategories } from "../api/public/categoryApi";
 import { getProductsByCategorySlug } from "../api/public/productApi";
 import { getVariantsByProduct } from "../api/public/variantApi";
@@ -354,7 +355,15 @@ export default function Home() {
   const [showAllCats, setShowAllCats] = useState(false);
   const [addingProductId, setAddingProductId] = useState(null);
   const [addedProductId, setAddedProductId] = useState(null);
+  const [btnSuccessKey, setBtnSuccessKey] = useState(null);
   const [featuredQty, setFeaturedQty] = useState({});
+
+  const flashButtonSuccess = (key) => {
+    setBtnSuccessKey(key);
+    window.setTimeout(() => {
+      setBtnSuccessKey((prev) => (prev === key ? null : prev));
+    }, 1100);
+  };
   const [showIntro, setShowIntro] = useState(() => {
     try {
       const reduced =
@@ -678,6 +687,47 @@ export default function Home() {
                 },
               }
             );
+
+            // GSAP ScrollTrigger: Night -> Dawn -> Day transition as user scrolls
+            const pageEl = pageRef.current;
+            const skyBadge = document.querySelector(".hm-sky-phase-label");
+            if (pageEl) {
+              gsap.fromTo(
+                pageEl,
+                { backgroundColor: "#5E0B22" },
+                {
+                  backgroundColor: "#FAF6EE",
+                  ease: "none",
+                  scrollTrigger: {
+                    trigger: ".hm-hero",
+                    start: "top top",
+                    end: "bottom+=220 top",
+                    scrub: true,
+                    onUpdate: (self) => {
+                      if (!skyBadge) return;
+                      const p = self.progress;
+                      skyBadge.textContent =
+                        p < 0.35 ? "Night · Fresh Stocking" : p < 0.72 ? "Dawn · 6:30 AM Prep" : "Day · 7:00 AM Open";
+                    },
+                  },
+                }
+              );
+
+              gsap.fromTo(
+                ".hm-hero-night-veil",
+                { opacity: 0.92 },
+                {
+                  opacity: 0,
+                  ease: "none",
+                  scrollTrigger: {
+                    trigger: ".hm-hero",
+                    start: "top top",
+                    end: "bottom+=180 top",
+                    scrub: true,
+                  },
+                }
+              );
+            }
 
             // MotionKit Pinned Text Beside Cards for Why RAJBHOG
             if (
@@ -1056,8 +1106,12 @@ export default function Home() {
       <Navbar />
 
       <main id="main-content" className="hm-main">
-        {/* ═══════════════ 1. CINEMATIC HERO ═══════════════ */}
+        {/* ═══════════════ 1. CINEMATIC THREE.JS NIGHT-TO-DAY HERO ═══════════════ */}
         <section className="hm-hero hm-hero--compact">
+          <div className="hm-hero-night-veil" aria-hidden="true" />
+          <Suspense fallback={null}>
+            <ThreeHeroCanvas className="hm-three-hero" />
+          </Suspense>
           <div className="hm-hero-glow hm-hero-glow--1" aria-hidden="true" />
           <div className="hm-hero-glow hm-hero-glow--2" aria-hidden="true" />
           <div className="hm-hero-grain" aria-hidden="true" />
@@ -1069,45 +1123,52 @@ export default function Home() {
             {/* Left copy */}
             <div className="hm-hero-copy">
               <div className="hm-eyebrow hm-eyebrow--dark">
-                <Sparkles size={13} />
-                <span>Everyday Kirana, Delivered with Care</span>
+                <Sparkles size={16} />
+                <span className="hm-sky-phase-label">Night · Fresh Stocking</span>
               </div>
 
               <h1 id="hero-heading" className="hm-hero-title">
-                Bringing the{" "}
-                <em className="hm-hero-accent">Goodness</em> of Every Day.
+                Pure{" "}
+                <em className="hm-hero-accent">Kirana</em>
               </h1>
 
               <p className="hm-hero-sub">
-                Your everyday essentials, carefully selected and delivered with
-                care — pure desi ghee, cold-pressed oils, grains, and whole
-                spices from Nokha to your kitchen.
+                Everyday essentials delivered from Nokha to your kitchen.
               </p>
 
               <div className="hm-hero-actions">
                 <button
                   type="button"
-                  className="hm-btn hm-btn--gold"
-                  onClick={scrollToCategories}
+                  className={`hm-btn hm-btn--gold ${btnSuccessKey === "explore" ? "is-success" : ""}`}
+                  onClick={() => {
+                    flashButtonSuccess("explore");
+                    scrollToCategories();
+                  }}
                 >
-                  <span>Explore Products</span>
-                  <ArrowRight size={17} />
+                  <span>{btnSuccessKey === "explore" ? "Scrolling ✓" : "Explore"}</span>
+                  <ArrowRight size={18} />
                 </button>
                 <button
                   type="button"
-                  className="hm-btn hm-btn--outline-gold"
-                  onClick={() => navigate("/products/edible-oils-ghee")}
+                  className={`hm-btn hm-btn--outline-gold ${btnSuccessKey === "shop" ? "is-success" : ""}`}
+                  onClick={() => {
+                    flashButtonSuccess("shop");
+                    navigate("/products/edible-oils-ghee");
+                  }}
                 >
-                  <span>Shop Now</span>
+                  <span>{btnSuccessKey === "shop" ? "Opening ✓" : "Shop Now"}</span>
                 </button>
                 <button
                   type="button"
-                  className="hm-btn hm-btn--ghost-light"
-                  onClick={() => setShowIntro(true)}
+                  className={`hm-btn hm-btn--ghost-light ${btnSuccessKey === "film" ? "is-success" : ""}`}
+                  onClick={() => {
+                    flashButtonSuccess("film");
+                    setShowIntro(true);
+                  }}
                   aria-label="Replay cinematic brand introduction"
                 >
-                  <Play size={14} />
-                  <span>Brand Film</span>
+                  <Play size={16} />
+                  <span>{btnSuccessKey === "film" ? "Playing ✓" : "Brand Film"}</span>
                 </button>
               </div>
 
